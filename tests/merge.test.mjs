@@ -436,10 +436,17 @@ const quickRun = ({ labels = [], files = quickFiles, tree = treeOf('src/cart.js'
 const dispatches = (r) => r.calls.filter((c) => c[0] === 'workflow')
 
 test('a quick gate is refused while the flow is advanced (a Critical ticket, an advanced mode or a Flow: Advanced label)', () => {
-    for (const [mode, labels] of [['advanced', []], ['quick', ['Tier: Critical']], ['quick', ['Flow: Advanced']], ['off', []]]) {
+    for (const [mode, labels] of [['advanced', []], ['quick', ['Tier: Critical']], ['quick', ['Flow: Advanced']]]) {
         const r = quickRun({ mode, labels })
         refused(r, /quick subset run but the flow is (advanced|off)/)
     }
+})
+
+test('off refuses merge before any remote operation', () => {
+    const r = quickRun({ mode: 'off' })
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /TicketFlow is off/)
+    assert.deepEqual(r.calls, [])
 })
 
 test('a quick gate on a small matched change merges and starts no full run', () => {

@@ -5,7 +5,7 @@ description: Use when asked to implement, continue or fix a GitHub ticket ("impl
 
 # Implement a ticket
 
-**Mode gate:** read `.ticketflow/config.json` before any ticket lookup or action. If `mode` is `off`, stop this workflow; handle the request normally, without TicketFlow or any ticket creation, status changes, worktrees, review or merge requirements. An explicit standalone planner/engineering request is not ticket work.
+**Mode gate:** read `.ticketflow/config.json` first. In `off`, stop; no ticket workflow or side effects. Explicit standalone engineering/planning remains available.
 
 - This skill is the whole flow for ticket work. Actions (dispatch a role, ask the user, wait for a script) are done as the action map your stub names says (`.ticketflow/agents-map/generic.md` without one). How the work is done (planner triggers, test first, debugging, the smallest change, delegation, evidence before claims, no other plugin's flow on top) is `.ticketflow/skills/engineering-method/SKILL.md`; read it before step 2.
 - `.ticketflow/custom/implement-ticket.md` adds to and overrides this skill, and `.ticketflow/custom/<name>.md` the part, role or doc of that name; read one only when the step 1 call listed it.
@@ -30,7 +30,7 @@ description: Use when asked to implement, continue or fix a GitHub ticket ("impl
 
 **Tier label:** `risk` and `merge` read the `Tier: High` / `Tier: Critical` labels of every ticket the PR names (the highest wins, none means Normal). For a `high` or `critical` ticket add it with the claim (`--label 'Tier: High'`; later, `gh issue edit <N> --add-label`) and raise it as soon as the work shows greater risk; never lower or remove one. `normal` and `low` need none.
 
-**Planner:** dispatch the `ticket-planner` role only on a planner trigger (engineering-method section 1; a `high` or `critical` tier is one) and never when the ticket's `Planning:` line links a plan. A linked plan is checked, not copied: `git diff <sha>..origin/<default_branch> -- <files>`; when it is not empty, read those hunks and their callers, amend the affected tasks and add one line to the PR's Review Notes. The length of the description does not decide, and a ticket that reads like a plan is input to verify. Without a trigger, write a 3-8 line inline plan into the claim comment. A plan whose diff outgrows its scope is re-tiered up and gets the planner for the rest. Do not paste full plans or diffs into dispatches; pass canonical file paths, exact relevant SHAs and verified facts. Brief and plan handling: `.ticketflow/skills/implement-ticket/planner.md`.
+**Planner:** dispatch the `ticket-planner` role only on a planner trigger (engineering-method section 1; a `high` or `critical` tier is one) and never when the ticket's `Planning:` line links a plan. A linked plan is checked, not copied: `git diff <sha>..origin/<default_branch> -- <files>`; when it is not empty, read those hunks and their callers, amend the affected tasks and add one line to the PR's Review Notes. The length of the description does not decide, and a ticket that reads like a plan is input to verify. Without a trigger, write a 3-8 line inline plan into the claim comment. A plan whose diff outgrows its scope is re-tiered up and gets the planner for the rest. Pass paths, verified SHAs and facts, not full plans or diffs. Brief and plan handling: `.ticketflow/skills/implement-ticket/planner.md`.
 
 **State exactly one `Planning:` line** in the claim comment: `planner (strong class, effort X)` plus the plan's path once saved; `planned earlier: <path>, re-verified because ... by <planner | main session: files unchanged since <sha>>`; `inline: <the plan>` (`normal`, no trigger); `none (low)`. "Plan ready", model or effort text and a detailed description never count as planned.
 
@@ -38,7 +38,7 @@ description: Use when asked to implement, continue or fix a GitHub ticket ("impl
 
 ## 3. Implement, in this session
 
-One context; batch same-shaped small edits and collect review fixes in one pass. Keep GitHub writes to the durable claim and final handoff, except material decision, dependency, scope/risk change or recovery needs. Verify the intended worktree and HEAD before running repo-changing commands. One conventional commit per task, `Refs #<N>` in the body, never a closing keyword. Work as the engineering-method skill says. A deviation from the plan gets one line in the PR's Review Notes.
+Batch small edits and review fixes. Claim and handoff once; update only for material changes. Verify worktree and HEAD before writes. One conventional commit per task, `Refs #<N>` in the body, never a closing keyword. Work as the engineering-method skill says. A deviation from the plan gets one line in the PR's Review Notes.
 
 **Scope discipline:** a related small problem (caused or exposed by the ticket, same flow or files) is fixed in this PR, tested and listed as "Also fixed"; so is every finding of a reviewer, CI, a smoke check or a delegated agent, or it is rejected with the reason; never leave an unticketed gap. Only a big (its own plan or tier, another subsystem, needs a decision) or unrelated problem gets its own issue (create-ticket), linked from this one; if fixing is cheaper than writing the issue, fix. Partial delivery: the rest gets its own issue. Never commit secrets or env files. Put this rule in every brief.
 

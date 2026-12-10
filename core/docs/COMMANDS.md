@@ -78,7 +78,7 @@ node .ticketflow/scripts/verify-route.mjs 101
 node .ticketflow/scripts/risk.mjs 101
 node .ticketflow/scripts/pr-wait.mjs 101 --once
 node .ticketflow/scripts/protect.mjs --release-gate
-# After off has landed, plan reviewed and owner approved:
+# After off has landed, plan reviewed and authorized by the owner:
 node .ticketflow/scripts/protect.mjs --apply --release-gate
 ```
 

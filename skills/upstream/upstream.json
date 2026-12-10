@@ -1,33 +1,9 @@
 {
   "reviewed_on": "2026-12-10",
   "upstreams": [
-    {
-      "repo": "obra/superpowers",
-      "branch": "main",
-      "sha": "22f0b463e7a5e579904dd6211a520321035526f7",
-      "tag": "v7.0.2",
-      "license": "MIT"
-    },
-    {
-      "repo": "dietrichgebert/ponytail",
-      "branch": "main",
-      "sha": "2f9ecb8af28c4a9382bf2004710a1b1078dc1ffb",
-      "tag": "v5.3.3",
-      "license": "MIT"
-    },
-    {
-      "repo": "RinDig/icm-architect",
-      "branch": "main",
-      "sha": "8bc2f5610d3843b3ffa31a142effe6b6337fef3c",
-      "tag": "unreleased",
-      "license": "MIT"
-    },
-    {
-      "repo": "microsoft/TokenEconomizer",
-      "branch": "main",
-      "sha": "7993da53b42288263e2837c96707a2fc30f90066",
-      "tag": "v0.1.0",
-      "license": "MIT"
-    }
+    {"repo":"obra/superpowers","branch":"main","sha":"22f0b463e7a5e579904dd6211a520321035526f7","tag":"v7.0.2","license":"MIT"},
+    {"repo":"dietrichgebert/ponytail","branch":"main","sha":"2f9ecb8af28c4a9382bf2004710a1b1078dc1ffb","tag":"v5.3.3","license":"MIT"},
+    {"repo":"RinDig/icm-architect","branch":"main","sha":"8bc2f5610d3843b3ffa31a142effe6b6337fef3c","tag":"unreleased","license":"MIT"},
+    {"repo":"microsoft/TokenEconomizer","branch":"main","sha":"7993da53b42288263e2837c96707a2fc30f90066","tag":"v0.1.0","license":"MIT"}
   ]
 }
