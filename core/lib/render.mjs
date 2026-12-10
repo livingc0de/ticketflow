@@ -80,7 +80,7 @@ export function templateVars(cfg, { runtimeRel, practices = [] }) {
     const local = cfg.verify.mode === 'local'
     const tiered = cfg.verify.mode === 'tiered'
     const draft = local || tiered
-    const quick = cfg.verify.quick_command !== null
+    const quick = cfg.mode !== 'off' && cfg.verify.quick_command !== null
     const unfiltered = cfg.ci.push_paths !== null && cfg.ci.push_paths.length === 0 || cfg.deploy_branch !== null
     const push = cfg.ci.push_paths === null && cfg.deploy_branch === null ? ''
         : `  push:\n    branches: [${q(cfg.default_branch)}]${unfiltered ? '' : `\n    paths: [${cfg.ci.push_paths.map(q).join(', ')}]`}`
