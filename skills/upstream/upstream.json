@@ -25,9 +25,9 @@
     {
       "repo": "microsoft/TokenEconomizer",
       "branch": "main",
-      "sha": "ec8ff5ec7ed5924520ee71b705a920ee64fe2918",
+      "sha": "7993da53b42288263e2837c96707a2fc30f90066",
       "tag": "v0.1.0",
-      "license": "Apache-2.0"
+      "license": "MIT"
     }
   ]
 }
