@@ -33,13 +33,20 @@ export function selectTests(changed, tracked, cfg) {
     const files = new Set(tracked)
     const tests = new Set(), unmatched = [], covers = {}
     let why = null
+    const byStem = new Map()
+    for (const t of files) if (TEST_FILE.test(t)) {
+        const key = stem(t)
+        if (!byStem.has(key)) byStem.set(key, [])
+        byStem.get(key).push(t)
+    }
     for (const p of changed) {
         if (docsOnly([p], cfg)) continue
         if (TEST.test(p)) {
             if (!TEST_FILE.test(p)) why ??= `a test helper or fixture changed (${p})`
             else if (files.has(p)) tests.add(p)
+            else why ??= `a test was deleted (${p})`
         } else {
-            const hit = [...files].filter((t) => TEST_FILE.test(t) && stem(t) === stem(p))
+            const hit = byStem.get(stem(p)) ?? []
             if (hit.length) { hit.forEach((t) => tests.add(t)); covers[p] = hit } else unmatched.push(p)
         }
     }

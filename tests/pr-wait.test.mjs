@@ -610,13 +610,14 @@ test('two reviewers: pending beats changes requested beats results; one result i
     assert.match(onlyLate.stdout, /^Review: none \(no result in time: rb\[bot\]\)$/m)
 })
 
-test('a changes-requested review of the head settles at once (exit 0); the last review of the account wins; dismissed and pending reviews are no answer', () => {
+test('a changes-requested review of the head settles at once (exit 0); the last approval or changes-requested decision wins; dismissed and pending reviews are no answer', () => {
     const r = wait({ ...green, 'pulls/7/reviews': [rev('CHANGES_REQUESTED')] })
     assert.equal(r.status, 0)
     assert.match(r.stdout, /^Review rb\[bot\]: changes requested \(aaaaaaa\) https:\/\/x\/r1$/m)
     assert.match(r.stdout, /^Review: changes requested \(rb\[bot\]\)$/m)
     assert.match(wait({ ...green, 'pulls/7/reviews': [rev('CHANGES_REQUESTED'), rev('APPROVED', { id: 2 })] }).stdout, /^Review: results \(rb\[bot\]\)$/m)
     assert.match(wait({ ...green, 'pulls/7/reviews': [rev('APPROVED'), rev('CHANGES_REQUESTED', { id: 2 })] }).stdout, /^Review: changes requested/m)
+    assert.match(wait({ ...green, 'pulls/7/reviews': [rev('CHANGES_REQUESTED'), rev('COMMENTED', { id: 2 })] }).stdout, /^Review: changes requested/m)
     // the reviewer is known from a review of the PR, whichever commit; a dismissed or pending one on the head starts nothing
     for (const state of ['DISMISSED', 'PENDING']) assert.match(wait({ ...green, 'pulls/7/reviews': [rev(state)] }).stdout, /^Review: none$/m, state)
     assert.match(wait({ ...green, 'pulls/7/reviews': [rev('APPROVED'), rev('DISMISSED', { id: 2 })] }).stdout, /^Review: results/m)

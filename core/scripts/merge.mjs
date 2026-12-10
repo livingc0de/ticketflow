@@ -144,12 +144,15 @@ function merge() {
 
     // GitHub's review state, actor, and exact commit identify evidence; human-authored words never act as a merge protocol.
     const me = api('user').login
-    const last = new Map()
+    const last = new Map(), decisions = new Map()
     const reviews = api(`${R}/pulls/${pr}/reviews`, { paginate: true })
     for (const x of reviews) {
-        if (x.commit_id === head && x.user?.login && TRUSTED.has(x.author_association) && x.state !== 'PENDING' && x.state !== 'DISMISSED') last.set(x.user.login, x)
+        if (x.commit_id === head && x.user?.login && TRUSTED.has(x.author_association) && x.state !== 'PENDING' && x.state !== 'DISMISSED') {
+            last.set(x.user.login, x)
+            if (['APPROVED', 'CHANGES_REQUESTED'].includes(x.state)) decisions.set(x.user.login, x)
+        }
     }
-    for (const [login, x] of last) {
+    for (const [login, x] of decisions) {
         if (x.state === 'CHANGES_REQUESTED') return stop(`${who(login)} requested changes on ${sha7}: address the findings; that reviewer can re-review or the owner can dismiss the request`)
     }
     const named = values['reviewed-by']

@@ -349,7 +349,7 @@ function pollReviewers(S) {
         const key = `${cfg.repo}#${target} ${S.head} ${since} ${login}`   // per repo and PR: the cache is shared by every run in the checkout
         const start = Math.min((firstSeen.get(key) ?? Infinity) + clockOffset, ...signs)
         firstSeen.set(key, start - clockOffset)
-        const last = onHead.at(-1)
+        const last = onHead.filter((x) => ['APPROVED', 'CHANGES_REQUESTED'].includes(x.state)).at(-1)
         if (last?.state === 'CHANGES_REQUESTED') return { login, state: 'changes', text: `changes requested (${S.head.slice(0, 7)}) ${last.html_url}` }
         // a review of the head is the result; else its latest comment with visible text, at its last edit (the start above keeps the first
         // sign). Its first comment, unedited, is shown at once (it can hold the findings) but marked `first comment` while the window runs:

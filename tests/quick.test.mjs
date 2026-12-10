@@ -132,3 +132,9 @@ test('fullRunReasons: a test the pull request adds next to its own code is not c
     const old = [files[0], { ...files[1], status: 'modified' }]
     assert.deepEqual(fullRunReasons(old, [], c, s), [])
 })
+
+test('a deleted test forces full verification even when another test is selected', () => {
+    const result = sel(['tests/gone.test.js', 'src/cart.js'])
+    assert.equal(result.ok, false)
+    assert.match(result.why, /test was deleted/)
+})

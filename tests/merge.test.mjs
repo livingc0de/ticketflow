@@ -514,3 +514,7 @@ test('merge: a second named ticket with Flow: Quick cannot make an advanced pull
         refused(run({ extra: { [path]: { __status: code, __stderr: message } } }), /cannot read/)
     }
 })
+
+test('a neutral comment cannot erase an exact-head changes-requested decision', () => {
+    refused(run({ reviews: [review({ state: 'CHANGES_REQUESTED' }), review({ id: 78, state: 'COMMENTED' })] }), /requested changes|changes requested/)
+})
