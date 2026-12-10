@@ -146,3 +146,24 @@ test('the CI scope reads the mode of the pull request base (HEAD^1), not of the 
     const snippet = `git show HEAD^1:.ticketflow/config.json 2>/dev/null | node ${mode} get --config /dev/stdin 2>/dev/null`
     assert.equal(spawnSync('bash', ['-c', snippet], { cwd: dir, encoding: 'utf8' }).stdout.trim(), 'off')
 })
+
+test('off renders only an off notice and removes owned Claude allow rules', () => {
+    const { dir, file } = repoWith({})
+    assert.equal(run('set', 'advanced', '--config', file).status, 0)
+    assert.equal(run('set', 'off', '--config', file).status, 0)
+    const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+    assert.match(agents, /TicketFlow is OFF/)
+    assert.doesNotMatch(agents, /create its ticket|Merge only with/)
+    const permissions = JSON.parse(readFileSync(join(dir, '.claude', 'settings.json'), 'utf8')).permissions
+    assert.ok(!(permissions.allow ?? []).some((s) => s.includes('scripts/ticket.mjs')))
+})
+
+test('off refuses lifecycle entrypoints before remote actions', () => {
+    const { file } = repoWith({ mode: 'off' })
+    for (const [name, args] of [['ticket', ['claim', '1']], ['merge', ['1']], ['workspace', ['feat/issue-1-test']]]) {
+        const script = new URL('../core/scripts/' + name + '.mjs', import.meta.url).pathname
+        const r = spawnSync('node', [script, ...args, '--config', file], { encoding: 'utf8' })
+        assert.equal(r.status, 2, name)
+        assert.match(r.stderr, /TicketFlow is off/)
+    }
+})
