@@ -225,3 +225,22 @@ test('closed native logs require explicit completion confirmation', () => {
     assert.equal(parseCapture(raw, { belongs: () => true }).completed, false)
     assert.equal(parseCapture(raw, { belongs: () => true, confirmComplete: true }).completed, true)
 })
+
+ test('shorter resumed capture cannot discard a later contradiction', () => {
+    const d = empty()
+    addSessions(d, [parsed('one', repair), parsed('two', success), parsed('three', success)])
+    assert.equal(recommendations(d).facts.length, 1)
+    addSessions(d, [parsed('one', command('c', 'pytest', 'passed'))])
+    assert.deepEqual(recommendations(d).facts, [])
+    assert.equal(d.sessions.length, 3)
+})
+test('session retention rolls forward and old dated reimports do not displace new evidence', () => {
+    const d = empty()
+    const prototype = parsed('first', [])
+    const sessions = Array.from({ length: 1001 }, (_, i) => ({ ...prototype, id: String(i), observedAt: i }))
+    addSessions(d, sessions)
+    assert.equal(d.sessions.length, 1000)
+    assert.equal(d.sessions[0].id, '1')
+    addSessions(d, [sessions[0]])
+    assert.equal(d.sessions[0].id, '1')
+})
