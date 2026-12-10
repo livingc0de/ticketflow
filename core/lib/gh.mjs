@@ -38,3 +38,10 @@ export function gql(query, variables = {}) {
 
 /** True for an issue-number style argument; keeps `7;id` out of any request path. */
 export const isNumber = (s) => /^[1-9]\d*$/.test(s ?? '')
+
+/** Only an explicit GitHub plan restriction qualifies; generic 403/404, permissions and outages never do. */
+export function protectionPlanUnavailable(error) {
+    const message = typeof error === 'string' ? error : error?.stderr || error?.message || ''
+    const http = typeof error === 'string' ? Number(/(?:HTTP\s+|HTTP:\s*)(\d{3})/i.exec(message)?.[1]) : error?.http
+    return [402, 403, 422].includes(http) && /upgrade to (?:github\s+)?(?:pro|team|enterprise(?: cloud)?)(?:\b|\s)|(?:feature|rulesets?|branch protection).{0,80}(?:not available|not supported|unavailable).{0,50}(?:on|with|for) (?:your|this|the current) (?:github )?plan/i.test(message)
+}
