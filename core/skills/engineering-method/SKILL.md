@@ -11,6 +11,8 @@ Read mode first. In `off`, use this only on explicit request, without ticket, br
 - While TicketFlow is enabled, a request to ship a change (fix a bug, build, refactor) is ticket work: find or create its ticket (`create-ticket` searches first), then `implement-ticket`. Without a ticket (mode off and explicitly requested, the user says so, or nothing ships: an investigation, a diff review, an audit, a local experiment), apply only relevant techniques. No branch, commit, PR or merge unless requested. No other plugin's planning, approval, branching, review or merge process runs on top.
 - Ask only about material decisions (product, data, security, money); state reasonable assumptions for the rest.
 
+For nuanced cases only, read the matching section of `engineering-reference.md` in this skill directory (planning, design, debugging/delegation, verification or reviews). Do not preload it for routine work.
+
 ## 1. Understand and plan
 
 Read the relevant code and scoped docs. Clear request: proceed. If intent or a consequential choice is unclear, ask the one question that matters, with a recommended default or 2-3 real alternatives. Do not reopen settled decisions.
