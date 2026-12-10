@@ -16,7 +16,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, readdirSync, realpathSync, rmSync, statSync, existsSync } from 'node:fs'
 import { homedir, hostname, machine } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -88,41 +88,50 @@ const allowed = () => {
 function checkHead(sha, stubsOnly = false, quick = null) {
     const wt = join(homedir(), '.cache', 'ticketflow-verify', cfg.repo.replace('/', '__'), sha.slice(0, 12))
     const log = `${wt}.log`
-    mkdirSync(dirname(wt), { recursive: true })
-    // A run killed outright (SIGKILL, a stopped background task) cannot remove its checkout: drop this repo's other checkouts older than a day
-    // (a run is limited to 6 hours) and logs older than a week. Pruning never blocks a run.
-    try {
-        for (const name of readdirSync(dirname(wt))) {
-            const p = join(dirname(wt), name)
-            if (p === wt || p === log) continue
-            const age = Date.now() - statSync(p).mtimeMs
-            if (name.endsWith('.log')) { if (age > 7 * 86_400_000) rmSync(p, { force: true }) }
-            else if (age > 86_400_000) { git('worktree', 'remove', '--force', p); rmSync(p, { recursive: true, force: true }) }
-        }
-    } catch { /* a leftover that cannot be removed is left for the next run */ }
-    git('worktree', 'remove', '--force', wt); rmSync(wt, { recursive: true, force: true }); git('worktree', 'prune')   // a run killed earlier left one
-    if (git('worktree', 'add', '-q', '--detach', wt, sha).status !== 0) stop(1, 'cannot create the worktree; nothing posted')
-    const fd = openSync(log, 'w')
-    try {
-        // The agent stubs first, like the CI job: the checked-out generator against the checked-out runtime.
-        const stubs = run(process.execPath, [join(rt, 'scripts', 'gen-stubs.mjs'), rt, '.', '--check'], { cwd: wt, env: { HOME: homedir(), PATH: process.env.PATH, CI: 'true' }, stdio: ['ignore', fd, fd] })
-        if (stubs.error || stubs.signal) stop(1, `the stub check did not finish (${stubs.error?.message ?? stubs.signal}); nothing posted (log: ${log})`)
-        if (stubs.status !== 0) return { state: 'failure', log, stale: true }
-        if (stubsOnly) return { state: 'success', log }
-        const { install, command, quick_command, timeout_min: min } = cfg.verify
-        const cmd = quick ? quick_command : command   // a quick run: the selected tests only, in $TICKETFLOW_TESTS
-        // A clean environment with CI=true: the caller's other variables stay out of the install scripts and tests of the code under test.
-        const r = run('timeout', ['-k', '30', String(min * 60), 'bash', '-c', install ? `(${install}) && (${cmd})` : cmd], {
-            cwd: wt, env: { HOME: homedir(), PATH: process.env.PATH, CI: 'true', ...(quick ? { TICKETFLOW_TESTS: quick.tests.join(' ') } : {}) }, stdio: ['ignore', fd, fd],
-        })
-        if (r.error) stop(1, `cannot run timeout (coreutils): ${r.error.message}; nothing posted`)
-        if (r.status === 124) stop(1, `timed out after ${min} min; nothing posted (log: ${log})`)
-        if (r.signal) stop(1, `killed by ${r.signal}; nothing posted (log: ${log})`)
-        return { state: r.status === 0 ? 'success' : 'failure', log }
-    } finally {
-        closeSync(fd)
-        git('worktree', 'remove', '--force', wt)
+    mkdirSync(dirname(wt), { recursive: true, mode: 0o700 })
+    const lock = `${wt}.lock`
+    try { mkdirSync(lock, { mode: 0o700 }) } catch (e) {
+        if (e.code === 'EEXIST') stop(1, 'verification already running for this head (or an abandoned lock); check the existing run before retrying')
+        throw e
     }
+    try {
+        // A run killed outright (SIGKILL, a stopped background task) cannot remove its checkout: drop this repo's other checkouts older than a day
+        // (a run is limited to 6 hours) and logs older than a week. Pruning never blocks a run.
+        try {
+            for (const name of readdirSync(dirname(wt))) {
+                const p = join(dirname(wt), name)
+                if (p === wt || p === log || !/^[0-9a-f]{12}(?:\.log)?$/.test(name) || existsSync(`${p.replace(/\.log$/, '')}.lock`)) continue
+                const age = Date.now() - statSync(p).mtimeMs
+                if (name.endsWith('.log')) { if (age > 7 * 86_400_000) rmSync(p, { force: true }) }
+                else if (age > 86_400_000) { git('worktree', 'remove', '--force', p); rmSync(p, { recursive: true, force: true }) }
+            }
+        } catch { /* a leftover that cannot be removed is left for the next run */ }
+        git('worktree', 'remove', '--force', wt); rmSync(wt, { recursive: true, force: true }); git('worktree', 'prune')   // a run killed earlier left one
+        if (git('worktree', 'add', '-q', '--detach', wt, sha).status !== 0) stop(1, 'cannot create the worktree; nothing posted')
+        // The previous log may have permissive permissions; replace it rather than opening it in place.
+        rmSync(log, { force: true })
+        const fd = openSync(log, 'wx', 0o600)
+        try {
+            // The agent stubs first, like the CI job: the checked-out generator against the checked-out runtime.
+            const stubs = run(process.execPath, [join(rt, 'scripts', 'gen-stubs.mjs'), rt, '.', '--check'], { cwd: wt, env: { HOME: homedir(), PATH: process.env.PATH, CI: 'true' }, stdio: ['ignore', fd, fd] })
+            if (stubs.error || stubs.signal) stop(1, `the stub check did not finish (${stubs.error?.message ?? stubs.signal}); nothing posted (log: ${log})`)
+            if (stubs.status !== 0) return { state: 'failure', log, stale: true }
+            if (stubsOnly) return { state: 'success', log }
+            const { install, command, quick_command, timeout_min: min } = cfg.verify
+            const cmd = quick ? quick_command : command   // a quick run: the selected tests only, in $TICKETFLOW_TESTS
+            // A clean environment with CI=true: the caller's other variables stay out of the install scripts and tests of the code under test.
+            const r = run('timeout', ['-k', '30', String(min * 60), 'bash', '-c', install ? `(${install}) && (${cmd})` : cmd], {
+                cwd: wt, env: { HOME: homedir(), PATH: process.env.PATH, CI: 'true', ...(quick ? { TICKETFLOW_TESTS: quick.tests.join(' ') } : {}) }, stdio: ['ignore', fd, fd],
+            })
+            if (r.error) stop(1, `cannot run timeout (coreutils): ${r.error.message}; nothing posted`)
+            if (r.status === 124) stop(1, `timed out after ${min} min; nothing posted (log: ${log})`)
+            if (r.signal) stop(1, `killed by ${r.signal}; nothing posted (log: ${log})`)
+            return { state: r.status === 0 ? 'success' : 'failure', log }
+        } finally {
+            closeSync(fd)
+            git('worktree', 'remove', '--force', wt)
+        }
+    } finally { rmSync(lock, { recursive: true, force: true }) }
 }
 
 function main() {
@@ -210,8 +219,7 @@ function main() {
     // 8. Publish: the PR comment (PR mode), then the status that links it.
     let url = ''
     if (isPr) {
-        const tail = log ? readFileSync(log, 'utf8').trimEnd().split('\n').slice(-25).join('\n') : ''
-        const body = `### ${cfg.gate.context}: ${state === 'success' ? 'Passed' : 'Failed'}\n\nCommit ${sha.slice(0, 7)}, **${state}**. ${how}.\n${state === 'success' ? '' : `\n\`\`\`\n${tail}\n\`\`\`\n`}`
+        const body = `### ${cfg.gate.context}: ${state === 'success' ? 'Passed' : 'Failed'}\n\nCommit ${sha.slice(0, 7)}, **${state}**. ${how}.\n${state === 'success' ? '' : '\nRaw command output is retained in the private local verification log; inspect it locally.\n'}`
         const c = run('gh', ['pr', 'comment', target, '-R', cfg.repo, '--body-file', '-'], { input: body })
         if (c.status !== 0) stop(1, `cannot post the comment; nothing posted${where}`)
         url = c.stdout.trim()

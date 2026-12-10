@@ -183,13 +183,16 @@ test('clean environment: CI=true, the caller\'s variables stay out; an empty ins
     assert.match(e.runlog()[0], /^fake-verify /)
 })
 
-test('a failing command posts a failure status and a comment with the log tail, exit 1; the install failing skips the command', () => {
+test('a failing command posts a failure status and a comment without publishing raw log output, exit 1; the install failing skips the command', () => {
     const h = setup()
     h.set('rc-fake-verify', 1)
     const r = h.run()
     assert.equal(r.status, 1)
     assert.equal(h.statuses()[0].state, 'failure')
-    assert.match(h.gh.comments()[0], /\*\*failure\*\*[\s\S]*output of fake-verify/)
+    assert.match(h.gh.comments()[0], /\*\*failure\*\*[\s\S]*private local verification log/)
+    assert.doesNotMatch(h.gh.comments()[0], /output of fake-verify/)
+    const log = join(h.home, '.cache', 'ticketflow-verify', 'o__r', h.head.slice(0, 12) + '.log')
+    assert.match(readFileSync(log, 'utf8'), /output of fake-verify/)
     const i = setup()
     i.set('rc-fake-install', 1)
     assert.equal(i.run().status, 1)
@@ -710,4 +713,15 @@ test('a failed ready call leaves the posted gate in place, exits 0 and says how 
     assert.equal(r.status, 0, r.stderr)
     assert.equal(h.statuses()[0].state, 'success')
     assert.match(r.stdout, /not marked ready: gh pr ready 7 -R o\/r/)
+})
+
+test('a concurrent verification lock preserves the existing checkout and log', () => {
+    const h = setup()
+    const wt = join(h.home, '.cache', 'ticketflow-verify', 'o__r', h.head.slice(0, 12))
+    mkdirSync(wt, { recursive: true }); mkdirSync(wt + '.lock')
+    writeFileSync(wt + '.log', 'other run'); writeFileSync(join(wt, 'keep'), 'keep')
+    const r = h.run()
+    assert.equal(r.status, 1); assert.match(r.stderr, /already running/)
+    assert.equal(readFileSync(wt + '.log', 'utf8'), 'other run')
+    assert.equal(readFileSync(join(wt, 'keep'), 'utf8'), 'keep'); noPost(h)
 })
