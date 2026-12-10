@@ -552,3 +552,18 @@ test('with no arguments in the ticketflow repo the canonical dir is core; outsid
     const one = bare(t.dir, '--check', t.dir)
     assert.equal(one.status, 2); assert.match(one.stderr, /usage: gen-stubs/)
 })
+
+test('off removes lifecycle discovery and retains explicitly callable standalone methods', () => {
+    const t = setup({ skills: { 'create-ticket': SKILL.replaceAll('demo', 'create-ticket'), 'engineering-method': SKILL.replaceAll('demo', 'engineering-method') } })
+    assert.equal(run(t).status, 0)
+    assert.ok(t.has('.claude/skills/create-ticket/SKILL.md'))
+    t.put('.ticketflow/config.json', JSON.stringify(rawConfig({ ...AGENTS, mode: 'off' })))
+    assert.equal(run(t).status, 0)
+    assert.ok(!t.has('.claude/skills/create-ticket/SKILL.md'))
+    assert.ok(!t.has('.agents/skills/create-ticket/SKILL.md'))
+    assert.match(t.read('.claude/skills/engineering-method/SKILL.md'), /only when the user explicitly requests/)
+    assert.match(t.read('.codex/agents/judge.toml'), /only when the user explicitly requests/)
+    t.put('.ticketflow/config.json', JSON.stringify(rawConfig({ ...AGENTS, mode: 'advanced' })))
+    assert.equal(run(t).status, 0)
+    assert.ok(t.has('.claude/skills/create-ticket/SKILL.md'))
+})
