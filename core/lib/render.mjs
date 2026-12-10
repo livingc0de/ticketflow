@@ -378,7 +378,9 @@ export function renderFile(file, tpl, existing, { cfg, vars, runtimeRel, owned =
     const job = file.src === 'ci.yml' ? runsOn(existing, 'job') ?? '    runs-on: ubuntu-latest' : null
     const all = file.src === 'ci.yml' ? { ...vars, runs_on_job: job, runs_on_deploy: runsOn(existing, 'deploy') ?? job } : vars   // a new deploy job runs where the job runs
     if (file.src === 'ci.yml') all.quick_report = all.quick_report.replace('{{runs_on_job}}', job)   // the report job runs where the job runs
-    const rendered = dropParts(fill(tpl, all), omittedParts(cfg))
+    const rendered = file.src === 'AGENTS-block.md' && cfg.mode === 'off'
+        ? '<!-- ticketflow:begin agents -->\nTicketFlow is OFF. No automatic ticket, review, merge or practice workflow applies. Use normal repository instructions. Explicitly requested standalone planning or engineering methods are allowed without tickets.\n<!-- ticketflow:end agents -->\n'
+        : dropParts(fill(tpl, all), omittedParts(cfg))
     switch (file.kind) {
         case 'blocks': {
             const r = mergeManaged(existing, rendered, omittedParts(cfg))
@@ -387,7 +389,7 @@ export function renderFile(file, tpl, existing, { cfg, vars, runtimeRel, owned =
             return { conflict: r.conflict, proposal: file.propose && !parseBlocks(existing).some((s) => s.part) ? proposeInsert(existing, blocks, file.propose) : { text: rendered } }
         }
         case 'settings': {
-            const want = { allow: JSON.parse(rendered).permissions.allow, ask: claudeAsk(cfg, { scriptsDir: `${runtimeRel}/scripts` }) }
+            const want = { allow: cfg.mode === 'off' ? [] : JSON.parse(rendered).permissions.allow, ask: claudeAsk(cfg, { scriptsDir: `${runtimeRel}/scripts` }) }
             const merge = (text) => mergeClaudeSettings(text, want, owned)
             const r = merge(existing)
             return r.conflict ? { ...r, proposal: merge(null) } : { ...r, owns: want }   // `owns`: what the manifest records as ticketflow's
