@@ -160,7 +160,7 @@ test('off renders only an off notice and removes owned Claude allow rules', () =
 
 test('off refuses lifecycle entrypoints before remote actions', () => {
     const { file } = repoWith({ mode: 'off' })
-    for (const [name, args] of [['ticket', ['claim', '1']], ['merge', ['1']], ['workspace', ['feat/issue-1-test']]]) {
+    for (const [name, args] of [['ticket', ['claim', '1']], ['merge', ['1']], ['workspace', ['feat/issue-1-test']], ['project', ['add', '1']], ['thread', ['1', 'PRRT_test']]]) {
         const script = new URL('../core/scripts/' + name + '.mjs', import.meta.url).pathname
         const r = spawnSync('node', [script, ...args, '--config', file], { encoding: 'utf8' })
         assert.equal(r.status, 2, name)
