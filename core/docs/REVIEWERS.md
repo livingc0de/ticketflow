@@ -26,8 +26,7 @@ asked before merging on it.
 No list, no login, no re-request comment: `pr-wait` reads what GitHub shows on the pull request.
 
 - **Who counts.** Any app (a `[bot]` login, or an account of type Bot) that comments, reviews, leaves an inline review comment, or reacts on the pull request
-  (reactions on the pull request itself, not on its comments), whatever it writes; or an owner, member or collaborator that reviewed it or left an inline comment on the exact head. No keyword decides: a deploy or coverage bot is listed too, and the agent, which reads every result, ignores what is not a
-  review. Inline comments on older commits cannot start a new review round. The author of the pull request and the account running the script never count, nor a human who only left a PR-level comment.
+  (reactions on the pull request itself, not on its comments), whatever it writes; or an owner, member or collaborator that reviewed it or left an inline comment on the exact head. No keyword decides: a deploy or coverage bot is listed too, and the agent ignores what is not a review. Optionally list exact notification-only bot logins in `review.ignore_bots`; this excludes only PR-level comments/reactions, never current-head submitted reviews or inline findings. Inline comments on older commits cannot start a new review round. The author of the pull request and the account running the script never count, nor a human who only left a PR-level comment.
 - **Push time.** Only activity after the head was pushed counts. That is the time of its first Actions run, else its committer date
   (a commit made long before it was pushed can then admit older activity: a documented ceiling). Activity before the push, and reviews of
   another commit, decide nothing. A review of the head itself always counts, whatever its time: it can only exist after the push.
@@ -48,7 +47,7 @@ No list, no login, no re-request comment: `pr-wait` reads what GitHub shows on t
   restart. It ends only that reviewer's own wait; another account's "looks good" neither starts nor ends it.
 - **Window.** At most 15 minutes from its start, not from its latest edit. After that it is `late` and the wait moves on without it.
   A reviewer that said more is coming: `pr-wait.mjs <PR> --more '<login>'` counts only what it posts after that run started.
-- **Changes requested.** A last review of the head that asks for changes ends the wait at once and is a refusal for `merge`.
+- **Changes requested.** An explicit changes-requested decision on the head blocks merge until dismissed, superseded by approval, or a new head is reviewed. Ordinary review comments do not clear it.
 
 `pr-wait` prints one `Review <login>: ...` line per such reviewer (`pending since ...`, `result <review STATE | comment | inline comment | first comment> <link> <first line>`,
 `changes requested (<sha7>) <link>`, `no result 15 min after its start ...`), then one summary: `Review: pending (<logins>)`, else
@@ -71,7 +70,7 @@ A finished wait in pull request mode (exit 0, not `--ci-only`) ends with the lin
 - **External review:** `--reviewed-by '<login>'` names an independent reviewer whose result `pr-wait` observed on this head. An unedited first comment during the waiting window also requires `--review-result-url '<link>'` so the agent explicitly confirms which result it read.
 - **Self-check:** `--self-checked` names the account's review of the exact head, with freeform content, and works only where the diff qualifies under `risk.mjs`.
 
-**Quick flow:** one review of record (a self-check where `risk` allows it, else one `pr-reviewer` on the diff) and at most one fix round; the lane floors, the always-review paths and the exact-head rules are unchanged. The advanced flow caps review rounds at 3 ([WORKFLOW.md](WORKFLOW.md#the-quick-flow)).
+**Quick flow:** reuse adequate external review evidence, else self-check where `risk` allows it or use `pr-reviewer`; default one fix round. Advanced defaults to three. A justified extra round is allowed for a small actionable blocker, never to bypass a gate. Lane floors, always-review paths and exact-head rules are unchanged ([WORKFLOW.md](WORKFLOW.md#the-quick-flow)).
 
 **Agent responsibility:** read the complete review, fix or explicitly reject each finding, and do not merge while blockers remain. GitHub's structured `CHANGES_REQUESTED` state is a hard block; a review posted with `COMMENTED` is evidence of a review, **not proof of approval**. The merge script cannot reliably infer semantic approval from prose, and does not try. Repository-required approvals remain enforceable through GitHub's branch protection.
 
@@ -116,7 +115,7 @@ Every refusal names its reason and the next step.
 |---|---|---|
 | `N unresolved review thread(s)` | A review thread, from anyone, is still open | Fix it, or reject it with a reason. Reply and resolve it with `thread.mjs` (the reply on stdin), then push once if code changed |
 | `unresolved review threads: unknown` | The threads could not be read, or there are more than 100 | Resolve what is open on the pull request, run `pr-wait` again |
-| `changes requested (<logins>)` | An external reviewer's last review of this commit asks for changes | Fix and push (the new head is reviewed again), or, as the owner, dismiss the review on GitHub |
+| `changes requested (<logins>)` | An external reviewer's latest explicit decision on this commit asks for changes | Fix and push (the new head is reviewed again), or, as the owner, dismiss the review on GitHub |
 | `pending (<logins>)` ... `has not answered` | A reviewer started on this head and has not answered yet | Wait (`pr-wait`), at most 15 minutes from its start |
 | `pending (the review activity could not be read)` | A GitHub read failed | Run again |
 | `<login> has no result on <sha7>` | `--reviewed-by` names an account `pr-wait` did not list with a result on this head (another head, no activity, this account or the author) | Name the right account, or run `pr-reviewer` |

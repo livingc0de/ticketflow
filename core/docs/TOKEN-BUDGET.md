@@ -24,12 +24,12 @@ Every word an agent loads costs time and money, and crowds out the code it shoul
 
 - One home per rule: the protocol lives in the skills and these docs, not repeated in AGENTS.md.
 - Briefs to sub-agents are compact: a ticket number, the files and the report wanted, never a transcript.
-- Model and effort sit in the generated stubs, so a role runs at its class and effort without being told.
+- Model and effort defaults sit in generated stubs; use the selected model and proportionate effort rather than raising it automatically.
 - Plan in proportion to the tier: the strong planner only on a trigger, otherwise a short inline plan ([WORKFLOW.md](WORKFLOW.md)).
 
 ## What a quick ticket loads
 
-The quick flow adds one on-demand file, `implement-ticket/quick.md` (read at step 1 when `mode` is `quick` or the ticket has a `Flow: Quick` label; about 2.7 KB). In return the ticket is read once, there is no `queue` call, the claim and handoff comments are short, the review is one pass on the diff with at most one fix round, and `claim --label` and `verify-route --ready` replace two separate GitHub calls in every flow.
+The quick flow adds one on-demand file, `implement-ticket/quick.md` (read at step 1 when `mode` is `quick` or the ticket has a `Flow: Quick` label; about 2.7 KB). In return the ticket is read once, there is no repeat `queue` call, the claim and handoff comments are short, an adequate external review is reused or the review is one pass on the diff, with a default one fix round, and `claim --label` and `verify-route --ready` replace two separate GitHub calls in every flow.
 
 ## What a ticket loads
 

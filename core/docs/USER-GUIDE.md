@@ -40,11 +40,11 @@ Never interpret the absence of native protection as permission to push directly 
 
 | Mode | Use it for | Ticket and review behavior |
 |---|---|---|
-| `advanced` (default) | Full, risk-proportional delivery | Tickets, worktrees, verification, risk-based reviews, up to three review/fix rounds |
-| `quick` | Routine delivery with less ceremony | One ticket read, compact claim/handoff, one review and at most one fix round; quick tests only when configured and safely selected |
+| `advanced` (default) | Full, risk-proportional delivery | Tickets, worktrees, verification, risk-based reviews, default three review/fix rounds |
+| `quick` | Routine delivery with less ceremony | One ticket read, compact claim/handoff, reuse adequate review evidence, default one fix round; quick tests only when configured and safely selected |
 | `off` | Ordinary development without TicketFlow orchestration | No automatic tickets, TicketFlow worktrees, required TicketFlow review or merge policy. Standalone methods only on request |
 
-Critical changes use the advanced lane; per-ticket Flow labels and risk constraints are described in [Workflow](WORKFLOW.md#the-quick-flow). Quick does not mean skipping required safety checks.
+Critical changes use the advanced lane; per-ticket Flow labels and risk constraints are described in [Workflow](WORKFLOW.md#the-quick-flow). Quick does not mean skipping required safety checks. A small actionable blocker may justify an extra round; stop if stalled or scope grows.
 
 To change mode, ask your agent or run:
 
@@ -107,7 +107,7 @@ Choose the verification route independently of the workflow mode:
 
 A docs-only or safely inherited result may avoid expensive checks. A configured quick subset is used only when selection is supported; otherwise full verification runs. Do not treat a real failed Actions run as a billing fallback. [CI gate](CI-GATE.md) explains eligible refusals, failure behavior and status evidence.
 
-Review bots and human reviewers are observed, not configured or triggered by TicketFlow. It waits up to fifteen minutes from each observed review start and reads actual findings. Small changes may qualify for a self-check; higher risks need independent review. A green status alone is not sufficient. For genuine human independence, use separate non-admin agent credentials and GitHub-required approvals ([Security](SECURITY.md)).
+Review bots and human reviewers are observed, not triggered by TicketFlow. You can opt out of notification-only bot activity with `review.ignore_bots`; actual reviews and inline findings still count. It waits up to fifteen minutes from each observed review start and reads actual findings. Small changes may qualify for a self-check; higher risks need independent review. A green status alone is not sufficient. For genuine human independence, use separate non-admin agent credentials and GitHub-required approvals ([Security](SECURITY.md)).
 
 ## 6. Customize and reduce costs
 

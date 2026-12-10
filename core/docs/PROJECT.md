@@ -67,7 +67,7 @@ Type, Priority, Tier, Effort, AI Model, AI Effort, Area and Environment are labe
 description and case are never changed, except for the entries of `custom/labels.json`, which are kept in line, and, on the owner's
 choice, `--restyle` (a dry run lists each differing label as `differs:`). It deletes other labels
 only with `--prune`, and only those no issue or pull request uses. The issue forms (feature, bug, task, decision) carry only their
-static Type label and, for decisions, `Needs: Decision`; triage adds Priority, Area, Environment, Tier, Effort, AI Model and AI Effort directly as labels.
+static Type label and, for decisions, `Needs: Decision`; triage adds relevant Priority, Area, Environment, Tier, Effort, AI Model and AI Effort labels as useful; model and effort are optional hints.
 
 ## Trackers
 
@@ -79,5 +79,5 @@ A `Type: Initiative` issue is a tracker; its children are GitHub sub-issues, in 
   body) are never `next` and are listed separately.
 - `queue.mjs (<N>... | --tracker <T> | --ready [--limit n])` is read-only: it prints each ticket's state (`ready`, `in-progress`, `merged`,
   `blocked`, `waiting`, `conflict`, `done`) rebuilt from the issue, its Status, labels, `Depends on #N` lines and the pull requests on its
-  `*/issue-<N>-*` branches, then `next:` and `resume:`. `--ready` lists the Ready tickets by Priority label, then number. Only pull requests from this repository count; a tracker child of another repository is an error. Without a project, a merged pull request shows as `done`: the handoff cannot be seen. Follow-up work after a merge needs its own ticket (the merged PR keeps the old one `merged`), and a `Depends on owner/other#N` ref keeps the ticket `waiting` until the owner edits it out.
+  `*/issue-<N>-*` branches, then `next:` and `resume:`. `--ready` lists the Ready tickets by Priority label, then number. Only pull requests from this repository count; a tracker child of another repository is an error. Without a project, a merged pull request stays `merged` until a trusted summary marker for the latest merged PR exists; then it shows `done` (delivered, not owner-accepted). Follow-up work after a merge needs its own ticket (the merged PR keeps the old one `merged`), and a `Depends on owner/other#N` ref keeps the ticket `waiting` until the owner edits it out.
 - Say why on the tracker when a child is added mid-flight.
