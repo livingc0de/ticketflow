@@ -87,7 +87,7 @@ TicketFlow incorporates practical software engineering techniques: understand be
 
 You can use the planner, review a diff, audit an architecture, diagnose a bug or explore a local change without creating a ticket. Intentional shortcuts carry revisit triggers, so the agent can distinguish a deliberate trade-off from unfinished work.
 
-[Engineering workflow](core/docs/WORKFLOW.md#building-tests-bugs-and-small-changes) · [Skills and roles](core/docs/AGENT-GUIDE.md)
+[Engineering workflow](core/docs/WORKFLOW.md#building-tests-bugs-and-small-changes) · [Optional engineering reference](core/skills/engineering-method/engineering-reference.md) · [Skills and roles](core/docs/AGENT-GUIDE.md)
 
 ### Risk-based planning and reviews
 
