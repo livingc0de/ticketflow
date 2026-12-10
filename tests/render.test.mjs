@@ -373,7 +373,7 @@ test('render.mjs records the settings entries it owns in the manifest, keeps the
     const stale = t.run('--check')
     assert.equal(stale.status, 1); assert.match(stale.stdout, /out of date: \.ticketflow\/manifest\.json \(claude_settings\)/)
     assert.equal(t.run().status, 0)
-    assert.equal(t.read('.ticketflow/manifest.json'), bytes)
+    assert.deepEqual(JSON.parse(t.read('.ticketflow/manifest.json')).claude_settings, { allow: [], ask: [] }, 'do not claim preexisting matching rules after ownership evidence is lost')
     // the entry the manifest called ours and ticketflow no longer renders leaves settings.json; a foreign one stays
     const settings = JSON.parse(t.read('.claude/settings.json'))
     settings.permissions.allow.push('Bash(old)', 'Bash(mine)')
@@ -897,4 +897,13 @@ test('the rendered quick scope and report job run as written: the scope sets qui
     assert.deepEqual(gh.calls().map((c) => c.slice(0, 2)), [['issue', 'create']])
     assert.ok(gh.calls()[0].includes(`Full suite failed on ${'a'.repeat(7)}`))
     assert.match(ci, /group: ci-\$\{\{ github\.ref \}\}-\$\{\{ inputs\.sha \}\}/)
+})
+
+ test('Claude permissions already present before installation remain user-owned when switching off', () => {
+    const want = { allow: ['Bash(mine)', 'Bash(new)'], ask: ['Bash(prompt)'] }
+    const before = JSON.stringify({ permissions: { allow: ['Bash(mine)'], ask: ['Bash(prompt)'] } })
+    const enabled = mergeClaudeSettings(before, want)
+    assert.deepEqual(enabled.owns, { allow: ['Bash(new)'], ask: [] })
+    const off = mergeClaudeSettings(enabled.text, { allow: [], ask: [] }, enabled.owns)
+    assert.deepEqual(JSON.parse(off.text).permissions, { allow: ['Bash(mine)'], ask: ['Bash(prompt)'] })
 })

@@ -134,7 +134,7 @@ export function renderStubs({ skills, roles, adapters, cfg, runtimeRel, version,
     const out = new Map()
     const off = cfg.mode === 'off'
     const lifecycle = new Set(['create-ticket', 'implement-ticket', 'orchestrate-tickets'])
-    const description = (item) => off ? 'Use only when the user explicitly requests this standalone technique or role; never activate automatically or start a ticket.' : item.description
+    const description = (item) => off ? `Use only when the user explicitly requests ${item.name} as a standalone technique; never start a ticket.` : item.description
     const by = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
     const put = (path, content) => { if (out.has(path)) fail(`two stubs for ${path}`); out.set(path, content) }
     for (const a of [...adapters, ...plugins]) checkAdapter(a)
@@ -150,7 +150,7 @@ export function renderStubs({ skills, roles, adapters, cfg, runtimeRel, version,
         for (const s of [...skills].sort(by)) {
             if (off && lifecycle.has(s.name)) continue
             const text = note(runtimeRel) + (first.skill.body === 'inline' ? `${s.body}\n${map}\n` : `Read \`${runtimeRel}/${s.src}\` and follow it; it is the whole skill. ${map}\n`)
-            put(target(first.skill.target, s.name), md([['name', s.name], ['description', description(s)]], s.src, text))
+            put(target(first.skill.target, s.name), md([['name', s.name], ['description', description(s)]], s.src, text, off && first.name === 'claude' ? ['disable-model-invocation: true'] : []))
         }
     }
     for (const a of adapters) {

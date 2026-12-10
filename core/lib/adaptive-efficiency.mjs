@@ -72,12 +72,16 @@ export function parseCapture(text, { repo, confirmRepo = false, confirmComplete 
     const ids = [...new Set(events.map((e) => codex ? e.thread_id : e.session_id ?? e.sessionId).filter((x) => typeof x === 'string' && x.length))]
     if (ids.length !== 1) throw Error('capture must contain exactly one stable session ID')
     const cwds = [...new Set(events.map((e) => e.cwd).filter((x) => typeof x === 'string' && x.length))]
+    if (cwds.length > 64) throw Error('too many recorded working directories')
     if (!cwds.length && !confirmRepo) throw Error('capture has no repository identity; use --confirm-repo only for known captures of this repository')
     if (cwds.some((cwd) => !belongs(cwd))) throw Error('capture references another repository or a missing checkout')
     const scopes = [...new Set(cwds.map(environmentKey))]
     const environment = scopes.length === 1 ? scopes[0] : scopes.length ? 'mixed' : 'unknown'
-    const timestamps = events.map((e) => typeof e.timestamp === 'string' ? Date.parse(e.timestamp) : NaN).filter(Number.isFinite)
-    const observedAt = timestamps.length ? Math.max(...timestamps) : null
+    let observedAt = null
+    for (const e of events) {
+        const t = typeof e.timestamp === 'string' ? Date.parse(e.timestamp) : NaN
+        if (Number.isFinite(t) && (observedAt === null || t > observedAt)) observedAt = t
+    }
     const calls = new Map(), pending = new Set(), used = new Set(), ok = new Set(), failed = new Set(), absent = new Set(), repairs = new Set()
     let catalog = null
     const observe = (cmd, success, output) => {

@@ -21,7 +21,7 @@ An on-demand routing reference for coding agents and humans configuring them. Do
 | engineering-method | Code, debugging, test, review or audit | Scoped code and request → smallest complete change or report with evidence | Runtime `skills/engineering-method/SKILL.md` |
 | orchestrate-tickets | Explicit multi-ticket list, tracker or backlog | Bounded GitHub queue → per-ticket lead results and resume line | Runtime `skills/orchestrate-tickets/SKILL.md` |
 
-Runtime paths are relative to `.ticketflow/` in consumer repos, or `core/` in TicketFlow source. The three source skills stay with the plugin/source and are not installed as runtime procedures. For optional practice skills see [Practices](PRACTICES.md). Off suppresses the three runtime lifecycle stubs; other installed techniques are explicit-only.
+Runtime paths are relative to `.ticketflow/` in consumer repos, or `core/` in TicketFlow source. The three source skills stay with the plugin/source and are not installed as runtime procedures. For optional practice skills see [Practices](PRACTICES.md). Off suppresses the three runtime lifecycle stubs and automatic practice stubs; standalone roles/skills are explicit-only. Claude's skill also disables automatic model invocation.
 
 ### Implement-ticket: choose only the relevant detail file
 

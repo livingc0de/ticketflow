@@ -562,6 +562,7 @@ test('off removes lifecycle discovery and retains explicitly callable standalone
     assert.ok(!t.has('.claude/skills/create-ticket/SKILL.md'))
     assert.ok(!t.has('.agents/skills/create-ticket/SKILL.md'))
     assert.match(t.read('.claude/skills/engineering-method/SKILL.md'), /only when the user explicitly requests/)
+    assert.match(t.read('.claude/skills/engineering-method/SKILL.md'), /disable-model-invocation: true/)
     assert.match(t.read('.codex/agents/judge.toml'), /only when the user explicitly requests/)
     t.put('.ticketflow/config.json', JSON.stringify(rawConfig({ ...AGENTS, mode: 'advanced' })))
     assert.equal(run(t).status, 0)

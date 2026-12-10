@@ -124,7 +124,7 @@ test('no allow rule lets an agent run mode.mjs set without a prompt', () => {
 })
 
 test('mode.mjs set: a render conflict exits 1 without changing the mode; a config outside <repo>/.ticketflow exits 2', () => {
-    const { dir, file } = repoWith({})
+    const { dir, file } = repoWith({ mode: 'advanced' })
     mkdirSync(join(dir, '.github', 'workflows'), { recursive: true })
     writeFileSync(join(dir, '.github', 'workflows', 'ci.yml'), 'name: mine\n')   // a file without markers is a render conflict
     const r = run('set', 'quick', '--config', file)
@@ -169,7 +169,7 @@ test('off refuses lifecycle entrypoints before remote actions', () => {
 })
 
  test('stub conflict is preflighted before mode or rendered files change', () => {
-    const { dir, file } = repoWith({})
+    const { dir, file } = repoWith({ agents: ['claude'], models: { default: { strong: null, standard: null, light: null } } })
     assert.equal(run('set', 'off', '--config', file).status, 0)
     const original = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
     // A user-owned stub conflicts with the generated engineering skill when enabling.

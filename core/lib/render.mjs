@@ -215,18 +215,19 @@ export function mergeClaudeSettings(existing, { allow, ask }, owned = {}) {
     if (obj === undefined) return { conflict: 'the settings file is not valid JSON' }
     if (!isObject(obj) || (obj.permissions !== undefined && !isObject(obj.permissions))) return { conflict: 'the settings file is not an object with a permissions object' }
     const permissions = obj.permissions ?? {}
-    const merged = {}
+    const merged = {}, owns = {}
     for (const [key, want] of [['allow', allow], ['ask', ask]]) {
         const have = permissions[key] ?? []
         if (!Array.isArray(have)) return { conflict: `permissions.${key} is not a list` }
         const stale = new Set((owned[key] ?? []).filter((e) => !want.includes(e)))
         const list = [...have.filter((e) => !stale.has(e)), ...want.filter((e) => !have.includes(e))]
+        owns[key] = want.filter((e) => (owned[key] ?? []).includes(e) || !have.includes(e))
         if (list.length || permissions[key] !== undefined) merged[key] = list
     }
     const next = { ...obj, permissions: { ...permissions, ...merged } }
     const notes = Array.isArray(permissions.deny) && permissions.deny.length ? [`permissions.deny has ${permissions.deny.length} rule(s) of your own, kept: ${permissions.deny.join(', ')}`] : []
     const same = existing !== null && JSON.stringify(next) === JSON.stringify(obj)
-    return { text: same ? existing : json(next), notes }
+    return { text: same ? existing : json(next), notes, owns }
 }
 
 /**
@@ -265,7 +266,10 @@ export function mergeKeys(existing, template, enabled = true) {
     const obj = existing === null ? {} : parseJson(existing)
     if (!isObject(obj)) return { conflict: obj === undefined ? 'the file is not valid JSON' : 'the file is not a JSON object' }
     const next = { ...obj, ...(enabled ? template : {}) }
-    if (!enabled) for (const key of Object.keys(template)) if (JSON.stringify(obj[key]) === JSON.stringify(template[key])) delete next[key]
+    if (!enabled) for (const key of Object.keys(template)) {
+        if (JSON.stringify(obj[key]) === JSON.stringify(template[key])) delete next[key]
+        else if (JSON.stringify(obj[key])?.includes('/scripts/guard.mjs')) return { conflict: 'off: customized guard entry ' + key + '; remove only the TicketFlow hook and preserve other hooks' }
+    }
     return { text: existing !== null && JSON.stringify(next) === JSON.stringify(obj) ? existing : json(next), notes: [] }
 }
 
@@ -399,7 +403,7 @@ export function renderFile(file, tpl, existing, { cfg, vars, runtimeRel, owned =
             const want = { allow: cfg.mode === 'off' ? [] : JSON.parse(rendered).permissions.allow, ask: claudeAsk(cfg, { scriptsDir: `${runtimeRel}/scripts` }) }
             const merge = (text) => mergeClaudeSettings(text, want, owned)
             const r = merge(existing)
-            return r.conflict ? { ...r, proposal: merge(null) } : { ...r, owns: want }   // `owns`: what the manifest records as ticketflow's
+            return r.conflict ? { ...r, proposal: merge(null) } : r   // Record only added or previously owned rules
         }
         case 'hooks': case 'keys': case 'opencode': {
             const template = JSON.parse(rendered)

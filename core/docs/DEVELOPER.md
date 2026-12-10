@@ -82,7 +82,7 @@ Paths are `core/lib/<module>.mjs` in source or `.ticketflow/lib/<module>.mjs` wh
 | `inherit` | `description`, `inherit`: safe prior green gate inheritance for eligible base-only updates. |
 | `quick` | `selectTests`, `quickTests`, `fullRunReasons`: conservative test selection and post-merge full-run reasons; CLI for CI. |
 | `wait` | `nextSleepSec`: deadline-bounded polling delay. |
-| `file-transaction` | `snapshotFiles`; snapshots bounded affected paths and restores original file bytes/modes on management failures. |
+| `file-transaction` | `snapshotFiles`; snapshots bounded affected paths and restores original file bytes/modes on management failures. Mode uses internal read-only `--preview-mode` calls to render and gen-stubs; they emit affected paths without writes. |
 | `adaptive-efficiency` | `repoRoot`, `commonDir`, `statePath`, `environmentKey`, `readState`, `changeState`, `parseCapture`, `addSessions`, `recommendations`, `noteCheck`, `checkLoop`, `refreshSource`; FORMS. Optional local evidence parser, learning, lock-protected state, pruning and loop warning. |
 
 All shipped executables and their side effects are cataloged in [Command reference](COMMANDS.md).

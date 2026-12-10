@@ -45,7 +45,7 @@ The verify job has `issues: read` (the scope step reads the named tickets' label
 
 ## Mode off
 
-Off disables automatic TicketFlow orchestration, review and merge policy. The generated entry block is a short off notice, owned Claude permissions and Codex prompt rules are removed, and generated guard hooks are removed. Older OpenCode ask rules without ownership metadata must be reviewed manually. Explicit standalone methods remain available. Release the TicketFlow status requirement after merging the off configuration (see [WORKFLOW.md](WORKFLOW.md#modes)). Ordinary GitHub rules and independent repository instructions remain in force. No agent should claim complete disablement when a remote rule or stale user-owned instruction remains.
+Off disables automatic TicketFlow orchestration, review and merge policy. The generated entry block is a short off notice, owned Claude permissions and Codex prompt rules are removed, and generated guard hooks are removed. New installations record only Claude permissions actually added by TicketFlow; older manifests may overstate ownership of identical preexisting rules, so review them before removal. Customized mixed guard entries and older OpenCode asks without ownership metadata require manual review. Claude's standalone skill disables automatic model invocation in off; other hosts rely on explicit-only descriptions and the mode check. Explicit standalone methods remain available. Release the TicketFlow status requirement after merging the off configuration (see [WORKFLOW.md](WORKFLOW.md#modes)). Ordinary GitHub rules and independent repository instructions remain in force. No agent should claim complete disablement when a remote rule or stale user-owned instruction remains.
 
 ## Local efficiency data
 
