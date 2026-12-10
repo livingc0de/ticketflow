@@ -1,7 +1,7 @@
 // Local, deterministic learning from explicitly selected completed captures. No transcript content is persisted.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { lstatSync, readFileSync, realpathSync, mkdirSync, renameSync, writeFileSync, rmSync, rmdirSync } from 'node:fs'
+import { lstatSync, readFileSync, realpathSync, mkdirSync, renameSync, writeFileSync, rmSync, rmdirSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const hash = (x) => createHash('sha256').update(x).digest('hex')
@@ -165,4 +165,48 @@ export function checkLoop(cwd, turn, args, evidence, success) {
     if (!/^[a-zA-Z0-9_.:-]{1,100}$/.test(turn)) throw Error('invalid turn identifier')
     // Hash both worktree and turn; only hashes of command and bounded evidence reach local state.
     return changeState(statePath(cwd), (data) => noteCheck(data, hash(repoRoot(cwd) + ':' + turn), hash(JSON.stringify([args, evidence])), success))
+}
+
+// An owner may nominate a directory of completed captures. Refresh is foreground, bounded and only on an enabled report.
+// Names, mtimes and sizes are hashed to skip unchanged captures without reading their content.
+export function refreshSource(path, repo, now = Date.now()) {
+    const source = readState(path).source
+    if (!source) return null
+    if (!stat(source.directory)?.isDirectory()) throw Error('approved capture directory unavailable')
+    const seen = new Set(source.seen ?? [])
+    if (seen.size >= 5000) throw Error('history source fingerprint limit reached; reset source to continue')
+    const candidates = readdirSync(source.directory, { withFileTypes: true })
+        .filter((e) => e.isFile() && /\.jsonl?$/i.test(e.name))
+        .map((e) => {
+            const file = join(source.directory, e.name), s = stat(file)
+            if (!s?.isFile() || now - s.mtimeMs < 120000) return null
+            return { file, size: s.size, modified: s.mtimeMs, id: hash(JSON.stringify([e.name, s.size, s.mtimeMs])) }
+        }).filter((e) => e && !seen.has(e.id))
+        .sort((a, b) => a.modified - b.modified || a.file.localeCompare(b.file))
+    if (!candidates.length) return null
+    let bytes = 0, skipped = 0
+    const sessions = [], processed = [], dirs = new Map()
+    const belongs = (cwd) => {
+        if (!dirs.has(cwd)) dirs.set(cwd, commonDir(cwd) === repo)
+        return dirs.get(cwd)
+    }
+    for (const entry of candidates.slice(0, Math.min(20, 5000 - seen.size))) {
+        if (entry.size > 32 * 1024 * 1024) { processed.push(entry.id); skipped++; continue }
+        if (bytes + entry.size > 64 * 1024 * 1024) break
+        bytes += entry.size
+        try {
+            const capture = parseCapture(readFileSync(entry.file, 'utf8'), { repo, belongs, confirmRepo: source.confirmRepo })
+            const after = stat(entry.file)
+            if (!after?.isFile() || after.size !== entry.size || after.mtimeMs !== entry.modified) continue
+            sessions.push(capture)
+        } catch { skipped++ }
+        processed.push(entry.id)
+    }
+    if (!processed.length) return null
+    return changeState(path, (data) => {
+        if (!data.source || data.source.directory !== source.directory || data.source.confirmRepo !== source.confirmRepo) throw Error('approved history source changed')
+        const added = addSessions(data, sessions)
+        data.source.seen = [...new Set([...(data.source.seen ?? []), ...processed])].slice(0, 5000)
+        return { added, checked: processed.length, skipped }
+    })
 }
