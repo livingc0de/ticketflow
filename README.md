@@ -78,6 +78,7 @@ Under the hood there are three layers:
 
 - **Off:** disables automatic ticket creation, required review and TicketFlow merge policy; explicitly requested standalone methods still work. Finish the off transition by releasing only TicketFlow's GitHub status requirement.
 - **Uninstall:** see [the backup-first uninstall procedure](core/docs/UNINSTALL.md).
+- **Optional adaptive efficiency:** local, explicit capture import, evidence-based command repair suggestions, advisory loop detection and reversible tool-pruning recommendations. No extra model calls or host settings changes. [Token budget](core/docs/TOKEN-BUDGET.md).
 - **Context architecture:** [ICM-inspired guidance](core/docs/ARCHITECTURE.md) uses concise entry files, path-scoped contracts, canonical references and cold-start walk checks. It complements TicketFlow's existing orchestration.
 - **Efficiency:** [token budget](core/docs/TOKEN-BUDGET.md) covers compact command output, batched reads, minimal dispatch briefs and measurable usage; no blanket removal of verification.
 
