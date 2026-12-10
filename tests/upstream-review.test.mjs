@@ -157,10 +157,10 @@ test('a missing baseline file and unknown options exit 2 before any call', () =>
     assert.deepEqual(gh.calls(), [])
 })
 
-test('the committed baseline tracks all three upstreams and the upstream skill has canonical front matter', () => {
+test('the committed baseline tracks all four upstreams and the upstream skill has canonical front matter', () => {
     const b = JSON.parse(readFileSync(join(root, 'skills/upstream/upstream.json'), 'utf8'))
     assert.match(b.reviewed_on, /^\d{4}-\d\d-\d\d$/)
-    assert.deepEqual(b.upstreams.map((u) => u.repo), ['obra/superpowers', 'dietrichgebert/ponytail', 'RinDig/icm-architect'])
+    assert.deepEqual(b.upstreams.map((u) => u.repo), ['obra/superpowers', 'dietrichgebert/ponytail', 'RinDig/icm-architect', 'microsoft/TokenEconomizer'])
     for (const u of b.upstreams) {
         assert.match(u.sha, /^[a-f0-9]{40}$/)
         assert.ok(u.tag && u.branch && u.license)
