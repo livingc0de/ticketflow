@@ -321,10 +321,16 @@ function overlaps(a, b) {
  * V1 patterns match parsed commands, V2 each part of a compound command. A pattern the guard drops later stays an ask rule; remove it by hand.
  * shortcut: any overlapping deny skips the whole pattern (a `git push --force *` deny also skips `git push * main`; an ask is lost but a deny never is), place the ask rules before such denies if owners ask for it
  */
-export function mergeOpencodeAsk(existing, patterns, base) {
+export function mergeOpencodeAsk(existing, patterns, base, offPatterns = []) {
     const obj = existing === null ? { ...base } : parseJson(existing)
     if (!isObject(obj)) return { conflict: obj === undefined ? 'the file is not valid JSON' : 'the file is not a JSON object' }
     const notes = []
+    if (offPatterns.length) {
+        const ownedCandidates = new Set(offPatterns)
+        const legacy = obj.permission?.bash ?? {}
+        const stale = Object.entries(legacy).some(([p, v]) => ownedCandidates.has(p) && v === 'ask') || (Array.isArray(obj.permissions) && obj.permissions.some((r) => r?.effect === 'ask' && typeof r.action === 'string' && globMatch(r.action, 'shell') && ownedCandidates.has(r.resource)))
+        if (stale) return { conflict: 'off: review and remove only TicketFlow-added OpenCode ask rules (older installs do not record ownership), then render again; preserve your own permissions' }
+    }
     const skipped = [], blockers = new Set()
     const overlapping = (p, denies) => { const hit = denies.filter((g) => overlaps(g, p)); hit.forEach((g) => blockers.add(g)); if (hit.length) skipped.push(p); return hit.length > 0 }
     let next
@@ -398,7 +404,7 @@ export function renderFile(file, tpl, existing, { cfg, vars, runtimeRel, owned =
         case 'hooks': case 'keys': case 'opencode': {
             const template = JSON.parse(rendered)
             const merge = (text) => file.kind === 'hooks' ? mergeHooks(text, template, runtimeRel, cfg.mode !== 'off') : file.kind === 'keys' ? mergeKeys(text, template, cfg.mode !== 'off')
-                : mergeOpencodeAsk(text, askPatterns(cfg, { scriptsDir: `${runtimeRel}/scripts` }), template)
+                : mergeOpencodeAsk(text, askPatterns(cfg, { scriptsDir: `${runtimeRel}/scripts` }), template, cfg.mode === 'off' ? askPatterns({ ...cfg, mode: 'advanced' }, { scriptsDir: `${runtimeRel}/scripts` }) : [])
             const r = merge(existing)
             if (alt !== null) return { conflict: `${file.alt} exists and has comments or trailing commas ticketflow cannot merge: add the proposed ask rules to it by hand and hold ${file.dest} (render --keep ${file.dest})`, proposal: r.conflict ? { ...merge(null), note: "only ticketflow's entries: merge them into your file by hand; your other settings are not in it" } : r }   // OpenCode reads both files
             return r.conflict ? { ...r, proposal: { ...merge(null), note: "only ticketflow's entries: merge them into your file by hand; your other settings are not in it" } } : r
