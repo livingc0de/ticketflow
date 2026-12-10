@@ -11,6 +11,8 @@
 - Mode transitions preview both generators and roll back failed local writes; uninstall checks ignored host settings and attempts recovery from a partial failure. Off refuses local gate publishing. Capture respects protected-operation approvals; optional successful excerpts and explicit log pruning are available.
 - Shorter always-loaded instructions and engineering method; advanced review detail moved to an on-demand part. Quick is the recommended starting mode for new adoptions; Projects and practices remain optional. Adaptive learning separates worktree evidence, limits aggregate imports and checks completion/chronology.
 
+- A fresh off installation leaves ordinary CI and existing settings alone; no automatic GitHub setup or host hooks. Projects remain optional, including authentication scope. Recorded Claude permission ownership is precise on new installs.
+
 ### Upgrade considerations
 
 - Review mode/render changes and any legacy OpenCode ask rules when switching off. Release the remote gate only with authorization after the config lands.

@@ -354,7 +354,7 @@ test('--release-gate --apply keeps the other required contexts', () => {
     assert.deepEqual(r.writes[0].body.rules.find((x) => x.type === 'required_status_checks').parameters.required_status_checks, [{ context: 'lint' }])
 })
 
-test('--release-gate: a read-back that still requires the gate exits 1; nothing to release exits 0 with no write; classic protection is only warned about', () => {
+test('--release-gate: a read-back that still requires the gate exits 1; nothing to release exits 0 with no write; classic protection stays untouched but blocks full off', () => {
     const before = old()
     const stuck = run(['--apply', '--release-gate'], { ...listed(before), [`PUT ${R}/rulesets/11`]: { id: 11 }, [`${R}/rulesets/11`]: seq(before, before) }, OFF)
     assert.equal(stuck.status, 1); assert.match(stuck.stderr, /still requires "CI \/ Gate"/)
@@ -362,7 +362,7 @@ test('--release-gate: a read-back that still requires the gate exits 1; nothing 
     assert.equal(none.status, 0); assert.match(none.stdout, /nothing to release/); assert.deepEqual(none.writes, [])
     assert.equal(run(['--apply', '--release-gate'], {}, OFF).status, 0)   // no ruleset at all
     const classic = run(['--release-gate'], { ...listed(released(before)), [`${R}/branches/main/protection`]: { required_status_checks: { contexts: ['CI / Gate'], checks: [] } } }, OFF)
-    assert.equal(classic.status, 0); assert.match(classic.stderr, /classic protection on main also requires "CI \/ Gate": left as it is/); assert.deepEqual(classic.writes, [])
+    assert.equal(classic.status, 1); assert.match(classic.stderr, /classic protection on main also requires "CI \/ Gate": left as it is/); assert.deepEqual(classic.writes, [])
 })
 
 test('--release-gate: two rulesets or a broad one exit 2; after a release the plain plan adds the gate back', () => {

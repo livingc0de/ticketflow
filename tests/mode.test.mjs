@@ -183,3 +183,14 @@ test('off refuses lifecycle entrypoints before remote actions', () => {
     assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), original)
     assert.equal(readFileSync(join(dir, '.claude/skills/engineering-method/SKILL.md'), 'utf8'), 'Mine')
 })
+
+ test('fresh off mode does not impose CI, issue templates, hooks or permissions', () => {
+    const { dir, file } = repoWith({})
+    mkdirSync(join(dir, '.github/workflows'), { recursive: true })
+    writeFileSync(join(dir, '.github/workflows/ci.yml'), 'name: mine\n')
+    assert.equal(run('set', 'off', '--config', file).status, 0)
+    assert.equal(readFileSync(join(dir, '.github/workflows/ci.yml'), 'utf8'), 'name: mine\n')
+    assert.throws(() => readFileSync(join(dir, '.claude/settings.json')), /ENOENT/)
+    assert.throws(() => readFileSync(join(dir, '.codex/hooks.json')), /ENOENT/)
+    assert.throws(() => readFileSync(join(dir, '.github/ISSUE_TEMPLATE/bug.yml')), /ENOENT/)
+})
