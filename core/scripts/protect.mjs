@@ -135,10 +135,18 @@ main('protect', () => {
 /** `--release-gate`: take only the gate status off the repo ruleset; everything else stays. */
 function releaseGate(existing, classic) {
     const classicRequires = classic && classicContexts(classic).some((c) => c.context === cfg.gate.context)
+    // The branch rules endpoint includes active inherited rules; never modify those rulesets.
+    const effectiveGate = () => {
+        const rules = api(`${R}/rules/branches/${encodeURIComponent(branch)}`, { paginate: true })
+        if (!Array.isArray(rules)) throw Error('cannot verify effective branch rules')
+        if (!requiresGate({ rules }, cfg)) return false
+        warn(`effective branch protection still requires "${cfg.gate.context}"; inspect inherited rulesets; left untouched`)
+        return true
+    }
     if (classicRequires) warn(`classic protection on ${branch} also requires "${cfg.gate.context}": left as it is (remove it there by hand)`)
     if (!existing || !requiresGate(existing, cfg)) {
         console.log(`nothing to release: no repo ruleset on ${branch} requires "${cfg.gate.context}"`)
-        return classicRequires ? 1 : 0
+        return (effectiveGate() || classicRequires) ? 1 : 0
     }
     const { body, lines } = releasedRuleset(existing, cfg)
     for (const l of lines) console.log(l)
@@ -153,5 +161,5 @@ function releaseGate(existing, classic) {
         return 1
     }
     console.log(`${cfg.repo}: ${branch}: the gate "${cfg.gate.context}" is no longer required; the pull request, deletion and force push rules stay (ruleset id ${saved.id}). Back on: protect.mjs --apply`)
-    return classicRequires ? 1 : 0
+    return (effectiveGate() || classicRequires) ? 1 : 0
 }
