@@ -242,17 +242,25 @@ export function mergeHooks(existing, template, runtimeRel, enabled = true) {
     const list = obj?.hooks?.[event] ?? []
     if (!isObject(obj) || (obj.hooks !== undefined && !isObject(obj.hooks)) || !Array.isArray(list)) return { conflict: `the hooks file is not shaped like { hooks: { ${event}: [...] } }` }
     const ours = (h) => typeof h?.command === 'string' && [`.ticketflow/scripts/guard.mjs`, `${runtimeRel}/scripts/guard.mjs`].some((p) => h.command.includes(p))
+    const commands = (Array.isArray(entry?.hooks) ? entry.hooks : [entry]).map((h) => h?.command).filter(Boolean)
+    const normalize = (command) => command.replace(/(?:\.ticketflow|core)\/scripts\/guard\.mjs/g, '@runtime/scripts/guard.mjs')
+    const exact = (h) => typeof h?.command === 'string' && commands.some((c) => normalize(c) === normalize(h.command))
+    if (!enabled && list.some((item) => [item, ...(Array.isArray(item?.hooks) ? item.hooks : [])].some((h) => ours(h) && !exact(h)))) {
+        return { conflict: 'off: customized guard command; remove only the TicketFlow invocation manually' }
+    }
+    const managed = enabled ? ours : exact
     let at = -1
     const rest = []
     for (const item of list) {
         const hooks = Array.isArray(item?.hooks) ? item.hooks : null
-        if (ours(item) || hooks?.some(ours)) {
+        if (managed(item) || hooks?.some(managed)) {
             if (at < 0) at = rest.length
-            const kept = hooks?.filter((h) => !ours(h)) ?? []
+            const kept = hooks?.filter((h) => !managed(h)) ?? []
             if (kept.length) rest.push({ ...item, hooks: kept })
         } else rest.push(item)
     }
     if (enabled) rest.splice(at < 0 ? rest.length : at, 0, entry)
+    if (!enabled && at < 0) return { text: existing, notes: [] }
     const extra = Object.fromEntries(Object.entries(template).filter(([k]) => k !== 'hooks' && !Object.hasOwn(obj, k)))
     const next = { ...extra, ...obj, hooks: { ...obj.hooks, [event]: rest } }
     return { text: existing !== null && JSON.stringify(next) === JSON.stringify(obj) ? existing : json(next), notes: [] }
