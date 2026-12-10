@@ -5,6 +5,8 @@ description: Use when asked to create, file, split or triage a ticket, record a 
 
 # Create a ticket
 
+Ask only questions that change the requested outcome or acceptance criteria; if the user's objective is missing and material, clarify why first. Do not reopen settled decisions or ask about workflow mechanics.
+
 **Mode gate:** read `.ticketflow/config.json` before any ticket lookup or action. If `mode` is `off`, stop this workflow; handle the request normally, without TicketFlow or any ticket creation, status changes, worktrees, review or merge requirements. An explicit standalone planner/engineering request is not ticket work.
 
 `.ticketflow/custom/create-ticket.md` adds to and overrides this file: read it if it exists. Read `.ticketflow/config.json` once. Dispatching and asking the user follow your agent's map in `.ticketflow/agents-map/`. Descriptions stay short and stable (a body of about 40 lines), no emojis; Markdown goes through a heredoc; nothing ever uses a closing keyword.
