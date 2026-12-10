@@ -1,25 +1,49 @@
 #!/usr/bin/env node
 /** Run a noisy deterministic command without flooding the agent context. Full log is private and retained on disk. */
 import { spawnSync } from 'node:child_process'
-import { closeSync, fstatSync, mkdtempSync, openSync, readSync, writeFileSync, existsSync, lstatSync, readdirSync, rmSync, rmdirSync } from 'node:fs'
+import { closeSync, fstatSync, mkdtempSync, openSync, readSync, writeFileSync, readFileSync, existsSync, lstatSync, readdirSync, rmSync, rmdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, basename } from 'node:path'
+import { join, basename, dirname, delimiter } from 'node:path'
 import { checkLoop, repoRoot } from '../lib/adaptive-efficiency.mjs'
 import { loadConfig, configPath } from '../lib/config.mjs'
 import { hookDecision } from '../lib/guard.mjs'
 import { fileURLToPath } from 'node:url'
 
 const args = process.argv.slice(2)
+const stale = (file) => Date.now() - file.mtimeMs >= 7 * 86400000
+// On Windows invoke the Node-distributed npm/npx JS entrypoint directly, never cmd.exe or shell interpolation.
+function directCommand(argv) {
+    if (process.platform !== 'win32' || !/^(?:npm|npx)(?:\.cmd)?$/i.test(argv[0])) return argv
+    const name = argv[0].replace(/\.cmd$/i, '').toLowerCase()
+    const dirs = [dirname(process.execPath), ...(process.env.PATH ?? '').split(delimiter).filter(Boolean)]
+    for (const dir of dirs) {
+        const entry = join(dir, 'node_modules', 'npm', 'bin', name + '-cli.js')
+        if (existsSync(entry)) return [process.execPath, entry, ...argv.slice(1)]
+    }
+    return argv // if not a standard install, run the check directly rather than guessing a shell
+}
 // Explicit cleanup only: never delete another user's files, active/new logs, or unrelated directory entries.
 if (args.length === 1 && args[0] === '--prune') {
     let count = 0
     for (const entry of readdirSync(tmpdir(), { withFileTypes: true })) {
         if (!entry.isDirectory() || !/^ticketflow-check-[a-zA-Z0-9]{6}$/.test(entry.name)) continue
-        const dir = join(tmpdir(), entry.name), log = join(dir, 'output.log')
+        const dir = join(tmpdir(), entry.name), log = join(dir, 'output.log'), active = join(dir, 'active')
         try {
             const d = lstatSync(dir), f = lstatSync(log)
             if (!d.isDirectory() || !f.isFile() || d.uid !== f.uid || (process.getuid && d.uid !== process.getuid()) ||
-                Date.now() - f.mtimeMs < 7 * 86400000 || readdirSync(dir).length !== 1) continue
+                !stale(f)) continue
+            const entries = readdirSync(dir)
+            if (entries.length !== 1) {
+                if (entries.length !== 2 || !entries.includes('active')) continue
+                const a = lstatSync(active)
+                if (!a.isFile() || a.uid !== d.uid || !stale(a) || a.size > 64) continue
+                const pid = Number(readFileSync(active, 'utf8'))
+                if (!Number.isSafeInteger(pid) || pid <= 0) continue
+                try { process.kill(pid, 0); continue } catch (e) { if (e.code !== 'ESRCH') continue }
+                // A wrapper can die before its child; only report, never automatically delete uncertain live output.
+                console.log('capture: abandoned marker (inspect and remove manually if no child is running): ' + dir)
+                continue
+            }
             rmSync(log); rmdirSync(dir); count++
         } catch { /* leave anything ambiguous or concurrently removed */ }
     }
@@ -68,11 +92,12 @@ try {
 } catch (e) { console.error('capture: cannot check command: ' + e.message); process.exit(2) }
 const dir = mkdtempSync(join(tmpdir(), 'ticketflow-check-'))
 const log = join(dir, 'output.log'), active = join(dir, 'active')
-writeFileSync(active, '', { flag: 'wx', mode: 0o600 })
+writeFileSync(active, String(process.pid), { flag: 'wx', mode: 0o600 })
 const fd = openSync(log, 'w+', 0o600)
 try {
     const start = Date.now()
-    const result = spawnSync(args[1], args.slice(2), { stdio: ['ignore', fd, fd], shell: false })
+    const executable = directCommand(command)
+    const result = spawnSync(executable[0], executable.slice(1), { stdio: ['ignore', fd, fd], shell: false })
     const size = fstatSync(fd).size
     const excerpt = (offset, length) => {
         const buf = Buffer.alloc(length)
@@ -80,7 +105,10 @@ try {
     }
     const status = result.status ?? 1
     console.log(`capture: exit=${status} bytes=${size} elapsed_ms=${Date.now() - start} log=${log}`)
-    if (result.error) console.error(`capture: ${result.error.message}`)
+    if (result.error) {
+        console.error(`capture: ${result.error.message}`)
+        if (process.platform === 'win32') console.error('capture: if this is a batch shim, run the original check directly or pass its real executable/Node entrypoint; no shell fallback')
+    }
     if (result.signal) console.error(`capture: signal ${result.signal}`)
     if ((status !== 0 || showOutput) && size) {
         const limit = 4096
