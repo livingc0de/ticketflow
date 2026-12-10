@@ -11,7 +11,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cli, main } from '../lib/cli.mjs'
@@ -32,6 +32,13 @@ main('mode', () => {
     console.log(`mode: ${positionals[1]} written to ${configFile}`)
     const here = dirname(fileURLToPath(import.meta.url))
     const r = spawnSync('node', [join(here, 'render.mjs'), join(here, '..', 'templates'), top], { stdio: 'inherit' })   // the templates sit next to the scripts, in a user repo and in ticketflow itself
+    if (r.status !== 0) return 1
+    const canonical = join(here, '..')
+    if (existsSync(join(canonical, 'skills')) && (existsSync(join(top, '.ticketflow', 'skills')) || existsSync(join(top, 'core', 'skills')))) {
+        const installed = existsSync(join(top, '.ticketflow', 'skills')) ? join(top, '.ticketflow') : join(top, 'core')
+        const stubs = spawnSync(process.execPath, [join(here, 'gen-stubs.mjs'), installed, top], { stdio: 'inherit' })
+        if (stubs.status !== 0) return 1
+    }
     console.log('next: commit the config and the rendered files on a branch and merge the pull request; CI and local-verify use the default branch until then.')
     if (positionals[1] === 'off') console.log('Required to finish the requested off switch (GitHub side): run `protect.mjs --apply --release-gate` after the merge; report any admin/API blocker rather than claiming fully off. Preserve unrelated protections. Back on: `protect.mjs` (plan), then `--apply`.')
     return r.status === 0 ? 0 : 1
