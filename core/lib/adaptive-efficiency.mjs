@@ -32,7 +32,9 @@ export function changeState(path, update, { clear = false } = {}) {
         }
         const data = readState(path)
         const result = update(data)
-        writeFileSync(tmp, JSON.stringify(data) + '\n', { flag: 'wx', mode: 0o600 })
+        const serialized = JSON.stringify(data) + '\n'
+        if (Buffer.byteLength(serialized) > 16 * 1024 * 1024) throw Error('efficiency state size limit reached; archive or clear explicitly')
+        writeFileSync(tmp, serialized, { flag: 'wx', mode: 0o600 })
         renameSync(tmp, path)
         return result
     } finally {
