@@ -8,6 +8,9 @@
 - Reviewed upstream baselines and credits include Superpowers, Ponytail, ICM Architect and TokenEconomizer.
 - Redesigned README and documentation hub, user and agent guides, practice catalog, complete command reference and maintainer/module API guide. Existing portable references remain canonical for detailed policies.
 
+- Mode transitions preview both generators and roll back failed local writes; uninstall checks ignored host settings and attempts recovery from a partial failure. Off refuses local gate publishing. Capture respects protected-operation approvals; optional successful excerpts and explicit log pruning are available.
+- Shorter always-loaded instructions and engineering method; advanced review detail moved to an on-demand part. Quick is the recommended starting mode for new adoptions; Projects and practices remain optional. Adaptive learning separates worktree evidence, limits aggregate imports and checks completion/chronology.
+
 ### Upgrade considerations
 
 - Review mode/render changes and any legacy OpenCode ask rules when switching off. Release the remote gate only with authorization after the config lands.

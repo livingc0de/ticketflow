@@ -83,7 +83,7 @@ Paths are `core/lib/<module>.mjs` in source or `.ticketflow/lib/<module>.mjs` wh
 | `quick` | `selectTests`, `quickTests`, `fullRunReasons`: conservative test selection and post-merge full-run reasons; CLI for CI. |
 | `wait` | `nextSleepSec`: deadline-bounded polling delay. |
 | `file-transaction` | `snapshotFiles`; snapshots bounded affected paths and restores original file bytes/modes on management failures. |
-| `adaptive-efficiency` | `repoRoot`, `commonDir`, `statePath`, `readState`, `changeState`, `parseCapture`, `addSessions`, `recommendations`, `noteCheck`, `checkLoop`, `refreshSource`; FORMS. Optional local evidence parser, learning, lock-protected state, pruning and loop warning. |
+| `adaptive-efficiency` | `repoRoot`, `commonDir`, `statePath`, `environmentKey`, `readState`, `changeState`, `parseCapture`, `addSessions`, `recommendations`, `noteCheck`, `checkLoop`, `refreshSource`; FORMS. Optional local evidence parser, learning, lock-protected state, pruning and loop warning. |
 
 All shipped executables and their side effects are cataloged in [Command reference](COMMANDS.md).
 

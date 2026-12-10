@@ -56,7 +56,7 @@ Batch small edits and review fixes. Claim and handoff once; update only for mate
 
 1. Stage explicit paths (never everything), push.
 2. In one call run `node .ticketflow/scripts/queue.mjs <N>` and `gh pr create` from the template, starting `Ticket #<N>` (an open PR on another branch means another session got there first: stop and report). `ci` mode: ready. `tiered` and `local` mode: `--draft`, then the route of step 4. A new push repeats the route and the verification decision.
-3. Run `node .ticketflow/scripts/pr-wait.mjs <PR>` from the up-to-date primary checkout. Use the printed lane and head; fix red verification before review. Read `.ticketflow/skills/implement-ticket/review-cycle.md` for advanced review, waits, escalation and fixes (Quick replaces this step).
+3. Read `.ticketflow/skills/implement-ticket/review-cycle.md` at advanced review time for the wait, lane and fix procedure (Quick replaces this step).
 4. Act on external results, review findings and unresolved threads; check the current head.
 5. Batch fixes; **At most 3 review rounds** in advanced. Stop and report remaining blockers; do not merge until the head is verified and reviewed.
 

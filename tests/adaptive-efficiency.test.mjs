@@ -14,10 +14,11 @@ const command = (id, command, output, error = false) => [
     { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Bash', input: { command } }] } },
     { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: output, is_error: error }] } },
 ]
+let stamp = 0
 const fixture = (id, events = [], tools = ['Bash', 'NotebookEdit'], complete = true, cwd) => [
     { type: 'system', subtype: 'init', session_id: id, tools, ...(cwd ? { cwd } : {}) },
     ...events,
-    ...(complete ? [{ type: 'result', subtype: 'success', is_error: false, session_id: id }] : []),
+    ...(complete ? [{ type: 'result', subtype: 'success', is_error: false, session_id: id, timestamp: new Date(1700000000000 + (++stamp) * 1000).toISOString() }] : []),
 ].map((e) => JSON.stringify(e)).join('\n')
 const parsed = (id, events, tools, complete) => parseCapture(fixture(id, events, tools, complete), { confirmRepo: true })
 const repair = [...command('a', 'pytest', 'bash: pytest: command not found', true), ...command('b', 'python -m pytest', 'passed')]
@@ -194,4 +195,33 @@ test('mode off suppresses automatic report refresh and capture guard even with p
         assert.equal(JSON.parse(readFileSync(join(dir, '.ticketflow/config.json'), 'utf8')).mode, 'advanced')
         assert.equal(existsSync(join(dir, '.claude')), false)
     } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+ test('older imported evidence cannot resurrect a later contradicted repair', () => {
+    const d = empty()
+    const before = [parsed('old-repair', repair), parsed('old-success1', success), parsed('old-success2', success)]
+    const contradicted = parsed('new-contradiction', command('c', 'pytest', 'passed'))
+    addSessions(d, [contradicted, ...before])
+    assert.deepEqual(recommendations(d).facts, [])
+})
+test('unverified captures and mixed environments cannot establish positive repair evidence', () => {
+    const d = empty()
+    addSessions(d, [parsed('partial', repair, ['Bash'], false), parsed('completed1', success), parsed('completed2', success)])
+    assert.deepEqual(recommendations(d).facts, [])
+    const e = empty()
+    for (const [i, cwd, evidence] of [[1, '/one', repair], [2, '/two', success], [3, '/two', success]]) {
+        addSessions(e, [parseCapture(fixture('scope-' + i, evidence, ['Bash'], true, cwd), { belongs: () => true })])
+    }
+    assert.deepEqual(recommendations(e).facts, [])
+})
+test('a stream with a result followed by unfinished activity is not complete', () => {
+    const raw = fixture('resumed', repair) + '\n' + JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'later', name: 'Bash', input: { command: 'pytest' } }] } })
+    const session = parseCapture(raw, { confirmRepo: true, confirmComplete: true })
+    assert.equal(session.completed, false)
+    assert.equal(session.catalog, null)
+})
+test('closed native logs require explicit completion confirmation', () => {
+    const raw = [{ type: 'user', sessionId: 'native', cwd: '/ours' }, ...repair].map(JSON.stringify).join('\n')
+    assert.equal(parseCapture(raw, { belongs: () => true }).completed, false)
+    assert.equal(parseCapture(raw, { belongs: () => true, confirmComplete: true }).completed, true)
 })

@@ -55,7 +55,7 @@ Set `live_verify_skill` to `live-verify` to wire the built-in recipe to e2e-veri
 
 ### Adaptive efficiency
 
-Off by default. Import only authorized completed captures; a selected history directory can be refreshed during enabled reports. Suggestions require observed evidence, not guesses. Tool pruning is advisory and reversible in a new Claude session, not a persisted permission change. See [commands](COMMANDS.md#efficiency-and-diagnostics) and [token budget](TOKEN-BUDGET.md#optional-adaptive-efficiency-no-added-model-calls) for formats, privacy, limits, flags and cleanup. Removing this practice stops automatic use; explicit state removal is separate.
+Off by default. Import only authorized completed captures; a selected history directory can be refreshed during enabled reports. Suggestions require completed, same-worktree evidence; timestamps supersede import order, and uncertain captures cannot contribute positive evidence. Tool pruning is advisory and reversible in a new Claude session, not a persisted permission change. See [commands](COMMANDS.md#efficiency-and-diagnostics) and [token budget](TOKEN-BUDGET.md#optional-adaptive-efficiency-no-added-model-calls) for formats, privacy, limits, flags and cleanup. Removing this practice stops automatic use; explicit state removal is separate.
 
 ### Deployment
 

@@ -9,6 +9,8 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8',
 export const repoRoot = (cwd = process.cwd()) => realpathSync(git(cwd, 'rev-parse', '--show-toplevel'))
 export const commonDir = (cwd = process.cwd()) => realpathSync(resolve(cwd, git(cwd, 'rev-parse', '--git-common-dir')))
 export const statePath = (cwd = process.cwd()) => join(commonDir(cwd), 'ticketflow-efficiency.json')
+// Hash worktree identity, not its contents or environment variables. A worktree can still change; advice remains advisory.
+export const environmentKey = (cwd) => { try { return hash(repoRoot(cwd)) } catch { return hash(resolve(cwd)) } }
 const empty = () => ({ version: 1, sessions: [], turns: [] })
 const stat = (p) => lstatSync(p, { throwIfNoEntry: false })
 export function readState(path) {
@@ -60,7 +62,7 @@ const form = (command) => {
 const toolName = (s) => typeof s === 'string' && /^[a-zA-Z][a-zA-Z0-9_.:-]{0,119}$/.test(s)
 const strings = (x) => typeof x === 'string' ? x : Array.isArray(x) ? x.map((p) => typeof p?.text === 'string' ? p.text : '').join('\n') : ''
 const missing = (s) => /(?:pytest|tsc|eslint|ruff)(?:['"])?\s*:\s*(?:command not found|not found)|(?:command not found|not found)\s*:\s*(?:pytest|tsc|eslint|ruff)\b|['"](?:pytest|tsc|eslint|ruff)['"] is not recognized as an internal or external command/i.test(s)
-export function parseCapture(text, { repo, confirmRepo = false, belongs = (cwd) => commonDir(cwd) === repo } = {}) {
+export function parseCapture(text, { repo, confirmRepo = false, confirmComplete = false, belongs = (cwd) => commonDir(cwd) === repo } = {}) {
     let events
     try { const whole = JSON.parse(text); events = Array.isArray(whole) ? whole : [whole] }
     catch { events = text.split(/\r?\n/).filter((x) => x.trim()).map((x) => JSON.parse(x)) }
@@ -72,7 +74,11 @@ export function parseCapture(text, { repo, confirmRepo = false, belongs = (cwd) 
     const cwds = [...new Set(events.map((e) => e.cwd).filter((x) => typeof x === 'string' && x.length))]
     if (!cwds.length && !confirmRepo) throw Error('capture has no repository identity; use --confirm-repo only for known captures of this repository')
     if (cwds.some((cwd) => !belongs(cwd))) throw Error('capture references another repository or a missing checkout')
-    const calls = new Map(), used = new Set(), ok = new Set(), failed = new Set(), absent = new Set(), repairs = new Set()
+    const scopes = [...new Set(cwds.map(environmentKey))]
+    const environment = scopes.length === 1 ? scopes[0] : scopes.length ? 'mixed' : 'unknown'
+    const timestamps = events.map((e) => typeof e.timestamp === 'string' ? Date.parse(e.timestamp) : NaN).filter(Number.isFinite)
+    const observedAt = timestamps.length ? Math.max(...timestamps) : null
+    const calls = new Map(), pending = new Set(), used = new Set(), ok = new Set(), failed = new Set(), absent = new Set(), repairs = new Set()
     let catalog = null
     const observe = (cmd, success, output) => {
         if (!cmd) return
@@ -91,25 +97,34 @@ export function parseCapture(text, { repo, confirmRepo = false, belongs = (cwd) 
             }
             continue
         }
-        if (e.type === 'system' && e.subtype === 'init' && Array.isArray(e.tools) && e.tools.length <= 500 && e.tools.every(toolName)) catalog = [...new Set(e.tools)]
+        if (e.type === 'system' && e.subtype === 'init' && Array.isArray(e.tools) && e.tools.length <= 500 && e.tools.every(toolName)) {
+            const loaded = [...new Set(e.tools)]
+            catalog = catalog === null ? loaded : catalog.filter((tool) => loaded.includes(tool))
+        }
         const content = e.message?.content
         if (!Array.isArray(content)) continue
         for (const p of content) {
             if (p?.type === 'tool_use' && typeof p.id === 'string') {
+                pending.add(p.id)
                 if (toolName(p.name)) used.add(p.name)
                 if (p.name === 'Bash') calls.set(p.id, form(p.input?.command))
-            } else if (p?.type === 'tool_result' && calls.has(p.tool_use_id)) {
-                const output = strings(p.content)
-                observe(calls.get(p.tool_use_id), p.is_error !== true && !missing(output), output)
-                calls.delete(p.tool_use_id)
+            } else if (p?.type === 'tool_result') {
+                pending.delete(p.tool_use_id)
+                if (calls.has(p.tool_use_id)) {
+                    const output = strings(p.content)
+                    observe(calls.get(p.tool_use_id), p.is_error !== true && !missing(output), output)
+                    calls.delete(p.tool_use_id)
+                }
             }
         }
     }
-    // A native Claude transcript can provide command evidence, but only a complete stream with an explicit loaded catalog supports pruning.
-    const complete = !codex && events.some((e) => e.type === 'result' && e.is_error === false && e.subtype === 'success')
+    // Only terminal success plus no unresolved tool calls contributes positive evidence. Native logs lack a terminal stream event.
+    const last = events.at(-1), stream = !codex && events.some((e) => (e.type === 'system' && e.subtype === 'init') || e.type === 'result')
+    const streamComplete = !codex && last.type === 'result' && last.is_error === false && last.subtype === 'success' && !pending.size
+    const completed = codex ? last.type === 'turn.completed' : streamComplete || (!stream && confirmComplete && !pending.size)
     if (used.size > 1000) throw Error('too many tool names in one capture')
-    return { id: hash(agent + ':' + ids[0]), agent, eventCount: events.length, ok: [...ok], failed: [...failed], repairs: [...repairs],
-        catalog: complete ? catalog : null, used: [...used] }
+    return { id: hash(agent + ':' + ids[0]), agent, eventCount: events.length, environment, observedAt, completed, ok: [...ok], failed: [...failed], repairs: [...repairs],
+        catalog: streamComplete ? catalog : null, used: [...used] }
 }
 export function addSessions(data, sessions) {
     let added = 0
@@ -118,11 +133,11 @@ export function addSessions(data, sessions) {
         if (index >= 0) {
             // A resumed session can grow; replace its evidence without counting it as another session.
             const previous = data.sessions[index]
-            if (s.eventCount > previous.eventCount) {
+            const older = Number.isFinite(s.observedAt) && Number.isFinite(previous.observedAt) && s.observedAt < previous.observedAt
+            if (!older && (s.eventCount > previous.eventCount || (s.eventCount === previous.eventCount && s.completed && !previous.completed))) {
                 s.used = [...new Set([...previous.used, ...s.used])]
-                data.sessions.splice(index, 1)
-                data.sessions.push(s)
-            }
+                data.sessions[index] = s
+            } else previous.used = [...new Set([...previous.used, ...s.used])]
             continue
         }
         if (data.sessions.length >= 1000) throw Error('1000-session local limit reached; clear or archive state explicitly before importing more')
@@ -130,25 +145,40 @@ export function addSessions(data, sessions) {
     }
     return added
 }
-export function recommendations(data, candidates = []) {
+export function recommendations(data, candidates = [], { environment } = {}) {
     const facts = []
-    // Agent-specific histories: a successful repair in three distinct sessions, reset by contradictory evidence.
+    // Never combine successes from different recorded worktrees. Unidentified captures are advisory and separate.
+    const all = data.sessions.filter((s) => s.environment !== 'mixed')
+    const scopes = environment === undefined ? [...new Set(all.map((s) => s.environment ?? 'unknown'))]
+        : all.some((s) => s.environment === environment) ? [environment] : ['unknown']
     for (const agent of ['claude', 'codex']) for (const [base, alt] of FORMS) {
-        let seenRepair = false, count = 0
-        for (const s of data.sessions.filter((s) => s.agent === agent)) {
-            if (s.ok.includes(base) || s.failed.includes(alt)) { seenRepair = false; count = 0; continue }
-            if (s.repairs.includes(alt)) seenRepair = true
-            if (seenRepair && s.ok.includes(alt)) count++
+        for (const scope of scopes) {
+            const group = all.filter((s) => s.agent === agent && (s.environment ?? 'unknown') === scope)
+            const contradiction = (s) => s.ok.includes(base) || s.failed.includes(alt)
+            // An undated contradiction cannot safely be ordered against a repair: withhold that suggestion.
+            if (group.some((s) => !Number.isFinite(s.observedAt) && contradiction(s))) continue
+            const timed = group.filter((s) => Number.isFinite(s.observedAt))
+            const history = timed.length ? timed.sort((a, b) => a.observedAt - b.observedAt) : group
+            let seenRepair = false, count = 0
+            for (const s of history) {
+                if (contradiction(s)) { seenRepair = false; count = 0; continue }
+                if (!s.completed) continue
+                if (s.repairs.includes(alt)) seenRepair = true
+                if (seenRepair && s.ok.includes(alt)) count++
+            }
+            if (count >= 3) { facts.push({ agent, base, alt, count }); break }
         }
-        if (count >= 3) facts.push({ agent, base, alt, count })
     }
     const pruning = []
-    const claude = data.sessions.filter((s) => s.agent === 'claude' && s.catalog)
-    // Only optional notebook editing, plus explicitly nominated MCP tools. Never disable a tool, core capability or whole server.
     for (const tool of new Set(['NotebookEdit', ...candidates.filter((n) => toolName(n) && n.startsWith('mcp__'))])) {
         if (data.sessions.some((s) => s.agent === 'claude' && s.used.includes(tool))) continue
-        const recent = claude.slice(-5)
-        if (recent.length === 5 && recent.every((s) => s.catalog.includes(tool))) pruning.push({ agent: 'claude', tool, count: 5 })
+        for (const scope of scopes) {
+            const claude = all.filter((s) => s.agent === 'claude' && s.completed && s.catalog && (s.environment ?? 'unknown') === scope)
+            const recent = claude.slice().sort((a, b) => (a.observedAt ?? 0) - (b.observedAt ?? 0)).slice(-5)
+            if (recent.length === 5 && recent.every((s) => s.catalog.includes(tool))) {
+                pruning.push({ agent: 'claude', tool, count: 5 }); break
+            }
+        }
     }
     return { facts: facts.slice(0, 8), pruning: pruning.slice(0, 8) }
 }
@@ -195,7 +225,7 @@ export function refreshSource(path, repo, now = Date.now()) {
         if (bytes + entry.size > 64 * 1024 * 1024) break
         bytes += entry.size
         try {
-            const capture = parseCapture(readFileSync(entry.file, 'utf8'), { repo, belongs, confirmRepo: source.confirmRepo })
+            const capture = parseCapture(readFileSync(entry.file, 'utf8'), { repo, belongs, confirmRepo: source.confirmRepo, confirmComplete: true })
             const after = stat(entry.file)
             if (!after?.isFile() || after.size !== entry.size || after.mtimeMs !== entry.modified) continue
             sessions.push(capture)
