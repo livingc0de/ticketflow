@@ -339,6 +339,8 @@ function pollReviewers(S) {
     S.reviewers = [...known].sort().map((login) => {
         const mine = (x) => x.user?.login === login
         const onHead = reviews.filter((x) => mine(x) && x.commit_id === S.head)
+        // Opt out of notification-only bot activity, never structured reviews or inline findings.
+        if (cfg.review.ignore_bots.includes(login) && !onHead.length && !onHeadInline.some(mine)) return null
         const own = [...comments.filter(mine), ...onHeadInline.filter(mine)]
         const signs0 = [...onHead.map((x) => ms(x.submitted_at)), ...[...own.map(at), ...reactions.filter(mine).map((x) => ms(x.created_at))].filter((t) => t > since)]   // a review of the head counts whatever its time
         if (!signs0.length) return null

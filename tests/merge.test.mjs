@@ -202,7 +202,7 @@ test('M4: GitHub changes-requested state is authoritative; prose is not parsed',
     refused(run({ reviews: [review(), bossNeeded] }), /changes requested.*boss|boss requested changes/)
     refused(run({ reviews: [bossNeeded, review()] }), /changes requested.*boss|boss requested changes/)
     for (const author_association of ['OWNER', 'MEMBER', 'COLLABORATOR']) {
-        assert.equal(run({ reviews: [other('boss', { id: 91, body: NEEDED, state: 'CHANGES_REQUESTED', author_association }), review(), other('boss', { id: 93, body: 'Reviewed the fixes, good to go', author_association })] }).status, 0, author_association)
+        assert.equal(run({ reviews: [other('boss', { id: 91, body: NEEDED, state: 'CHANGES_REQUESTED', author_association }), review(), other('boss', { id: 93, state: 'APPROVED', body: 'Reviewed the fixes, good to go', author_association })] }).status, 0, author_association)
         refused(run({ reviews: [review(), other('boss', { id: 91, body: NEEDED, state: 'CHANGES_REQUESTED', author_association })] }), /requested changes|changes requested/)
     }
     refused(run({ reviews: [review(), other('boss', { body: 'Looks good' }), bossNeeded] }), /requested changes|changes requested/)

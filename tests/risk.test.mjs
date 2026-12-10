@@ -21,10 +21,10 @@ test('size: too many code files, too many code lines, untested code', () => {
     review([1, 2, 3, 4, 5, 6].map((i) => f(`src/${i}.js`)).concat(f('tests/x.test.mjs')))
     const lines = review([f('src/a.js', 110, 11), f('tests/a.test.mjs')])
     assert.equal(lines.size, true)
-    const untested = review([f('src/a.js', 21)])
+    const untested = review([f('src/a.js', 41)])
     assert.match(untested.reasons[0], /no test file touched/)
     selfCheck([f('src/a.js', 11)], [], { review: { self_check_untested_lines: null } })
-    selfCheck([f('src/a.js', 20)])   // at the limit
+    selfCheck([f('src/a.js', 40)])   // at the limit
     selfCheck([f('src/a.js', 120), f('tests/a.test.mjs')])
     review([f('src/a.js', 121), f('tests/a.test.mjs')])
 })
@@ -66,13 +66,13 @@ function cli(pulls, { files = [f('src/a.js'), f('tests/a.test.mjs')], body = 'Ti
 
 test('risk.mjs prints the lane and a Reason line each; exit 2 on a read error or bad usage', () => {
     const ok = cli()
-    assert.equal(ok.status, 0, ok.stderr); assert.equal(ok.stdout, 'Flow: advanced (at most 3 review rounds)\nLane: self-check\npr-reviewer class: standard\n')
+    assert.equal(ok.status, 0, ok.stderr); assert.equal(ok.stdout, 'Flow: advanced (default 3 review rounds)\nLane: self-check\npr-reviewer class: standard\n')
     const sec = cli(undefined, { labels: ['Security'], files: [f('package.json'), f('tests/a.test.mjs')] })
-    assert.equal(sec.stdout, 'Flow: advanced (at most 3 review rounds)\nLane: review\nReason: label Security\nReason: path package.json always needs a review\npr-reviewer class: strong (label Security; path package.json)\n')
-    assert.match(cli(undefined, { body: 'no ticket here' }).stdout, /^Flow: advanced \(at most 3 review rounds\)\nLane: review\nReason: no "Ticket #N" in the PR title or body/)
+    assert.equal(sec.stdout, 'Flow: advanced (default 3 review rounds)\nLane: review\nReason: label Security\nReason: path package.json always needs a review\npr-reviewer class: strong (label Security; path package.json)\n')
+    assert.match(cli(undefined, { body: 'no ticket here' }).stdout, /^Flow: advanced \(default 3 review rounds\)\nLane: review\nReason: no "Ticket #N" in the PR title or body/)
     assert.match(cli({ body: 'Ticket #7', changed_files: 5 }).stdout, /the file list is incomplete/)
     const two = cli(undefined, { body: 'Ticket #7 and Ticket #8', extra: { 'repos/o/r/issues/8': { labels: [{ name: 'Needs: Decision' }] } } })
-    assert.equal(two.stdout, 'Flow: advanced (at most 3 review rounds)\nLane: review\nReason: label Needs: Decision\npr-reviewer class: standard\n')
+    assert.equal(two.stdout, 'Flow: advanced (default 3 review rounds)\nLane: review\nReason: label Needs: Decision\npr-reviewer class: standard\n')
     assert.match(cli(undefined, { extra: { 'repos/o/r/issues/7': { labels: [], pull_request: {} } } }).stdout, /Reason: #7 is a pull request, not a ticket/)
     const bad = cli({ __status: 404, __stderr: 'nope' })
     assert.equal(bad.status, 2); assert.equal(bad.stdout, '')
@@ -101,7 +101,7 @@ test('fail closed: unreadable entries, code renamed into tests, binary changes, 
     review([f('assets/new.png', 0, 0, { status: 'added' }), f('tests/a.test.mjs')])
     selfCheck([f('assets/logo.png', 0, 0, { status: 'renamed', previous_filename: 'assets/old.png' }), f('tests/a.test.mjs')])
     // code renamed into a test path is not a test that covers the change
-    assert.match(review([f('src/b.js', 20), f('tests/p.test.js', 1, 0, { previous_filename: 'src/p.js', status: 'renamed' })]).reasons.join(), /no test file touched/)
+    assert.match(review([f('src/b.js', 40), f('tests/p.test.js', 1, 0, { previous_filename: 'src/p.js', status: 'renamed' })]).reasons.join(), /no test file touched/)
     assert.equal(alwaysReviewHit(f('x.js', 1, 0, { previous_filename: 'package.json' }), config()), 'package.json')
     assert.equal(alwaysReviewHit(f('src/a.js'), config()), undefined)
 })

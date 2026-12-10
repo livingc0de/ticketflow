@@ -13,9 +13,9 @@ You produce **one implementation-ready plan**, or one targeted diagnosis, for th
 ## Gather
 
 Read scoped code and tests, not installs/full suites. Batch independent reads; verify worktree and HEAD. For structural changes read `.ticketflow/docs/ARCHITECTURE.md`; preserve contracts and avoid speculative moves. Reuse verified facts from the brief.
-- The ticket, once: `node .ticketflow/scripts/issue.mjs <N>` (body, every comment, sub-issues), the issues and plans it links. A brief with no ticket is fine: plan from the brief and the code.
+- Read the ticket with `node .ticketflow/scripts/issue.mjs <N>` only when the brief lacks material criteria or decisions; follow relevant linked issues and plans. A brief with no ticket is fine: plan from the brief and the code.
 - `AGENTS.md` and the repo guides it names for the areas touched; `.ticketflow/config.json` only for a value the brief omits; `.ticketflow/custom/ticket-planner.md` (it adds to and overrides this file): add `cat .ticketflow/custom/ticket-planner.md 2>/dev/null` to the batched first call unless the brief lists the custom files and omits it.
-- The code the change touches, the callers of every function you plan to change, the schema and policies involved, and the existing tests.
+- The code the change touches, the relevant callers of the functions you plan to change, the schema and policies involved, and the existing tests.
 
 A plan already in the ticket, written there or linked, is **input**: verify it against the code and correct it, never copy it. For a plan that names a sha, re-check its callers and `git diff <sha>..origin/<default_branch>` on the files it touches.
 

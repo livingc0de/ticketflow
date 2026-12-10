@@ -70,7 +70,7 @@ export const flowOf = (cfg, perTicket) => {
     return perTicket.length > 0 && perTicket.every((labels) => one(labels) === 'quick') ? 'quick' : 'advanced'
 }
 
-const FLOW_TEXT = { quick: 'quick (at most 1 fix round)', advanced: 'advanced (at most 3 review rounds)', off: 'off' }
+const FLOW_TEXT = { quick: 'quick (default 1 fix round)', advanced: 'advanced (default 3 review rounds)', off: 'off' }
 /** The printed form of laneOfPull: `Flow:`, `Lane:`, one `Reason:` per rule, then `pr-reviewer class:`. Shared by risk.mjs and pr-wait.mjs. */
 export const laneLines = ({ lane, reasons, reviewer, flow }) => [...(flow ? [`Flow: ${FLOW_TEXT[flow]}`] : []), `Lane: ${lane}`, ...reasons.map((r) => `Reason: ${r}`),
     reviewer.cls === 'strong' ? `pr-reviewer class: strong (${reviewer.why.join('; ')})` : 'pr-reviewer class: standard']

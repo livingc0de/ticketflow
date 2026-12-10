@@ -17,7 +17,7 @@ test('a minimal config loads, with defaults applied and deeply frozen', () => {
         { schema_version: 2, repo: 'o/r', default_branch: 'main', mode: 'advanced', verify: { mode: 'ci', install: '', command: 'npm test', timeout_min: 45, quick_command: null },
             gate: { context: 'CI / Gate', check: 'Verify', inherit: false, ci_files: [] }, docs_only: { docs: [], code: [] }, deploy_branch: null, project: null, agents: [], models: {}, plans_dir: 'docs/plans', worktrees_dir: '.worktrees', live_verify_skill: null, deferred_checks_issue: null, areas: [], environments: [], practices: [], ci: { push_paths: null } })
     assert.ok(Object.isFrozen(cfg) && Object.isFrozen(cfg.verify) && Object.isFrozen(cfg.gate) && Object.isFrozen(cfg.gate.ci_files))
-    assert.deepEqual({ ...review, always_review: undefined }, { self_check: true, ...REVIEW_LIMITS, custom_limits: false, default_always_review: true, always_review: undefined })
+    assert.deepEqual({ ...review, always_review: undefined }, { self_check: true, ...REVIEW_LIMITS, custom_limits: false, default_always_review: true, ignore_bots: [], always_review: undefined })
     assert.ok(review.always_review.length > 0 && review.always_review.every((r) => r instanceof RegExp) && review.always_review.some((r) => r.test('package.json')))
     assert.throws(() => { 'use strict'; cfg.repo = 'x/y' }, TypeError)
 })
@@ -308,6 +308,7 @@ test('review limits: the template stores the current ones; sync refreshes them u
     assert.deepEqual(limits(refreshReview(withReview(legacy))), REVIEW_LIMITS)
     assert.deepEqual(limits(refreshReview(withReview({}))), REVIEW_LIMITS)   // a config without the values gets them stored
     // custom: kept, whatever the release's defaults are
+    assert.equal(refreshReview(withReview({ self_check_untested_lines: 20 })).review.self_check_untested_lines, 40)
     const mine = { ...legacy, self_check_max_files: 9, custom_limits: true }
     assert.equal(refreshReview(withReview(mine)).review, mine)
     assert.equal(refreshReview(withReview({ ...REVIEW_LIMITS, custom_limits: true })).review.self_check_max_lines, 120)
@@ -323,7 +324,7 @@ test('review: every key is validated, always_review adds to the defaults, defaul
     const hits = (cfg, path) => cfg.review.always_review.some((r) => r.test(path))
     const off = validate(rawConfig({ review: { self_check: false, self_check_untested_lines: null, default_always_review: false } }))
     assert.deepEqual({ ...off.review, always_review: undefined },
-        { self_check: false, ...REVIEW_LIMITS, self_check_untested_lines: null, custom_limits: false, default_always_review: false, always_review: undefined })
+        { self_check: false, ...REVIEW_LIMITS, self_check_untested_lines: null, custom_limits: false, default_always_review: false, ignore_bots: [], always_review: undefined })
     assert.deepEqual(off.review.always_review, [])   // switched off and nothing added
     const defaults = validate(rawConfig({}))
     const both = validate(rawConfig({ review: { always_review: ['^src/auth/'] } }))
