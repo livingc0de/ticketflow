@@ -54,11 +54,23 @@ main('uninstall', () => {
     const ignored = git(root, 'ls-files', '-o', '-i', '--exclude-standard', '-z', '--', ...localHosts, 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'opencode.json', 'opencode.jsonc').split('\0').filter(Boolean)
     const paths = [...new Set([...git(root, 'ls-files', '-c', '-o', '--exclude-standard', '-z').split('\0').filter(Boolean), ...ignored, ...known.keys(), 'opencode.jsonc', '.claude/settings.local.json', '.codex/config.toml'])].sort()
     const ignoredSet = new Set(ignored)
+    // Find actual runtime references in other tracked/nonignored text files without reading unrelated content into memory.
+    let external = []
+    try { external = git(root, 'grep', '--untracked', '-I', '-l', '-z', '-F', '-e', '.ticketflow/', '-e', '.ticketflow\\', '--', '.', ':(exclude).ticketflow/**').split('\0').filter(Boolean) }
+    catch (e) { if (e.status !== 1) throw e }
+    for (const p of external) if (!paths.includes(p)) paths.push(p)
+    const referenced = new Set(external)
     const oldAsks = new Set(askPatterns({ ...cfg, mode: 'advanced' }))
     for (const p of paths) {
         if (p === '.ticketflow' || p.startsWith('.ticketflow/')) continue
         // Never traverse unrelated checkout directories or symlinks.
-        if (!known.has(p) && !/^(?:AGENTS\.md$|CLAUDE\.md$|GEMINI\.md$|package\.json$|opencode\.jsonc?$|\.(?:agents|claude|codex|cursor|gemini|opencode|github)\/)/.test(p)) continue
+        if (!known.has(p) && !/^(?:AGENTS\.md$|CLAUDE\.md$|GEMINI\.md$|package\.json$|opencode\.jsonc?$|\.(?:agents|claude|codex|cursor|gemini|opencode|github)\/)/.test(p)) {
+            if (referenced.has(p)) {
+                if (/\.(?:md|txt|rst)$/i.test(p) && !/(?:^|\/)(?:AGENTS|CLAUDE|GEMINI)\.md$/i.test(p)) console.log('review documentation reference: ' + p)
+                else if (!/(?:^|\/)\.gitignore$/.test(p)) blockers.push(p + ': references installed runtime; resolve manually')
+            }
+            continue
+        }
         const abs = file(p)
         if (!existsSync(abs) || !lstatSync(abs).isFile()) continue
         const before = readFileSync(abs), text = before.toString('utf8')

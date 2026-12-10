@@ -7,7 +7,7 @@ description: Use when writing, fixing, debugging, refactoring or reviewing code 
 
 Read mode first. In `off`, use this only on explicit request, without ticket, branch, PR, forced review or merge policy. Follow repository and user instructions.
 
-- Read `.ticketflow/custom/engineering-method.md` if present (it overrides this file). Use your stub's action map or `.ticketflow/agents-map/generic.md`.
+- Read `.ticketflow/custom/engineering-method.md` if it exists (it overrides this file). Use your stub's action map or `.ticketflow/agents-map/generic.md`.
 - While TicketFlow is enabled, a request to ship a change (fix a bug, build, refactor) is ticket work: find or create its ticket (`create-ticket` searches first), then `implement-ticket`. Without a ticket (mode off and explicitly requested, the user says so, or nothing ships: an investigation, a diff review, an audit, a local experiment), apply only relevant techniques. No branch, commit, PR or merge unless requested. No other plugin's planning, approval, branching, review or merge process runs on top.
 - Ask only about material decisions (product, data, security, money); state reasonable assumptions for the rest.
 

@@ -60,3 +60,15 @@ test('uninstall refuses ambiguous workflow before creating any backup or removin
     assert.ok(t.has('.claude/settings.local.json'))
     assert.ok(!existsSync(t.backup))
 })
+
+ test('runtime references in ordinary scripts block uninstall; passive docs are only reported', () => {
+    const t = fixture()
+    t.put('docs/notes.md', 'Historical use of .ticketflow/scripts/issue.mjs')
+    assert.equal(t.run().status, 0)
+    t.put('scripts/check.sh', 'node .ticketflow/scripts/capture.mjs -- npm test')
+    const r = t.run('--apply','--backup',t.backup)
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stdout, /scripts\/check\.sh: references installed runtime/)
+    assert.ok(t.has('.ticketflow/config.json'))
+    assert.ok(!existsSync(t.backup))
+})

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Run a noisy deterministic command without flooding the agent context. Full log is private and retained on disk. */
 import { spawnSync } from 'node:child_process'
-import { closeSync, fstatSync, mkdtempSync, openSync, readSync, existsSync, lstatSync, readdirSync, rmSync, rmdirSync } from 'node:fs'
+import { closeSync, fstatSync, mkdtempSync, openSync, readSync, writeFileSync, existsSync, lstatSync, readdirSync, rmSync, rmdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, basename } from 'node:path'
 import { checkLoop, repoRoot } from '../lib/adaptive-efficiency.mjs'
@@ -43,12 +43,12 @@ if (args[0] !== '--' || !args[1]) {
     process.exit(2)
 }
 // Capture is for deterministic checks, not a way to bypass an enabled guard or its approval prompt.
-let config = null
+let config = null, invalidConfig = false
 try {
     const file = join(repoRoot(), '.ticketflow/config.json')
-    if (existsSync(file)) config = loadConfig(file)
-} catch { /* fallback to the runtime's config or default branch checks */ }
-if (!config) {
+    if (existsSync(file)) { try { config = loadConfig(file) } catch { invalidConfig = true } }
+} catch { /* outside a repository */ }
+if (!config && !invalidConfig) {
     try { config = loadConfig(configPath(fileURLToPath(new URL('.', import.meta.url)))) } catch { /* standalone outside a configured repository */ }
 }
 const command = args.slice(1)
@@ -57,6 +57,8 @@ const checked = [basename(command[0]).replace(/\.exe$/i, ''), ...command.slice(1
 try {
     const configs = config ? [config] : ['main', 'master'].map((default_branch) => ({ default_branch }))
     for (const cfg of configs) {
+        const protectionScript = command.some((arg) => /(?:^|[\\/])(?:\.ticketflow|core)[\\/]scripts[\\/]protect\.mjs$/i.test(arg)) && command.includes('--apply')
+        if (cfg.mode !== 'off' && protectionScript) { console.error('capture: protected operation; run protect directly'); process.exit(2) }
         const decision = hookDecision({ tool_name: 'Bash', tool_input: { command: checked } }, cfg, { cwd: process.cwd(), scriptsDir: fileURLToPath(new URL('.', import.meta.url)).replace(/\\/g, '/').includes('/core/scripts/') ? 'core/scripts' : '.ticketflow/scripts' })
         if (decision.block || decision.ask) {
             console.error('capture: protected operation; run it directly through the normal workflow or host approval, not through capture. ' + decision.reason)
@@ -65,7 +67,8 @@ try {
     }
 } catch (e) { console.error('capture: cannot check command: ' + e.message); process.exit(2) }
 const dir = mkdtempSync(join(tmpdir(), 'ticketflow-check-'))
-const log = join(dir, 'output.log')
+const log = join(dir, 'output.log'), active = join(dir, 'active')
+writeFileSync(active, '', { flag: 'wx', mode: 0o600 })
 const fd = openSync(log, 'w+', 0o600)
 try {
     const start = Date.now()
@@ -98,4 +101,5 @@ try {
     process.exitCode = status
 } finally {
     closeSync(fd)
+    rmSync(active, { force: true })
 }
