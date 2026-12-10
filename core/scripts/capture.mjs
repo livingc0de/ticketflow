@@ -1,24 +1,69 @@
 #!/usr/bin/env node
 /** Run a noisy deterministic command without flooding the agent context. Full log is private and retained on disk. */
 import { spawnSync } from 'node:child_process'
-import { closeSync, fstatSync, mkdtempSync, openSync, readSync } from 'node:fs'
+import { closeSync, fstatSync, mkdtempSync, openSync, readSync, existsSync, lstatSync, readdirSync, rmSync, rmdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, basename } from 'node:path'
 import { checkLoop, repoRoot } from '../lib/adaptive-efficiency.mjs'
-import { loadConfig } from '../lib/config.mjs'
+import { loadConfig, configPath } from '../lib/config.mjs'
+import { hookDecision } from '../lib/guard.mjs'
+import { fileURLToPath } from 'node:url'
 
 const args = process.argv.slice(2)
-let turn = null, standalone = false
-if (args[0] === '--turn') { args.shift(); turn = args.shift() }
-if (args[0] === '--standalone') { args.shift(); standalone = true }
+// Explicit cleanup only: never delete another user's files, active/new logs, or unrelated directory entries.
+if (args.length === 1 && args[0] === '--prune') {
+    let count = 0
+    for (const entry of readdirSync(tmpdir(), { withFileTypes: true })) {
+        if (!entry.isDirectory() || !/^ticketflow-check-[a-zA-Z0-9]{6}$/.test(entry.name)) continue
+        const dir = join(tmpdir(), entry.name), log = join(dir, 'output.log')
+        try {
+            const d = lstatSync(dir), f = lstatSync(log)
+            if (!d.isDirectory() || !f.isFile() || d.uid !== f.uid || (process.getuid && d.uid !== process.getuid()) ||
+                Date.now() - f.mtimeMs < 7 * 86400000 || readdirSync(dir).length !== 1) continue
+            rmSync(log); rmdirSync(dir); count++
+        } catch { /* leave anything ambiguous or concurrently removed */ }
+    }
+    console.log('capture: pruned ' + count + ' logs older than seven days')
+    process.exit(0)
+}
+let turn = null, standalone = false, showOutput = false
+while (args[0]?.startsWith('--') && args[0] !== '--') {
+    const option = args.shift()
+    if (option === '--turn' && turn === null) turn = args.shift()
+    else if (option === '--standalone' && !standalone) standalone = true
+    else if (option === '--show-output' && !showOutput) showOutput = true
+    else { console.error('capture: invalid or repeated option ' + option); process.exit(2) }
+}
 if (turn !== null && !/^[a-zA-Z0-9_.:-]{1,100}$/.test(turn ?? '')) {
     console.error('capture: invalid turn identifier')
     process.exit(2)
 }
 if (args[0] !== '--' || !args[1]) {
-    console.error('usage: capture.mjs [--turn <unique-prompt-turn> [--standalone]] -- <command> [args...]')
+    console.error('usage: capture.mjs [--show-output] [--turn <unique-prompt-turn>] [--standalone] -- <command> [args...] | --prune')
     process.exit(2)
 }
+// Capture is for deterministic checks, not a way to bypass an enabled guard or its approval prompt.
+let config = null
+try {
+    const file = join(repoRoot(), '.ticketflow/config.json')
+    if (existsSync(file)) config = loadConfig(file)
+} catch { /* fallback to the runtime's config or default branch checks */ }
+if (!config) {
+    try { config = loadConfig(configPath(fileURLToPath(new URL('.', import.meta.url)))) } catch { /* standalone outside a configured repository */ }
+}
+const command = args.slice(1)
+// Normalize the executable only for guard matching; execute the original argv.
+const checked = [basename(command[0]).replace(/\.exe$/i, ''), ...command.slice(1)]
+try {
+    const configs = config ? [config] : ['main', 'master'].map((default_branch) => ({ default_branch }))
+    for (const cfg of configs) {
+        const decision = hookDecision({ tool_name: 'Bash', tool_input: { command: checked } }, cfg, { cwd: process.cwd(), scriptsDir: fileURLToPath(new URL('.', import.meta.url)).replace(/\\/g, '/').includes('/core/scripts/') ? 'core/scripts' : '.ticketflow/scripts' })
+        if (decision.block || decision.ask) {
+            console.error('capture: protected operation; run it directly through the normal workflow or host approval, not through capture. ' + decision.reason)
+            process.exit(2)
+        }
+    }
+} catch (e) { console.error('capture: cannot check command: ' + e.message); process.exit(2) }
 const dir = mkdtempSync(join(tmpdir(), 'ticketflow-check-'))
 const log = join(dir, 'output.log')
 const fd = openSync(log, 'w+', 0o600)
@@ -34,7 +79,7 @@ try {
     console.log(`capture: exit=${status} bytes=${size} elapsed_ms=${Date.now() - start} log=${log}`)
     if (result.error) console.error(`capture: ${result.error.message}`)
     if (result.signal) console.error(`capture: signal ${result.signal}`)
-    if (status !== 0 && size) {
+    if ((status !== 0 || showOutput) && size) {
         const limit = 4096
         if (size <= 2 * limit) console.log(excerpt(0, size))
         else console.log(excerpt(0, limit) + '\n[... full log on disk ...]\n' + excerpt(size - limit, limit))

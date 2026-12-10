@@ -48,3 +48,15 @@ test('uninstall refuses ambiguous workflow before creating any backup or removin
     assert.ok(t.has('.claude/skills/demo/SKILL.md'))
     assert.ok(!existsSync(t.backup))
 })
+
+ test('ignored local host references block removal without altering user settings', () => {
+    const t = fixture()
+    t.put('.gitignore', '.claude/settings.local.json\n')
+    t.put('.claude/settings.local.json', '{"hooks":{"PreToolUse":[{"command":"node .ticketflow/scripts/guard.mjs"}]}}')
+    const r = t.run('--apply','--backup',t.backup)
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stdout, /settings\.local\.json: ignored local configuration/)
+    assert.ok(t.has('.ticketflow/config.json'))
+    assert.ok(t.has('.claude/settings.local.json'))
+    assert.ok(!existsSync(t.backup))
+})

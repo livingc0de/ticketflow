@@ -167,3 +167,19 @@ test('off refuses lifecycle entrypoints before remote actions', () => {
         assert.match(r.stderr, /TicketFlow is off/)
     }
 })
+
+ test('stub conflict is preflighted before mode or rendered files change', () => {
+    const { dir, file } = repoWith({})
+    assert.equal(run('set', 'off', '--config', file).status, 0)
+    const original = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+    // A user-owned stub conflicts with the generated engineering skill when enabling.
+    mkdirSync(join(dir, '.ticketflow/skills/engineering-method'), { recursive: true })
+    writeFileSync(join(dir, '.ticketflow/skills/engineering-method/SKILL.md'), '---\nname: engineering-method\ndescription: Use when coding.\n---\nMethod.\n')
+    mkdirSync(join(dir, '.claude/skills/engineering-method'), { recursive: true })
+    writeFileSync(join(dir, '.claude/skills/engineering-method/SKILL.md'), 'Mine')
+    const r = run('set', 'advanced', '--config', file)
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).mode, 'off')
+    assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), original)
+    assert.equal(readFileSync(join(dir, '.claude/skills/engineering-method/SKILL.md'), 'utf8'), 'Mine')
+})

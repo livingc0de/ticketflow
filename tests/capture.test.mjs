@@ -31,3 +31,17 @@ test('failure preserves the exit code and both ends of a long log', () => {
         assert.match(readFileSync(p, 'utf8'), /END/)
     } finally { rmSync(dirname(p), { recursive: true, force: true }) }
 })
+
+ test('capture refuses a protected operation instead of bypassing a prompt', () => {
+    const r = spawnSync(process.execPath, [script, '--', 'gh', 'pr', 'merge', '42'], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /protected operation/)
+    assert.doesNotMatch(r.stdout, /log=/)
+})
+
+test('show-output retains a bounded successful warning', () => {
+    const r = spawnSync(process.execPath, [script, '--show-output', '--', process.execPath, '-e', 'console.warn("warning"); console.log("ok")'], { encoding: 'utf8' })
+    const p = logPath(r)
+    try { assert.equal(r.status, 0); assert.match(r.stdout, /warning/) }
+    finally { rmSync(dirname(p), { recursive: true, force: true }) }
+})
