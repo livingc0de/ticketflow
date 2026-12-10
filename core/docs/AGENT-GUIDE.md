@@ -34,7 +34,7 @@ Runtime paths are relative to `.ticketflow/` in consumer repos, or `core/` in Ti
 | `review-wait.md` | Interpret wait/review outcomes |
 | `post-merge.md` | Post-merge delivery/verification steps |
 
-A lead should read the engineering method once; use its relevant techniques, not an extra ceremony for trivial work. For complex cases consult only the relevant section of [engineering-reference.md](../skills/engineering-method/engineering-reference.md) for retained planning, design, debugging, delegation and review guidance. Advanced PR review detail is loaded at review time from `skills/implement-ticket/review-cycle.md`; Quick uses its own shorter path. The ticket's claim and handoff are durable; do not create an extra parallel state file or duplicate the entire transcript.
+A lead should read the engineering method once; use its relevant techniques, not an extra ceremony for trivial work. For complex cases consult only the relevant section of `.ticketflow/skills/engineering-method/engineering-reference.md` for retained planning, design, debugging, delegation and review guidance. Advanced PR review detail is loaded at review time from `skills/implement-ticket/review-cycle.md`; Quick uses its own shorter path. The ticket's claim and handoff are durable; do not create an extra parallel state file or duplicate the entire transcript.
 
 ## Roles
 
