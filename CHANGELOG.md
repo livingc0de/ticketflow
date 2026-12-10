@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Mode off takes precedence over lifecycle and practice routing; the full transition includes releasing only TicketFlow's gate. Legacy unowned permissions require review. Backup-first uninstall preserves unrelated integration and historical work.
+- ICM-inspired context architecture adopts existing repository structures by default; optional migration requires separate approval. No compulsory numbered or underscore-prefixed folders.
+- Leaner command output, compact handoffs and observed efficiency reports; opt-in adaptive-efficiency adds approved capture import/refresh, limited deterministic command-repair learning, advisory loop warnings and reversible Claude tool-pruning suggestions. No automatic host settings changes or extra model calls.
+- Reviewed upstream baselines and credits include Superpowers, Ponytail, ICM Architect and TokenEconomizer.
+- Redesigned README and documentation hub, user and agent guides, practice catalog, complete command reference and maintainer/module API guide. Existing portable references remain canonical for detailed policies.
+
+### Upgrade considerations
+
+- Review mode/render changes and any legacy OpenCode ask rules when switching off. Release the remote gate only with authorization after the config lands.
+- Adaptive efficiency stays disabled unless explicitly enabled; authorize history capture sources separately. Local evidence must be explicitly cleared before uninstall.
+- These entries describe the unreleased branch, not a new published version.
+
 ## 0.8.0
 
 ### Highlights
