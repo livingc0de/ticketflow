@@ -74,6 +74,13 @@ Under the hood there are three layers:
 
 ---
 
+## Optional workflows and context architecture
+
+- **Off:** disables automatic ticket creation, required review and TicketFlow merge policy; explicitly requested standalone methods still work. Finish the off transition by releasing only TicketFlow's GitHub status requirement.
+- **Uninstall:** see [the backup-first uninstall procedure](core/docs/UNINSTALL.md).
+- **Context architecture:** [ICM-inspired guidance](core/docs/ARCHITECTURE.md) uses concise entry files, path-scoped contracts, canonical references and cold-start walk checks. It complements TicketFlow's existing orchestration.
+- **Efficiency:** [token budget](core/docs/TOKEN-BUDGET.md) covers compact command output, batched reads, minimal dispatch briefs and measurable usage; no blanket removal of verification.
+
 ## 🧭 A Ticket's Journey
 
 Here is what happens when you say *"implement #42"*:
@@ -413,3 +420,5 @@ TicketFlow's engineering method (understand first, plan, test first where it pay
 neither needs to be installed.
 
 Contributing: [AGENTS.md](AGENTS.md). Maintainers: [`skills/upstream/SKILL.md`](skills/upstream/SKILL.md). Release notes: [CHANGELOG.md](CHANGELOG.md). License: MIT.
+
+Context architecture inspiration: [icm-architect](https://github.com/RinDig/icm-architect). Efficiency techniques also draw on [TokenEconomizer](https://github.com/microsoft/TokenEconomizer).
