@@ -163,3 +163,35 @@ test('approved history source refresh is bounded, deduplicated and ignores fresh
         assert.equal(readState(path).sessions.length, 1)
     } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('mode off suppresses automatic report refresh and capture guard even with practice enabled', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tf-adaptive-off-'))
+    try {
+        execFileSync('git', ['init', '-q', dir])
+        mkdirSync(join(dir, '.ticketflow'))
+        const cfg = JSON.parse(readFileSync(new URL('../core/templates/config.json', import.meta.url), 'utf8'))
+        cfg.mode = 'off'
+        cfg.practices = ['adaptive-efficiency']
+        writeFileSync(join(dir, '.ticketflow/config.json'), JSON.stringify(cfg))
+        const run = (script, ...args) => spawnSync(process.execPath, [script, ...args], { cwd: dir, encoding: 'utf8' })
+        const report = run(cli, 'report')
+        assert.equal(report.status, 2)
+        assert.match(report.stderr, /adaptive efficiency disabled/)
+        const args = ['--turn', 'off-turn', '--', process.execPath, '-e', 'process.exit(7)']
+        for (let i = 0; i < 2; i++) {
+            const checked = run(capture, ...args)
+            assert.equal(checked.status, 7)
+            assert.doesNotMatch(checked.stderr, /repeated identical/)
+        }
+        assert.equal(existsSync(statePath(dir)), false)
+        cfg.mode = 'advanced'
+        writeFileSync(join(dir, '.ticketflow/config.json'), JSON.stringify(cfg))
+        const state = statePath(dir)
+        changeState(state, (d) => addSessions(d, Array.from({ length: 5 }, (_, i) => parsed('p' + i, [], ['NotebookEdit']))))
+        const active = run(cli, 'report')
+        assert.equal(active.status, 0, active.stderr)
+        assert.match(active.stdout, /claude --disallowedTools "NotebookEdit"/)
+        assert.equal(JSON.parse(readFileSync(join(dir, '.ticketflow/config.json'), 'utf8')).mode, 'advanced')
+        assert.equal(existsSync(join(dir, '.claude')), false)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+})
