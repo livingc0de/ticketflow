@@ -64,12 +64,12 @@ node .ticketflow/scripts/labels.mjs sync .ticketflow/templates/labels.json --dry
 | `risk.mjs` | `<PR> [--config f]` | Read-only minimum review lane, reasons and recommended reviewer model class, plus flow. Read failure never permits self-check. |
 | `thread.mjs` | `<PR> <PRRT_thread-id> [--config f]` | Reply from stdin, resolve named current-PR thread. Reject wrong PR/repo; resolved thread unchanged; avoids duplicate identical reply. |
 | `merge.mjs` | `<PR> [--reviewed-by <login> [--review-result-url <url>] \| --self-checked] [--config f]` | Checks open, non-draft, correct base, up-to-date exact head, green permitted gate and review evidence, then merges exact head using allowed method. No auto/admin bypass. Exit 1 blocker or merge failure; read the reason. |
-| `protect.mjs` | See options below | Plan by default; authorized apply changes repo ruleset, with read-back and rollback evidence. Existing unrelated protection retained. |
+| `protect.mjs` | See options below | Plan by default; authorized apply changes repo ruleset, with read-back and rollback evidence. Existing unrelated protection retained. Native protection is optional; explicit plan restrictions are reported rather than bypassed. |
 
 `protect.mjs` options (owner-approved, never use as a workaround for red checks):
 
 - `[--apply [--migrate-classic]] [--squash-only] [--branch-settings] [--replace-context <old>] [--config f]`: compare, create/update ruleset, optionally migrate classic protection, change merge/branch settings or replace a named required context. These extra actions are separately approved; classic/organization rules may block.
-- `[--apply] --release-gate [--config f]`: only in off, removes only TicketFlow's gate from the repository ruleset; not combinable with other actions. Classic and organization rules stay; effective branch rules are checked before claiming full off. Exit 1 can mean planned drift, an inherited/classic gate requirement or a read-back mismatch; 2 can mean missing permissions/API error.
+- `[--apply] --release-gate [--config f]`: only in off, removes only TicketFlow's gate from the repository ruleset; not combinable with other actions. Classic and organization rules stay; effective branch rules are checked before claiming full off. A confirmed unavailable native feature with no readable remaining gate is a no-write success with a warning. Exit 1 can mean planned drift, an inherited/classic gate requirement or a read-back mismatch; 2 can mean missing permissions/API error.
 
 Examples (read-only except where marked):
 
