@@ -52,9 +52,4 @@ and the AGENTS block tells other agents to read the guides whose paths match.
 
 ## Practices
 
-Ten optional practices ship in `practices/`: `live-verify`, `runtime-settings`, `i18n`, `database`, `provider-adapters`,
-`api-endpoints`, `ui-screens`, `domain-guides`, `deploy-gating`, `analytics-events`. Enable one by naming it in `practices` in the
-config, then `sync`: its folder is copied to `.ticketflow/practices/<name>/`, its skill (if any) gets a stub, and its one-line rules
-reach the AGENTS block and the PR template. `live-verify` also needs `live_verify_skill: "live-verify"`, which gives the
-`e2e-verifier` role its stub. Each practice's README says what it adds and what to record in `custom/<practice>.md`. They are
-rules and checklists, not code.
+Eleven optional practices ship in `practices/`; see the [complete catalog](PRACTICES.md). Enable one by naming it in `practices` in the config, then sync. Its folder is copied to `.ticketflow/practices/<name>/`, its skill (if any) gets a stub, and its one-line rules reach the AGENTS block. Most add a PR checklist; deploy-gating and adaptive-efficiency do not. `live-verify` also needs `live_verify_skill: "live-verify"`, which gives the e2e-verifier role its stub. Each practice's README describes its extension point. The optional adaptive practice uses local evidence scripts, not a second orchestration system.
