@@ -907,3 +907,11 @@ test('the rendered quick scope and report job run as written: the scope sets qui
     const off = mergeClaudeSettings(enabled.text, { allow: [], ask: [] }, enabled.owns)
     assert.deepEqual(JSON.parse(off.text).permissions, { allow: ['Bash(mine)'], ask: ['Bash(prompt)'] })
 })
+
+ test('off refuses a combined hook command and does not add empty hook settings', () => {
+    const template = { hooks: { PreToolUse: [{ command: 'node .ticketflow/scripts/guard.mjs' }] } }
+    const mixed = JSON.stringify({ hooks: { PreToolUse: [{ command: 'node .ticketflow/scripts/guard.mjs && node mine.js' }] } })
+    assert.match(mergeHooks(mixed, template, '.ticketflow', false).conflict, /customized guard/)
+    const plain = '{"other":1}'
+    assert.equal(mergeHooks(plain, template, '.ticketflow', false).text, plain)
+})
