@@ -92,7 +92,7 @@ test('--apply: current ruleset printed, then ruleset, read-back, with this exact
     const before = old({ rules: [{ type: 'deletion' }, { type: 'pull_request', parameters: standardPr }, standardChecks('lint')] })
     const r = run(['--apply'], { ...listed(before), [`PUT ${R}/rulesets/11`]: { id: 11 }, [`${R}/rulesets/11`]: seq(before, old({ rules: [{ type: 'deletion' }, { type: 'pull_request', parameters: standardPr }, standardChecks('lint', 'CI / Gate'), { type: 'non_fast_forward' }] })) })
     assert.equal(r.status, 0, r.stderr)
-    assert.deepEqual(r.sequence, ['GET repo', 'GET branches/main', 'GET rulesets?per_page=100', 'GET rulesets/11', 'GET branches/main/protection', 'PUT rulesets/11', 'GET rulesets/11', 'GET rules/branches/main'])
+    assert.deepEqual(r.sequence, ['GET repo', 'GET branches/main', 'GET rulesets?per_page=100', 'GET rulesets/11', 'GET branches/main/protection', 'PUT rulesets/11', 'GET rulesets/11'])
     assert.ok(r.stdout.indexOf('current ruleset (rollback') > r.stdout.indexOf('ruleset.rules'))
     assert.match(r.stdout, /"name": "main"/)
     const create = run(['--apply'], { [`POST ${R}/rulesets`]: { id: 30 }, [`${R}/rulesets/30`]: standardRuleset({ id: 30, rules: [{ type: 'deletion' }, { type: 'non_fast_forward' }, { type: 'pull_request', parameters: { ...standardPr, allowed_merge_methods: undefined } }, standardChecks('CI / Gate')] }) })
@@ -338,7 +338,7 @@ test('--release-gate --apply: rollback copy first, one PUT that keeps every othe
     const before = old()
     const r = run(['--apply', '--release-gate'], { ...listed(before), [`PUT ${R}/rulesets/11`]: { id: 11 }, [`${R}/rulesets/11`]: seq(before, released(before)) }, OFF)
     assert.equal(r.status, 0, r.stderr)
-    assert.deepEqual(r.sequence, ['GET repo', 'GET branches/main', 'GET rulesets?per_page=100', 'GET rulesets/11', 'GET branches/main/protection', 'PUT rulesets/11', 'GET rulesets/11'])
+    assert.deepEqual(r.sequence, ['GET repo', 'GET branches/main', 'GET rulesets?per_page=100', 'GET rulesets/11', 'GET branches/main/protection', 'PUT rulesets/11', 'GET rulesets/11', 'GET rules/branches/main'])
     assert.ok(r.stdout.includes('current ruleset (rollback'))
     const { body } = r.writes[0]
     assert.deepEqual(body.rules.map((x) => x.type), ['deletion', 'non_fast_forward', 'pull_request'])
