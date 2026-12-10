@@ -12,6 +12,7 @@ const selfCheck = (files, labels, over) => { const r = lane(files, labels, over)
 
 test('small code with a test, a big test next to small code and a docs-only PR are self-check eligible', () => {
     selfCheck([f('src/a.js', 20, 5), f('tests/a.test.mjs', 30)])
+    selfCheck([f('py/pricing.py', 41), f('py/test_pricing.py', 500)])
     selfCheck([f('src/a.js', 3), f('tests/a.test.mjs', 500, 200)])   // tests never count toward the size
     selfCheck([f('README.md', 900, 100)], [], { docs_only: { docs: ['\\.md$'] } })   // docs never count either
     selfCheck([f('src/a.js', 5), f('.github/ISSUE_TEMPLATE/x.yml')])   // only .github/workflows is the floor

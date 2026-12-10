@@ -15,7 +15,8 @@ export const tierOf = (labels) => {
     return TIERS[ranks.length ? Math.max(...ranks) : 1]
 }
 
-export const TEST = /(^|\/)(tests?|__tests__|spec)\/|[._-](test|spec)\.[^/]+$/
+export const TEST_FILE = /(^|\/)(test_[^/]+|[^/]*[._-](test|spec)\.[^/]+)$/
+export const TEST = new RegExp(String.raw`(^|\/)(tests?|__tests__|spec)\/` + '|' + TEST_FILE.source)
 export const names = (f) => [f.filename, f.previous_filename].filter((n) => typeof n === 'string')
 
 /** A change with no readable line count (binary, mode-only, empty): its size is unknown, so it is never trusted. A pure rename is the exception. */

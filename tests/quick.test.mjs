@@ -31,6 +31,8 @@ test('selectTests: anything undeterminable is not ok, so the full command runs',
     assert.equal(sel(['tests/helpers.js', 'src/cart.js']).ok, false)   // a shared test helper can affect every test
     assert.match(sel(['tests/helpers.js']).why, /helper or fixture/)
     assert.equal(sel(['README.md']).ok, false)                          // nothing selected
+    assert.match(sel(['py/test_gone.py', 'src/cart.js']).why, /test was deleted/)
+    assert.deepEqual(sel(['py/test_pricing.py'], ['py/test_pricing.py']).tests, ['py/test_pricing.py'])
     assert.equal(sel(['tests/gone.test.js']).ok, false)                 // a deleted test selects nothing
     assert.equal(sel(['src/cart.js'], []).ok, false)                    // nothing tracked
     const lone = sel(['src/cart.js', 'src/orphan.js'])

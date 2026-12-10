@@ -4,6 +4,8 @@
 
 ### Reliability and workflow refinements
 
+- Recover trusted pre-PR claims without Projects; use actual merge chronology for handoffs. Share test-name recognition (including standalone Python tests), and expose eligible XS batch candidates in queue output to avoid reading entire tickets for triage. Align flow precedence, review reuse and soft reporting budgets without changing Quick verification policy.
+
 - Keep the cooperative review model and exact-head checks; explicit changes-requested decisions survive neutral comments. Quick reuses sufficient external reviews and retains owner confirmation for inline-only reviews. Optional notification-only bot exclusions never hide structured reviews or inline findings.
 - Keep local verification logs private, publish concise failure summaries and avoid concurrent same-head worktree conflicts. Deleted tests trigger full verification; index test paths once. Project-free queues recover handoff state from existing trusted summary comments.
 - Prefer impact over file count when classifying risk, selected models and proportional reasoning effort, useful optional metadata, and evidence appropriate to UI behavior. One/three review rounds are default budgets, with a justified extra round for a small actionable blocker; preserve verification and review floors. Raise the default no-test-change self-check limit from 20 to 40 lines, keeping custom limits.

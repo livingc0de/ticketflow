@@ -71,15 +71,15 @@ export function dependsOn(body, repo) {
 
 /**
  * The state of one ticket, from facts only (never from free text): done | conflict | merged | blocked | waiting | in-progress | ready.
- * `prs` are { state: 'open' | 'merged' | 'closed' }; `pending` the dependencies that are not done; `labels` are names; `handedOff` is a trusted summary marker for the latest merged PR.
+ * `prs` are { state: 'open' | 'merged' | 'closed' }; `pending` the dependencies that are not done; `labels` are names; `handedOff` and `claimed` are trusted summary and claim markers.
  */
-export function ticketState({ closed, status, labels = [], prs = [], pending = [], handedOff = false }) {
+export function ticketState({ closed, status, labels = [], prs = [], pending = [], handedOff = false, claimed = false }) {
     const open = prs.filter((p) => p.state === 'open').length
     if (closed || DONE.includes(status) || (handedOff && open === 0 && prs.some((p) => p.state === 'merged'))) return 'done'
     if (open > 1) return 'conflict'
     if (open === 0 && prs.some((p) => p.state === 'merged')) return 'merged'
     if (status === 'Blocked' || labels.some((l) => l.startsWith('Needs:'))) return 'blocked'
     if (pending.length) return 'waiting'
-    if (open === 1 || status === 'In Progress') return 'in-progress'
+    if (open === 1 || status === 'In Progress' || claimed) return 'in-progress'
     return 'ready'
 }

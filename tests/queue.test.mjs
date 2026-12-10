@@ -283,7 +283,7 @@ test('a PR link in Depends on fails closed like #N pointing at a PR (exit 2); an
 
 // ---- #38: PRs found through the ticket's cross-references, beyond the latest 100
 /** A cross-referenced event whose source is a pull request: its head branch and repositories (ids), like GraphQL answers. */
-const xref = (number, branch, o = {}) => ({ source: { number, state: o.state ?? 'OPEN', headRefName: branch, headRefOid: o.sha ?? 'abcdef1234567890', repository: { nameWithOwner: o.repo ?? 'o/r', databaseId: 1 }, headRepository: o.headRepository === undefined ? { databaseId: 1 } : o.headRepository } })
+const xref = (number, branch, o = {}) => ({ source: { number, state: o.state ?? 'OPEN', headRefName: branch, headRefOid: o.sha ?? 'abcdef1234567890', mergedAt: o.mergedAt, repository: { nameWithOwner: o.repo ?? 'o/r', databaseId: 1 }, headRepository: o.headRepository === undefined ? { databaseId: 1 } : o.headRepository } })
 /** The TicketPulls answer: one node per ticket, with its cross-reference events. */
 const pulls = (...lists) => ({ 'graphql TicketPulls': { nodes: lists.map((nodes) => ({ timelineItems: { totalCount: nodes.length, nodes } })) } })
 const pullIds = (r) => r.log.filter((c) => c.args.includes('graphql') && /TicketPulls/.test(c.stdin)).map((c) => JSON.parse(c.stdin).variables.ids)
@@ -367,4 +367,36 @@ test('the cross-reference read takes the node ids of the tickets and their depen
     assert.deepEqual(pullIds(many).map((ids) => ids.length), [50, 1])
     const none = run(['--ready'], { extra: { 'graphql ReadyItems': page([]) } })   // no ticket: no cross-reference call
     assert.deepEqual(pullIds(none), [])
+})
+
+test('project-free claim before the first PR is resumable; ignore strangers and closed PR history', () => {
+    const issues = [issue(11, { comments: 1 }), issue(12, { comments: 1 }), issue(13, { comments: 1 }), issue(14)]
+    const marker = { author_association: 'COLLABORATOR', body: '<!-- ticketflow:claim -->\nClaimed' }
+    const r = run(['11', '12', '13', '14'], { issues, project: null, pulls: [pr(60, 'feat/issue-13-old', { state: 'closed' })], extra: {
+        [`${R}/issues/11/comments`]: [marker], [`${R}/issues/12/comments`]: [{ ...marker, author_association: 'NONE' }], [`${R}/issues/13/comments`]: [marker]
+    } })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(line(r, 11), /^#11 in-progress /)
+    for (const n of [12, 13, 14]) assert.match(line(r, n), new RegExp('^#' + n + ' ready '))
+    assert.ok(lines(r).includes('resume: #11'))
+})
+test('handoff follows merge time, not PR number, including timeline PRs', () => {
+    const issues = [issue(11)]
+    const pulls = [pr(60, 'feat/issue-11-a', { state: 'closed', merged_at: '2026-01-01T00:00:00Z' }), pr(50, 'feat/issue-11-b', { state: 'closed', merged_at: '2026-01-02T00:00:00Z' })]
+    const marker = (n) => [{ author_association: 'OWNER', body: '<!-- ticketflow:summary pr=' + n + ' -->' }]
+    for (const [number, state] of [[60, 'merged'], [50, 'done']]) {
+        const r = run(['11'], { issues, pulls, project: null, extra: { [`${R}/issues/11/comments`]: marker(number) } })
+        assert.equal(r.status, 0, r.stderr); assert.match(line(r, 11), new RegExp('^#11 ' + state + ' '))
+    }
+    const r = run(['11'], { issues, pulls: pulls.slice(0, 1), project: null, extra: {
+        'graphql TicketPulls': { nodes: [{ timelineItems: { totalCount: 1, nodes: [xref(50, 'feat/issue-11-b', { state: 'MERGED', mergedAt: '2026-01-02T00:00:00Z' })] } }] },
+        [`${R}/issues/11/comments`]: marker(50)
+    } })
+    assert.equal(r.status, 0, r.stderr); assert.match(line(r, 11), /^#11 done /)
+})
+test('queue exposes only eligible ready XS batch candidates without full ticket reads', () => {
+    const labels = (...names) => names.map((name) => ({ name }))
+    const issues = [issue(11, { labels: labels('Effort: XS') }), issue(12, { labels: labels('Effort: XS', 'Tier: High') }), issue(13, { labels: labels('Effort: XS', 'Security') }), issue(14, { labels: labels('Effort: XS', 'Needs: Decision') }), issue(15)]
+    const r = run(['11', '12', '13', '14', '15'], { issues })
+    assert.equal(r.status, 0, r.stderr); assert.ok(lines(r).includes('batch candidates: #11'))
 })

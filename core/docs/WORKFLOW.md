@@ -21,7 +21,7 @@ ticket, plan, implement, verify, review, merge, handoff.
 3. **Plan** (below), **implement** in one context with one conventional commit per task, `verify`, open the pull request.
 4. **Review** (below), then **merge** only through `merge`, which checks every gate on the exact head, then merges with a method the
    repo allows (squash first; `protect --squash-only` makes it the only one, on the owner's choice).
-5. **Handoff.** One call, `ticket.mjs handoff`: status In Review, the issue stays open, and a summary comment ends with the Run line. Done only when the owner asks.
+5. **Handoff.** One call, `ticket.mjs handoff`: status In Review, the issue stays open, and a concise summary comment records evidence and useful Run details. Done only when the owner asks.
 
 Pull requests and commits say `Ticket #N` or `Refs #N`, never a closing keyword (Closes, Fixes, Resolves): nothing may close or
 move the issue on merge.

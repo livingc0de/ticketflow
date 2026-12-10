@@ -18,10 +18,9 @@ import { parseArgs } from 'node:util'
 import { configPath, DEFAULT_ALWAYS_REVIEW, loadConfig } from './config.mjs'
 import { docsOnly } from './docs-only.mjs'
 import { api } from './gh.mjs'
-import { alwaysReviewHit, flowOf, names, TEST, tierOf, ticketsOf } from './risk.mjs'
+import { alwaysReviewHit, flowOf, names, TEST, TEST_FILE, tierOf, ticketsOf } from './risk.mjs'
 
 // a test file proper: test_*, *.test.*, *_spec.*, ...; a path in a tests directory that is not one (a helper, a fixture) is shared support
-const TEST_FILE = /(^|\/)(test_[^/]+|[^/]*[._-](test|spec)\.[^/]+)$/
 const SAFE = /^[\w.@][\w./@+-]*$/   // no space, quote or glob character: the list is expanded unquoted in a shell command
 const MAX_TESTS = 200   // shortcut: a command line limit; a change that selects more runs the full suite
 const stem = (p) => p.split('/').at(-1).replace(/\..*$/, '').replace(/^test_/, '').replace(/[._-](test|spec)$/, '')

@@ -15,7 +15,7 @@
  * ticket is found that way); both are matched by a branch named `issue-<N>-...` (after an optional prefix/). More than 100 cross-references of an issue, or an unreadable
  * answer, is an error (exit 2), never a guessed state.
  * Only PRs whose head is in this repository count (a fork's branch name is not trusted). Without a project, a trusted handoff
- * marker for the latest merged PR counts as In Review; otherwise resume the handoff. A tracker child of another repository is an error (exit 2); a
+ * marker for the latest merged PR counts as In Review; otherwise resume the handoff. A trusted claim before the first PR is in-progress. A tracker child of another repository is an error (exit 2); a
  * `Depends on owner/other#N` ref of another repository keeps the ticket `waiting` (fail closed).
  * --ready: the open issues of this repo whose Project Status is Ready, by `Priority: P0..P3` label (none last), then number.
  * Tracker mode: `next` is the first not-done ordered child if it is ready, otherwise the first ready "any time" child.
@@ -38,7 +38,7 @@ const R = `repos/${cfg.repo}`
 const PULLS = `${R}/pulls?state=all&per_page=100&sort=updated&direction=desc`
 // shortcut: the first 100 cross-references of an issue; more than that is an error (exit 2), page them when a ticket really has that many
 const XREFS = `query TicketPulls($ids:[ID!]!){ nodes(ids:$ids){ ... on Issue { timelineItems(itemTypes:[CROSS_REFERENCED_EVENT],first:100){ totalCount nodes{ ... on CrossReferencedEvent {
-  source{ ... on PullRequest { number state headRefName headRefOid repository{ nameWithOwner databaseId } headRepository{ databaseId } } } } } } } } }`
+  source{ ... on PullRequest { number state headRefName headRefOid mergedAt repository{ nameWithOwner databaseId } headRepository{ databaseId } } } } } } } } }`
 // shortcut: Ready items in at most 10 pages of 100 and outside dependencies one by one up to 50 (exit 2 beyond either), page or batch them when a backlog outgrows this
 const READY = `query ReadyItems($owner:String!,$number:Int!,$after:String){ repositoryOwner(login:$owner){
   ... on User { projectV2(number:$number){ ${itemsField()} } }
@@ -93,7 +93,7 @@ function crossReferenced(ids) {
             if (!(t?.totalCount <= 100) || !Array.isArray(t.nodes)) throw new GhError('an issue has more than 100 cross-references, or they could not be read')
             for (const { source: p } of t.nodes) {
                 if (p?.number && p.repository?.nameWithOwner?.toLowerCase() === cfg.repo.toLowerCase() && p.headRepository?.databaseId != null && p.headRepository.databaseId === p.repository.databaseId) {
-                    found.push({ number: p.number, ref: p.headRefName, sha: p.headRefOid, state: { OPEN: 'open', MERGED: 'merged' }[p.state] ?? 'closed' })
+                    found.push({ number: p.number, ref: p.headRefName, sha: p.headRefOid, mergedAt: p.mergedAt, state: { OPEN: 'open', MERGED: 'merged' }[p.state] ?? 'closed' })
                 }
             }
         }
@@ -129,43 +129,50 @@ main('queue', () => {
     // a fork's branch name is a stranger's data: only a PR whose head repo is its base repo (a deleted fork has none) is the ticket's
     // ids, not names, so a renamed repo keeps its PRs; a PR list entry without ids (an old API shape) reads as a fork
     const listed100 = api(PULLS).filter((p) => p.head?.repo?.id != null && p.head.repo.id === p.base?.repo?.id)
-        .map((p) => ({ number: p.number, ref: p.head.ref, sha: p.head.sha, state: p.state === 'open' ? 'open' : p.merged_at ? 'merged' : 'closed' }))
+        .map((p) => ({ number: p.number, ref: p.head.ref, sha: p.head.sha, mergedAt: p.merged_at, state: p.state === 'open' ? 'open' : p.merged_at ? 'merged' : 'closed' }))
     // one PR once (a PR can reference several tickets): the REST entries (latest updated first), then the older cross-references
     const seen = new Set()
     const pulls = [...listed100, ...crossReferenced([...all.values()].map((t) => t.node_id))].filter((p) => !seen.has(p.number) && seen.add(p.number))
     // open first, so the PR to resume is never cut from the line by older closed ones
     const prsOf = (n) => pulls.filter((p) => new RegExp(`(^|/)issue-${n}-`).test(p.ref ?? '')).sort((a, b) => (b.state === 'open') - (a.state === 'open'))
-        .map((p) => ({ number: p.number, sha: String(p.sha).slice(0, 7), state: p.state }))
+        .map((p) => ({ number: p.number, sha: String(p.sha).slice(0, 7), state: p.state, mergedAt: p.mergedAt }))
 
-    // Only fetch comments for open, merged tickets without a board; never load their bodies into agent context.
-    const handoffs = new Map()
+    // Read only trusted markers, once per issue; do not return comment bodies to the agent.
+    const markers = new Map()
+    const hasMarker = (t, marker) => {
+        if (!markers.has(t.number)) markers.set(t.number, api(`${R}/issues/${t.number}/comments`, { paginate: true })
+            .filter((c) => ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(c.author_association)).map((c) => String(c.body ?? '').split('\n', 1)[0].trimEnd()))
+        return markers.get(t.number).includes(marker)
+    }
     const handedOff = (t, prs) => {
         if (P || t.state === 'closed' || prs.some((p) => p.state === 'open')) return false
-        const latest = prs.filter((p) => p.state === 'merged').sort((a, b) => b.number - a.number)[0]
-        if (!latest) return false
-        if (!handoffs.has(t.number)) {
-            const marker = `<!-- ticketflow:summary pr=${latest.number} -->`
-            handoffs.set(t.number, api(`${R}/issues/${t.number}/comments`, { paginate: true }).some((c) =>
-                ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(c.author_association) && String(c.body ?? '').startsWith(marker)))
-        }
-        return handoffs.get(t.number)
+        const latest = prs.filter((p) => p.state === 'merged').sort((a, b) =>
+            (Date.parse(b.mergedAt) || 0) - (Date.parse(a.mergedAt) || 0) || b.number - a.number)[0]
+        return !!latest && hasMarker(t, `<!-- ticketflow:summary pr=${latest.number} -->`)
     }
-    const stateOf = (t, prs, extra = {}) => ticketState({ closed: t.state === 'closed', status: statusOf(t), prs, handedOff: handedOff(t, prs), ...extra })
+    const stateOf = (t, prs, extra = {}, recoverClaim = false) => {
+        const facts = { closed: t.state === 'closed', status: statusOf(t), prs, handedOff: handedOff(t, prs), ...extra }
+        const state = ticketState(facts)
+        // A claim before the first PR is resumable. Do not resurrect historical closed PRs, or scan comment-free issues.
+        return recoverClaim && !P && state === 'ready' && !prs.length && t.comments > 0 &&
+            hasMarker(t, '<!-- ticketflow:claim -->') ? ticketState({ ...facts, claimed: true }) : state
+    }
     const isDone = (t) => stateOf(t, prsOf(t.number)) === 'done'
 
     const rows = tickets.map((t) => {
         const labels = t.labels.map((l) => l.name), prs = prsOf(t.number)
         const pending = deps.get(t.number).filter((m) => typeof m === 'string' || !isDone(all.get(m)))   // a ref of another repository is never known done
-        const state = stateOf(t, prs, { labels, pending })
+        const state = stateOf(t, prs, { labels, pending }, true)
         const needs = labels.filter((l) => l.startsWith('Needs:'))
         const text = [`#${t.number} ${state} ${oneLine(t.title)}`, statusOf(t) && `[status: ${statusOf(t)}]`, ...prs.slice(0, 3).map((p) => `[pr: #${p.number} ${p.state} ${p.sha}]`), needs.length && `[needs: ${needs.join(', ')}]`, pending.length && `[after: ${pending.map((m) => (typeof m === 'string' ? m : `#${m}`)).join(', ')}]`, isAny(t) && '[any time]', state === 'done' && !P && t.state !== 'closed' && '[handoff recorded]']
-        return { t, state, text: text.filter(Boolean).join(' ') }
+        return { t, state, batch: state === 'ready' && labels.includes('Effort: XS') && !labels.some((l) => l === 'Security' || l.startsWith('Needs:') || ['Tier: High', 'Tier: Critical'].includes(l)), text: text.filter(Boolean).join(' ') }
     })
 
     const ready = (r) => r.state === 'ready'
     const ordered = rows.find((r) => r.state !== 'done' && !isAny(r.t))
     // a list and the backlog skip what is not ready; a tracker waits on its first ordered child (an "any time" child is independent of the order)
     const next = values.tracker ? ((ordered && ready(ordered) ? ordered : rows.find((r) => isAny(r.t) && ready(r))) ?? null) : rows.find(ready) ?? null
+    const batch = rows.filter((r) => r.batch).map((r) => `#${r.t.number}`)
     const resume = rows.filter((r) => r.state === 'merged' || r.state === 'in-progress')
-    console.log([...(header ? [header] : []), ...rows.map((r) => r.text), `next: ${next ? `#${next.t.number}` : 'none'}`, `resume: ${resume.map((r) => `#${r.t.number}`).join(', ') || 'none'}`].join('\n'))
+    console.log([...(header ? [header] : []), ...rows.map((r) => r.text), ...(batch.length && !values.tracker ? [`batch candidates: ${batch.join(', ')}`] : []), `next: ${next ? `#${next.t.number}` : 'none'}`, `resume: ${resume.map((r) => `#${r.t.number}`).join(', ') || 'none'}`].join('\n'))
 })
