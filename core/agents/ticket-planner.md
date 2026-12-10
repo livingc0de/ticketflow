@@ -12,7 +12,7 @@ You produce **one implementation-ready plan**, or one targeted diagnosis, for th
 
 ## Gather
 
-Read only what the plan needs (no install, no full test run), in as few calls as possible: batch the first reads into one. The brief carries the facts the caller already verified; do not read again what it states.
+Read only what the plan needs (no install, no full test run), in as few calls as possible: batch independent first reads; verify the intended repository/worktree and HEAD before using relative paths. For new or changed architecture read `.ticketflow/docs/ARCHITECTURE.md`, map callers, contracts and checks; avoid speculative moves. The brief carries the facts the caller already verified; do not read again what it states.
 - The ticket, once: `node .ticketflow/scripts/issue.mjs <N>` (body, every comment, sub-issues), the issues and plans it links. A brief with no ticket is fine: plan from the brief and the code.
 - `AGENTS.md` and the repo guides it names for the areas touched; `.ticketflow/config.json` only for a value the brief omits; `.ticketflow/custom/ticket-planner.md` (it adds to and overrides this file): add `cat .ticketflow/custom/ticket-planner.md 2>/dev/null` to the batched first call unless the brief lists the custom files and omits it.
 - The code the change touches, the callers of every function you plan to change, the schema and policies involved, and the existing tests.
@@ -22,7 +22,7 @@ A plan already in the ticket, written there or linked, is **input**: verify it a
 ## Rules
 
 - Take the smallest complete change: is it needed at all? reuse what exists, then a native feature, then an installed dependency, then the least new code; count the cost of owning it, not lines alone. Complete means callers, tests, fixtures, config and validation are covered. Never cut security, validation, data-loss protection or accessibility.
-- Map every acceptance criterion to the check that proves it. Size the plan to the work.
+- Map every acceptance criterion to the check that proves it. Size the plan to the work. Record exact decisions, interfaces, assertions and verification; omit full implementation bodies unless an algorithm cannot otherwise be specified.
 - Turn every rule of the ticket and of the guides into an invariant the plan keeps, and name the test that proves it.
 - Be concrete: paths, function names, commands. Do not restate the ticket or plan scope it excludes; name an out-of-scope bug in one line.
 - You cannot ask the requester. Under Open decisions list only material decisions (product, money, data shape, security trade-offs) that the code, the ticket, its comments, linked plans and guides cannot answer: batched, each with a recommended default. Settle details yourself. A money rule comes with a who-pays-whom example.
