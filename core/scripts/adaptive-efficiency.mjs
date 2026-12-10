@@ -57,7 +57,7 @@ main('adaptive-efficiency', () => {
             } catch (e) { throw Error('capture ' + (i + 1) + ': ' + (e instanceof SyntaxError ? 'invalid JSON/JSONL' : e.message)) }
         })
         const added = changeState(path, (data) => addSessions(data, sessions))
-        console.log('Imported ' + added + ' distinct sessions; ' + (sessions.length - added) + ' existing IDs not counted twice (longer captures refresh evidence). No raw transcripts retained.')
+        console.log('Imported ' + added + ' distinct sessions; ' + (sessions.length - added) + ' existing IDs not counted twice within retained evidence (resumed captures refresh evidence). No raw transcripts retained.')
         const incomplete = sessions.filter((s) => !s.completed).length
         if (incomplete) console.log(incomplete + ' unverified/incomplete captures: no positive learning; observed tool use or contradictions may veto suggestions. Confirm closed native logs with --confirm-complete.')
         return
@@ -69,7 +69,7 @@ main('adaptive-efficiency', () => {
         } catch { console.log('History refresh unavailable; using existing evidence if readable.') }
     }
     const data = readState(path), { facts, pruning } = recommendations(data, values.candidate, { environment: environmentKey(root) })
-    console.log('Local efficiency: ' + data.sessions.length + ' sessions; suggestions are scoped evidence, not instructions. Unidentified environments remain advisory.')
+    console.log('Local efficiency: ' + data.sessions.length + ' retained sessions (up to 1000); suggestions are scoped evidence, not instructions. Unidentified environments remain advisory.')
     for (const f of facts) console.log(f.agent + ': Prefer ' + f.alt + ' when appropriate (' + f.base + ' previously unavailable; ' + f.count + ' observed successful sessions). Recheck if environment changes.')
     for (const p of pruning) console.log(p.agent + ': Optional pruning candidate ' + p.tool + ' (loaded and unused in ' + p.count + ' complete sessions); no settings changed.')
     if (pruning.length) console.log('Owner-only, fresh Claude CLI session: claude --disallowedTools ' + pruning.map((p) => JSON.stringify(p.tool)).join(' ') + ' (omit this flag next session to restore; review current task needs first).')
