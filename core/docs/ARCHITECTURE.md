@@ -18,9 +18,24 @@ Choose keep (default), context-only improvements with approval, or a separately 
 
 - Keep AGENTS.md as a small entry and route map (aim for 60 lines or fewer, including project rules). Vendor-specific entry points link to it where supported; preserve any unique host-specific requirements. Do not duplicate its content. Put content in one canonical place.
 - Use path-scoped domain guides in docs/agents/ (the existing domain-guides practice). A guide names its paths and responsibility, authoritative inputs, entry points/callers, outputs/invariants, checks and downstream impact. Link to the schema, source code and tests instead of duplicating facts. Update the guide when its contract changes.
-- For repeatable sequential work, number stages only where order matters. Each stage has a defined input, artifact and acceptance check. Stable references/templates and run-specific plans/evidence stay separate; GitHub links to the latter. No duplicate workflow ledger alongside GitHub.
+- For repeatable sequential work, describe the order in a catalog, workflow or stage contract. TicketFlow does not require numbered or underscore-prefixed folders; prefer existing conventions and dot-prefixed directories for internal tooling when a dedicated directory is useful. Each stage has a defined input, artifact and acceptance check. Stable references/templates and run-specific plans/evidence stay separate; GitHub links to the latter. No duplicate workflow ledger alongside GitHub.
 - For a new subsystem, sketch responsibilities, data flows, interfaces and dependencies before selecting files. One folder or module should have one coherent job. Fit this to the existing framework; do not add a directory or CONTEXT.md to every folder.
 - For architecture audits, map the repository before restructuring: paths, ownership, consumers, and any external dependency. Identify duplicated facts, dead references and unnecessarily broad context. Propose moves and check all callers, scripts, imports, deployment and links before changing them. Do not move unrelated code or add speculative layers.
+
+## Example: existing application, without a restructure
+
+```text
+AGENTS.md                  Small routing catalog
+src/                       Existing implementation
+docs/
+  architecture.md          Canonical architecture
+  agents/
+    billing.md             Optional scoped contract
+    media.md               Optional scoped contract
+.ticketflow/               Internal workflow runtime
+```
+
+A media task reads the entry, the media guide and its referenced implementation/test entry points, not the billing guide. An existing architecture or module README can serve as the contract without creating another file. Keep stable reference facts separate from task-specific plans and evidence. TicketFlow's lifecycle stages are skills, not new application folders.
 
 ## Walk test for architecture or documentation changes
 
