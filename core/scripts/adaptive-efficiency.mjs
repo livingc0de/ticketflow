@@ -27,21 +27,26 @@ main('adaptive-efficiency', () => {
         return
     }
     if (action === 'import') {
-        const repo = commonDir()
+        const repo = commonDir(), knownDirs = new Map()
+        const belongs = (cwd) => {
+            if (!knownDirs.has(cwd)) knownDirs.set(cwd, commonDir(cwd) === repo)
+            return knownDirs.get(cwd)
+        }
         const sessions = files.map((file, i) => {
             try {
                 const s = statSync(file)
                 if (!s.isFile() || s.size > 32 * 1024 * 1024) throw Error('not a regular capture or exceeds 32 MiB')
-                return parseCapture(readFileSync(file, 'utf8'), { repo, confirmRepo: values['confirm-repo'] })
+                return parseCapture(readFileSync(file, 'utf8'), { repo, belongs, confirmRepo: values['confirm-repo'] })
             } catch (e) { throw Error('capture ' + (i + 1) + ': ' + (e instanceof SyntaxError ? 'invalid JSON/JSONL' : e.message)) }
         })
         const added = changeState(path, (data) => addSessions(data, sessions))
-        console.log('Imported ' + added + ' distinct sessions; ' + (sessions.length - added) + ' duplicates skipped. No raw transcripts retained.')
+        console.log('Imported ' + added + ' distinct sessions; ' + (sessions.length - added) + ' existing IDs not counted twice (longer captures refresh evidence). No raw transcripts retained.')
         return
     }
     const data = readState(path), { facts, pruning } = recommendations(data, values.candidate)
     console.log('Local efficiency: ' + data.sessions.length + ' sessions; suggestions are evidence, not instructions.')
     for (const f of facts) console.log(f.agent + ': Prefer ' + f.alt + ' when appropriate (' + f.base + ' previously unavailable; ' + f.count + ' observed successful sessions). Recheck if environment changes.')
     for (const p of pruning) console.log(p.agent + ': Optional pruning candidate ' + p.tool + ' (loaded and unused in ' + p.count + ' complete sessions); no settings changed.')
+    if (pruning.length) console.log('Owner-only, fresh Claude CLI session: claude --disallowedTools ' + pruning.map((p) => JSON.stringify(p.tool)).join(' ') + ' (omit this flag next session to restore; review current task needs first).')
     if (!facts.length && !pruning.length) console.log('No sufficiently supported suggestions.')
 })
