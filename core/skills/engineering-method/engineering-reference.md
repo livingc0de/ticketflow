@@ -1,6 +1,6 @@
 # Engineering reference (load only the relevant section)
 
-Use this alongside [the engineering method](SKILL.md) when a routine rule is insufficient. Read `.ticketflow/custom/engineering-reference.md` if present. It adds detail, not another lifecycle, checklist or approval stage. The canonical skill and repository rules retain precedence; off permits explicit standalone methods only.
+Use this alongside [the engineering method](SKILL.md) when a routine rule is insufficient. Read `.ticketflow/custom/engineering-reference.md` if it exists. It adds detail, not another lifecycle, checklist or approval stage. The canonical skill and repository rules retain precedence; off permits explicit standalone methods only.
 
 ## Planning and decisions
 
@@ -27,10 +27,10 @@ Use this alongside [the engineering method](SKILL.md) when a routine rule is ins
 ## Verification and reviews
 
 - Convert material requirements into invariant questions and sweep the entire affected diff (for example: can any allocation exceed its budget?). Verify claims and helper output independently, on the final relevant change; record the actual command, outcome and any missing evidence under Not checked.
-- Capture noisy deterministic checks only when useful; keep the full log available and inspect it when the excerpt is inadequate. A successful exit alone is not evidence that a required behavior was tested. Do not wrap protected operations, suppress warnings that matter, or substitute learned advice for repository-required checks.
+- Capture noisy deterministic checks selectively; retain the full log and inspect it when the excerpt is inadequate. A successful exit alone is not evidence that a required behavior was tested. Do not wrap protected operations, suppress warnings that matter, or substitute learned advice for repository-required checks.
 - Verify findings against the code, distinguish defect from optional improvement, and fix or reject with evidence. No agreement for politeness, no unrelated speculative features. A standalone diff, range, branch or plan uses diff review; repository audit uses audit review; delegate a strong reviewer only if the task warrants independent context. Standalone reports never substitute for required PR review evidence.
 - Report what changed, verified checks, Not checked, material decisions and shortcuts with revisit triggers. No tour of every changed line. For incident/cost analysis read the Run line, PR timeline, commits and available usage records; cite what was repeated or skipped, do not infer missing usage or change files.
 
-## Borrowed principles, adapted rather than duplicated
+## Related references
 
-Superpowers: intent-first questions, proportional planning, reproducible debugging and evidence-based verification. Ponytail: smallest complete change, explicit shortcuts and restrained delegation. ICM Architect: bounded context routes and cold-start checks, not a prescribed folder layout. TokenEconomizer: compact deterministic output, scoped evidence, cache locality and optional learning, not mandatory hooks, model calls or a second agent workflow. See [token budget](../../docs/TOKEN-BUDGET.md) and [architecture](../../docs/ARCHITECTURE.md) for the corresponding details.
+See [token budget](../../docs/TOKEN-BUDGET.md) for bounded output, scoped evidence and optional learning, and [architecture](../../docs/ARCHITECTURE.md) for context routing and cold-start checks. All techniques above are self-contained; external projects are credited in the project README, not required at runtime.
