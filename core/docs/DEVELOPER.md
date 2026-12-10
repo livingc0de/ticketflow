@@ -58,7 +58,7 @@ repository entry / generated stub
   Git / gh REST & GraphQL / local files
 ```
 
-The engineering method can run without a ticket; mode off disables automatic orchestration. Its [optional engineering reference](../skills/engineering-method/engineering-reference.md) preserves nuanced guidance without enlarging the routine context. Keep pure computations in libraries and I/O at the boundary when practical. One deterministic script should replace a repeated mechanical multi-call procedure, not create another orchestrator. Never duplicate rules between generated files and canonical files.
+The engineering method can run without a ticket; mode off disables automatic orchestration. Its optional `.ticketflow/skills/engineering-method/engineering-reference.md` preserves nuanced guidance without enlarging the routine context. Keep pure computations in libraries and I/O at the boundary when practical. One deterministic script should replace a repeated mechanical multi-call procedure, not create another orchestrator. Never duplicate rules between generated files and canonical files.
 
 ### Module API map
 
