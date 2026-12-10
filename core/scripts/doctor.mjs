@@ -187,6 +187,7 @@ if (!values.preflight) {
         })
         gh('protection', () => child('protection', 'protect.mjs', cfg.mode === 'off' ? ['--release-gate'] : [], (code, r) => {
             if (code === 0) return /native (?:branch rules|protection) unavailable on this GitHub plan/i.test(r.stderr ?? '') ? ['warn', 'native protection unavailable on this plan; no native gate release possible'] : ['ok', cfg.mode === 'off' ? 'no repo ruleset gate to release' : 'the default branch is protected as standard']
+            if (code === 1 && cfg.mode !== 'off' && /^ruleset: \(none\) -> create /m.test(r.stdout ?? '')) return ['warn', 'no native TicketFlow ruleset; merge.mjs and the guard remain; configure protection only if supported and wanted']
             if (code === 1) return [cfg.mode === 'off' ? 'warn' : 'fail', cfg.mode === 'off' ? 'mode off: a TicketFlow gate remains or needs manual review (protect.mjs --release-gate)' : 'protection differs: run protect (plan), then --apply']
             return protectionPlanUnavailable(r.stderr ?? '') ? ['warn', 'rulesets unavailable on this plan; merge.mjs and the guard remain'] : plain('', 'protection differs')(code)
         }, true))
