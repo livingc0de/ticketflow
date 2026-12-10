@@ -380,3 +380,27 @@ test('--release-gate: two rulesets or a broad one exit 2; after a release the pl
     assert.match(r.stderr, /effective branch protection still requires/)
     assert.deepEqual(r.writes, [])
 })
+
+ test('Free private repo: off needs no unavailable native protection, but still checks any readable inherited rules', () => {
+    const restricted = { __status: 403, __stderr: 'Upgrade to GitHub Pro or make this repository public to enable this feature.' }
+    const free = { [`${R}/rulesets`]: restricted, [`${R}/branches/main/protection`]: restricted, [`${R}/rules/branches/main`]: restricted }
+    const install = run([], free)
+    assert.equal(install.status, 2)
+    assert.match(install.stderr, /Upgrade to GitHub Pro/)
+    assert.deepEqual(install.writes, [])
+    for (const args of [['--release-gate'], ['--apply', '--release-gate']]) {
+        const r = run(args, free, OFF)
+        assert.equal(r.status, 0, r.stderr)
+        assert.match(r.stderr, /native branch rules unavailable/)
+        assert.deepEqual(r.writes, [])
+    }
+    const inherited = run(['--release-gate'], { ...free, [`${R}/rules/branches/main`]: [standardChecks('CI / Gate')] }, OFF)
+    assert.equal(inherited.status, 1, inherited.stderr)
+    assert.match(inherited.stderr, /effective branch protection still requires/)
+    assert.deepEqual(inherited.writes, [])
+    for (const path of Object.keys(free)) {
+        const r = run(['--release-gate'], { ...free, [path]: { __status: 403, __stderr: 'Resource not accessible by integration' } }, OFF)
+        assert.equal(r.status, 2, r.stderr)
+        assert.deepEqual(r.writes, [])
+    }
+})
