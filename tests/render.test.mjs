@@ -373,7 +373,7 @@ test('render.mjs records the settings entries it owns in the manifest, keeps the
     const stale = t.run('--check')
     assert.equal(stale.status, 1); assert.match(stale.stdout, /out of date: \.ticketflow\/manifest\.json \(claude_settings\)/)
     assert.equal(t.run().status, 0)
-    assert.equal(t.read('.ticketflow/manifest.json'), bytes)
+    assert.deepEqual(JSON.parse(t.read('.ticketflow/manifest.json')).claude_settings, { allow: [], ask: [] }, 'do not claim preexisting matching rules after ownership evidence is lost')
     // the entry the manifest called ours and ticketflow no longer renders leaves settings.json; a foreign one stays
     const settings = JSON.parse(t.read('.claude/settings.json'))
     settings.permissions.allow.push('Bash(old)', 'Bash(mine)')
@@ -897,4 +897,30 @@ test('the rendered quick scope and report job run as written: the scope sets qui
     assert.deepEqual(gh.calls().map((c) => c.slice(0, 2)), [['issue', 'create']])
     assert.ok(gh.calls()[0].includes(`Full suite failed on ${'a'.repeat(7)}`))
     assert.match(ci, /group: ci-\$\{\{ github\.ref \}\}-\$\{\{ inputs\.sha \}\}/)
+})
+
+ test('Claude permissions already present before installation remain user-owned when switching off', () => {
+    const want = { allow: ['Bash(mine)', 'Bash(new)'], ask: ['Bash(prompt)'] }
+    const before = JSON.stringify({ permissions: { allow: ['Bash(mine)'], ask: ['Bash(prompt)'] } })
+    const enabled = mergeClaudeSettings(before, want)
+    assert.deepEqual(enabled.owns, { allow: ['Bash(new)'], ask: [] })
+    const off = mergeClaudeSettings(enabled.text, { allow: [], ask: [] }, enabled.owns)
+    assert.deepEqual(JSON.parse(off.text).permissions, { allow: ['Bash(mine)'], ask: ['Bash(prompt)'] })
+})
+
+ test('off refuses a combined hook command and does not add empty hook settings', () => {
+    const template = { hooks: { PreToolUse: [{ command: 'node .ticketflow/scripts/guard.mjs' }] } }
+    const mixed = JSON.stringify({ hooks: { PreToolUse: [{ command: 'node .ticketflow/scripts/guard.mjs && node mine.js' }] } })
+    assert.match(mergeHooks(mixed, template, '.ticketflow', false).conflict, /customized guard/)
+    const plain = '{"other":1}'
+    assert.equal(mergeHooks(plain, template, '.ticketflow', false).text, plain)
+})
+
+test('off rendering removes draft gating and uses full Actions verification after the off transition', () => {
+    for (const mode of ['ci', 'local', 'tiered']) {
+        const ci = renderAll({ mode: 'off', verify: { mode }, gate: { inherit: true } }).get('.github/workflows/ci.yml')
+        assert.doesNotMatch(ci, /!github\.event\.pull_request\.draft/)
+        assert.match(ci, /HEAD\^1:\.ticketflow\/config\.json[^\n]* = off \]; then exit 0; fi/)
+        assert.ok(ci.indexOf('= off ]; then exit 0; fi') < ci.indexOf('docs-only.mjs'))
+    }
 })

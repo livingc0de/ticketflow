@@ -17,6 +17,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { loadConfig } from '../lib/config.mjs'
+import { protectionPlanUnavailable } from '../lib/gh.mjs'
 import { readManifest, runtimeState } from '../lib/manifest.mjs'
 import { FILES, verifyRuns } from '../lib/render.mjs'
 
@@ -30,7 +31,7 @@ try {
 }
 
 const rt = dirname(dirname(fileURLToPath(import.meta.url)))
-const GH_MIN = [2, 48, 0], NODE_MIN = [18, 9, 0], SCOPES = ['repo', 'project', 'workflow']
+const GH_MIN = [2, 48, 0], NODE_MIN = [18, 9, 0], SCOPES = ['repo', 'workflow']
 let failed = 0, warned = 0
 /** Is version `v` ([major, minor, patch]) older than `min`? */
 const older = (v, min) => { const at = min.findIndex((n, i) => v[i] !== n); return at >= 0 && (v[at] ?? 0) < min[at] }
@@ -73,6 +74,7 @@ if (!values.local) {
                 const have = header[1].split(',').map((s) => s.trim())
                 const missing = SCOPES.filter((s) => !have.includes(s))
                 if (missing.length) say('fail', 'gh-auth', `missing scope ${missing.join(', ')}: run gh auth refresh -h github.com -s ${missing.join(',')}`)
+                else if (!have.includes('project')) say('warn', 'gh-auth', 'project scope is optional; needed only for GitHub Projects')
                 else say('ok', 'gh-auth', `scopes ${SCOPES.join(', ')}`)
             }
         }
@@ -134,6 +136,7 @@ if (!values.preflight) {
 
     // ---- generated files
     need('practices', () => {
+        if (cfg.mode === 'off') return say('skip', 'practices', 'mode off')
         if (!cfg.practices.length) return say('skip', 'practices', 'none enabled')
         const dirs = cfg.practices.filter((n) => !existsSync(join(root, rtRel, 'practices', n)))
         if (dirs.length) say('fail', 'practices', `${dirs.join(', ')} enabled in the config but not in ${rtRel}/practices/: run sync`)
@@ -152,6 +155,7 @@ if (!values.preflight) {
         })
     })
     need('ci-steps', () => {
+        if (cfg.mode === 'off') return say('skip', 'ci-steps', 'mode off: ordinary repository CI')
         const f = join(root, '.github', 'workflows', 'ci.yml')
         if (!existsSync(f)) return say('skip', 'ci-steps', 'no .github/workflows/ci.yml')
         let text
@@ -166,6 +170,7 @@ if (!values.preflight) {
         child('guard', 'guard.mjs', ['--self-test'], plain('every example gives its declared result', 'a guard example does not match'), true)
     })
     need('gitignore', () => {
+        if (cfg.mode === 'off') return say('skip', 'gitignore', 'mode off: no TicketFlow worktrees')
         const r = sh('git', ['check-ignore', '-q', `${cfg.worktrees_dir}/x`], root)
         if (r.status === 0) say('ok', 'gitignore', `${cfg.worktrees_dir}/ is ignored`)
         else say('warn', 'gitignore', `${cfg.worktrees_dir}/ is not ignored: add it to .gitignore`)
@@ -174,15 +179,17 @@ if (!values.preflight) {
     // ---- GitHub (read-only modes)
     if (!values.local) {
         const gh = (check, fn) => (!cfg ? say('skip', check, 'no valid config') : !ghUsable ? say('skip', check, 'gh is not usable') : fn())
-        gh('labels', () => child('labels', 'labels.mjs', ['sync', join(rtRel, 'templates', 'labels.json'), '--dry-run'], plain('in sync', 'labels pending: run labels sync'), true))
+        gh('labels', () => cfg.mode === 'off' ? say('skip', 'labels', 'mode off') : child('labels', 'labels.mjs', ['sync', join(rtRel, 'templates', 'labels.json'), '--dry-run'], plain('in sync', 'labels pending: run labels sync'), true))
         gh('project', () => {
+            if (cfg.mode === 'off') return say('skip', 'project', 'mode off')
             if (cfg.project === null) return say('skip', 'project', 'the config has no project')
             child('project', 'project.mjs', ['setup', '--dry-run'], plain('in sync', 'project setup pending: run project setup'), true)
         })
-        gh('protection', () => child('protection', 'protect.mjs', [], (code, r) => {
-            if (code === 0) return ['ok', 'the default branch is protected as standard']
-            if (code === 1) return [cfg.mode === 'off' ? 'warn' : 'fail', cfg.mode === 'off' ? 'protection differs; mode off: the gate may have been released on purpose (protect.mjs --release-gate)' : 'protection differs: run protect (plan), then --apply']
-            return /upgrade to github pro/i.test(r.stderr ?? '') ? ['warn', 'rulesets unavailable on this plan; merge.mjs and the guard remain'] : plain('', 'protection differs')(code)
+        gh('protection', () => child('protection', 'protect.mjs', cfg.mode === 'off' ? ['--release-gate'] : [], (code, r) => {
+            if (code === 0) return /native (?:branch rules|protection) unavailable on this GitHub plan/i.test(r.stderr ?? '') ? ['warn', 'native protection unavailable on this plan; no native gate release possible'] : ['ok', cfg.mode === 'off' ? 'no repo ruleset gate to release' : 'the default branch is protected as standard']
+            if (code === 1 && cfg.mode !== 'off' && /^ruleset: \(none\) -> create /m.test(r.stdout ?? '')) return ['warn', 'no native TicketFlow ruleset; merge.mjs and the guard remain; configure protection only if supported and wanted']
+            if (code === 1) return [cfg.mode === 'off' ? 'warn' : 'fail', cfg.mode === 'off' ? 'mode off: a TicketFlow gate remains or needs manual review (protect.mjs --release-gate)' : 'protection differs: run protect (plan), then --apply']
+            return protectionPlanUnavailable(r.stderr ?? '') ? ['warn', 'rulesets unavailable on this plan; merge.mjs and the guard remain'] : plain('', 'protection differs')(code)
         }, true))
     }
 }

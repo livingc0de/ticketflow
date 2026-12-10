@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.9.0
+
+### Highlights
+
+- **Genuinely optional workflow.** Quick is the recommended starting mode for new installations; existing configurations keep their meaning. Off mode takes precedence over ticket orchestration, review, merge, practice and domain rules. Explicitly requested standalone techniques remain available.
+- **Safe removal and mode transitions.** Switch modes with transactional local rendering and stub regeneration; uninstall with a reviewed plan, external backup and read-only verification of the published off configuration and released gate.
+- **GitHub Free compatibility.** Use TicketFlow's verification and review workflow in private or deliberately unprotected repositories without requiring paid GitHub features. Native branch protection remains recommended when available; local guards are advisory, not a server-side security boundary.
+- **Lean, scoped engineering guidance.** Shorter entry instructions, proportional planning, batched work and compact handoffs; nuanced guidance and advanced review procedures remain available as on-demand references.
+- **Optional adaptive efficiency.** Learn narrowly scoped command-repair patterns and suggest reversible tool pruning from explicitly approved completed captures without additional model calls or persistent host permission changes.
+
+### Workflow and repository integration
+
+- Off removes lifecycle stubs, automatic domain rules, recognized guard hooks and owned Claude allow/ask rules; standalone discovery is explicit-only. Fresh off installations leave independent CI, issue forms and host settings alone and skip remote setup.
+- Mode changes preview both generators and restore previous files after ordinary write failures. Off refuses lifecycle mutations, local gate publication, project updates, review-thread resolution and PR-ready mutations. After off lands, managed CI runs full verification without TicketFlow-specific draft gating, local routing, inheritance or quick-test shortcuts; existing repository-owned verification and deployment steps stay.
+- Release only TicketFlow's status requirement after the off configuration merges; verify effective inherited requirements without altering organization rules or unrelated protections. Explicit plan unavailability permits a no-write transition; other API or permission failures remain blockers.
+- Uninstall preserves history and unrelated settings, archives the installed runtime and recognized integration, checks ignored host configurations and external references, and refuses ambiguous permissions, mixed guard commands or mixed CI. Apply verifies remote prerequisites before backing up or changing files; recovery is best-effort if an operation fails.
+- On GitHub Free, only explicit plan restrictions permit merge-method discovery using repository settings alone. Exact-head status, review, thread and base checks still apply. Doctor distinguishes absent or unavailable native rulesets from errors; Projects and their authentication scopes remain optional.
+
+### Engineering and context efficiency
+
+- Use intent-first material questions, compact briefs, worktree and HEAD anchoring, proportionate delegation, batched fixes and verified handoffs. Preserve independent review for high-risk changes; allow authorized, isolated targeted reproduction when CI evidence alone cannot resolve a suspected defect.
+- Adopt existing repository structure by default using ICM-inspired scoped domain contracts and cold-start walk tests. No compulsory numbered or underscore-prefixed directories. Restructuring requires a separately approved migration plan.
+- Capture noisy deterministic checks with bounded output and private full logs, optional successful excerpts, protected-operation checks, standard Windows npm/npx entrypoints and explicit cleanup of completed logs. Abandoned markers are reported rather than deleted automatically.
+- The opt-in adaptive-efficiency practice imports explicitly selected completed Claude and Codex captures or refreshes one approved directory in bounded foreground batches. It deduplicates resumed sessions, retains contradictions conservatively, separates worktree evidence, supports explicit history rescans and uses atomic, lock-protected local state. No raw transcripts are persisted. Command-repair suggestions, owner-reviewed Claude tool-pruning candidates and repeated-failure warnings are advisory. No automatic scans, model calls, permanent tool changes or new mandatory checks.
+- Updated upstream tracking and credits for Superpowers, Ponytail, ICM Architect and TokenEconomizer, recording reviewed revisions and licenses.
+
+### Documentation and maintenance
+
+- Redesigned the user-facing README and version-matched documentation hub with user, agent, developer, practice and command guides. Updated installation, sync, configuration, CI, security, workflow, extension and uninstall references.
+- Added regression coverage for mode transitions, remote gate release, Free-plan restrictions, backup and rollback, host settings preservation, capture and learning, generated integrations and documentation links.
+- Retired obsolete published benchmark results while preserving the benchmark harness, scenarios and tests. No new measured token-saving claims are made.
+
+### What You Need To Do When Upgrading From 0.8.0
+
+- Run `sync` to update the pinned runtime, documentation and generated integration. Existing mode and practice selections stay in place; Quick is recommended for new adopters.
+- Review generated changes and any legacy OpenCode asks or Claude permission ownership that cannot safely be inferred. Resolve mixed/custom guard commands manually; do not remove unrelated settings.
+- To switch off, merge the mode change first, then plan and release only the TicketFlow gate with owner authorization. To uninstall, follow the backup-first procedure after remote prerequisites are verified; clear optional local learned evidence explicitly first.
+- Adaptive efficiency stays disabled unless explicitly enabled. Authorize a curated completed-capture source separately if desired; no action is required otherwise.
+- On GitHub Free private repositories or intentionally unprotected branches, understand that direct pushes and merges outside TicketFlow can bypass its checks. Native protection is optional, not silently simulated.
+
 ## 0.8.0
 
 ### Highlights

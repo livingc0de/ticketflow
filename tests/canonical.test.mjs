@@ -72,6 +72,7 @@ const BYTES = {
     'skills/implement-ticket/quick.md': 2850,
     'skills/implement-ticket/post-merge.md': 2300,
     'skills/implement-ticket/review-wait.md': 3500,
+    'skills/implement-ticket/review-cycle.md': 4300,
     'skills/implement-ticket/planner.md': 1300,
     'skills/implement-ticket/resume.md': 1200,
     'skills/engineering-method/SKILL.md': 7500,
@@ -174,8 +175,8 @@ test('engineering-method: the method has one home (implement-ticket and create-t
 
 test('engineering-method routes a change that ships to its ticket; ticketless stays for local work, investigation, review and audit', () => {
     const skill = text('skills/engineering-method/SKILL.md')
-    assert.match(skill, /A request to ship a change \(fix a bug, build, refactor\) is ticket work: find or create its ticket \(`create-ticket` searches first\), then `implement-ticket`/)
-    assert.match(skill, /Without a ticket \(the user says so, or nothing ships: an investigation, a diff review, an audit, a local experiment\)/)
+    assert.match(skill, /While TicketFlow is enabled, a request to ship a change \(fix a bug, build, refactor\) is ticket work: find or create its ticket \(`create-ticket` searches first\), then `implement-ticket`/)
+    assert.match(skill, /Without a ticket \(mode off and explicitly requested, the user says so, or nothing ships: an investigation, a diff review, an audit, a local experiment\)/)
     assert.doesNotMatch(skill.split('\n')[2], /with or without a ticket/)
     assert.match(text('skills/create-ticket/SKILL.md'), /A `low`-tier ticket has only Goal and Acceptance criteria/)
     assert.match(text('skills/implement-ticket/SKILL.md'), /--reviewed-by/)

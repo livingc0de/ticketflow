@@ -113,7 +113,7 @@ Evidence and fallbacks:
 
 - **Live** is Claude Code only. This repository's own tickets (#32 onward) are delivered with the skills and the planner and reviewer
   roles, and in a checkout with the rendered rules the ask rules refused `gh pr merge --admin`, a push to the default branch and
-  `protect --apply` (not checked under `bypassPermissions`; [SECURITY.md](SECURITY.md#agent-side-checks)).
+  `protect --apply` (not checked under `bypassPermissions`; [SECURITY.md](SECURITY.md#threat-model)).
 - **Generated files** are fixture-tested for every tool (`gen-stubs` and `render` tests), and end to end with `doctor --local` for
   Claude Code and Codex; no run of the plugin install commands is recorded for any tool.
 - **Codex guard:** `codex execpolicy check` loads the generated rules and decides as the guard's examples say; the hook itself was not
@@ -125,8 +125,7 @@ Evidence and fallbacks:
   counted nested agents. Copilot allows it in VS Code only (the cloud agent never). Where it is unsupported, a lead plans inline and
   reports `needs-review`.
 - **The method without a ticket** (the `engineering-method` skill) is new in 0.3.5; no paid agent run has measured it yet.
-- **Usage and transcripts** (for "why did that run cost so much"): TicketFlow ships no counter and no per-tool command for them. The agent reads
-  what the tool itself keeps, and says so when it keeps nothing ([TOKEN-BUDGET.md](TOKEN-BUDGET.md#measuring)). A documented gap, not a verified feature.
+- **Usage and transcripts:** TicketFlow has no built-in provider usage counter. `efficiency.mjs` reads observed Claude/Codex capture metrics, and optional `adaptive-efficiency.mjs` derives limited local evidence from approved captures. Adaptive pruning suggestions require complete Claude catalogs; Codex capture import supports command repairs, not tool pruning. The current branch's adaptive behavior is not a live-host benchmark. See [Token budget](TOKEN-BUDGET.md).
 
 ## Adding a tool to a repo that already uses TicketFlow
 
@@ -164,7 +163,7 @@ What happens depends on the tool:
 
 The guard is a seatbelt, not a wall. A script that hides the command, `git -C <dir> push` and several other spellings get past
 it; branch protection and the merge script are what actually enforce the rules. The honest list of gaps, per tool, is in
-[SECURITY.md](SECURITY.md#per-tool-guard). None of the four hooks or the OpenCode rules has been run inside the tool itself yet;
+[SECURITY.md](SECURITY.md#threat-model). The non-Claude guard implementations have not all been run inside their respective tools;
 they follow each tool's documentation and TicketFlow's own tests.
 
 ## Several tickets in each tool

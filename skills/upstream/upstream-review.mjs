@@ -36,6 +36,10 @@ function validate(text) {
 
 const group = (f) => {
     const [top, name] = f.split('/')
+    if (top === 'plugin' && name) return `plugin/${name}`
+    if (top === 'tokeneconomizer' && name) return `tokeneconomizer/${name}`
+    if (top === 'references' || top === 'assets' && name === 'templates') return top === 'references' ? 'references' : 'assets/templates'
+    if (top === 'SKILL.md') return 'SKILL.md'
     return top === 'skills' && name ? `skills/${name}` : top === 'benchmarks' && f.startsWith('benchmarks/results/') ? 'benchmarks/results' : ['agents', 'docs'].includes(top) && name ? top : 'other'
 }
 
@@ -92,7 +96,7 @@ main('upstream-review', () => {
         }
         validate(JSON.stringify(next))   // fail closed: never record what the next run would refuse
         const tmp = `${file}.${process.pid}.tmp`
-        writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`)
+        writeFileSync(tmp, `{\n  "reviewed_on": ${JSON.stringify(next.reviewed_on)},\n  "upstreams": [\n${next.upstreams.map((entry) => '    ' + JSON.stringify(entry)).join(',\n')}\n  ]\n}\n`)
         renameSync(tmp, file)
         console.log(`recorded in ${file}`)
         return 0

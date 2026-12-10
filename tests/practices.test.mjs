@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import { PRACTICES } from '../core/lib/config.mjs'
 import { parseCanonical } from '../core/lib/stubs.mjs'
 
-const NO_SKILL = new Set(['domain-guides', 'deploy-gating', 'analytics-events'])
-const NO_PR = new Set(['deploy-gating'])
+const NO_SKILL = new Set(['domain-guides', 'deploy-gating', 'analytics-events', 'adaptive-efficiency'])
+const NO_PR = new Set(['deploy-gating', 'adaptive-efficiency'])
 const DOUBLE_RULES = new Set(['database'])   // the one practice with two AGENTS lines
 const WHITELIST = new Set(['README.md', 'SKILL.md', 'agents-rules.md', 'pr-checklist.md'])
 const dir = new URL('../practices/', import.meta.url).pathname
@@ -51,7 +51,7 @@ test('README has Origin, SKILL has Done when, and line budgets hold', () => {
         const readme = read(n, 'README.md')
         assert.match(readme, /\n## What enabling it adds\n/, `${n}: What enabling it adds`)
         assert.match(readme, /\n## Extend it\n/, `${n}: Extend it`)
-        assert.match(readme, /\n## Origin\n\nDistilled from two production monorepos\.\n$/, `${n}: Origin`)
+        assert.match(readme, /\n## Origin\n\n\S[^\n]*\n$/, `${n}: Origin`)
         assert.ok(lines(readme).length <= (n === 'analytics-events' ? 40 : 60), `${n}/README.md: ${lines(readme).length} lines`)
         if (NO_SKILL.has(n)) continue
         const skill = read(n, 'SKILL.md')

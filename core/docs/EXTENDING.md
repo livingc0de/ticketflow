@@ -17,6 +17,7 @@ A file here adds to and overrides the TicketFlow file of the same name; each can
 | `review-wait.md`, `resume.md`, `planner.md` | the detail files of implement-ticket: how pr-wait results are read, resuming a started ticket, dispatching the planner |
 | `create-ticket.md` | the create-ticket skill: your label and tracker conventions |
 | `engineering-method.md` | the engineering-method skill, ticket or not: your test, review and lean-code conventions |
+| `engineering-reference.md` | deeper engineering guidance, loaded only when the relevant section is needed |
 | `orchestrate-tickets.md` | the optional multi-ticket skill: your budget and parallelism defaults, tickets that must never run together |
 | `ticket-planner.md`, `pr-reviewer.md`, `e2e-verifier.md` | that role: the guides to read, your lenses, your accounts and viewports |
 | `<practice>.md` | one enabled practice (its README says what to record) |
@@ -52,9 +53,4 @@ and the AGENTS block tells other agents to read the guides whose paths match.
 
 ## Practices
 
-Ten optional practices ship in `practices/`: `live-verify`, `runtime-settings`, `i18n`, `database`, `provider-adapters`,
-`api-endpoints`, `ui-screens`, `domain-guides`, `deploy-gating`, `analytics-events`. Enable one by naming it in `practices` in the
-config, then `sync`: its folder is copied to `.ticketflow/practices/<name>/`, its skill (if any) gets a stub, and its one-line rules
-reach the AGENTS block and the PR template. `live-verify` also needs `live_verify_skill: "live-verify"`, which gives the
-`e2e-verifier` role its stub. Each practice's README says what it adds and what to record in `custom/<practice>.md`. They are
-rules and checklists, not code.
+Eleven optional practices ship in `practices/`; see the [complete catalog](PRACTICES.md). Enable one by naming it in `practices` in the config, then sync. Its folder is copied to `.ticketflow/practices/<name>/`, its skill (if any) gets a stub, and its one-line rules reach the AGENTS block. Most add a PR checklist; deploy-gating and adaptive-efficiency do not. `live-verify` also needs `live_verify_skill: "live-verify"`, which gives the e2e-verifier role its stub. Each practice's README describes its extension point. The optional adaptive practice uses local evidence scripts, not a second orchestration system.

@@ -436,10 +436,17 @@ const quickRun = ({ labels = [], files = quickFiles, tree = treeOf('src/cart.js'
 const dispatches = (r) => r.calls.filter((c) => c[0] === 'workflow')
 
 test('a quick gate is refused while the flow is advanced (a Critical ticket, an advanced mode or a Flow: Advanced label)', () => {
-    for (const [mode, labels] of [['advanced', []], ['quick', ['Tier: Critical']], ['quick', ['Flow: Advanced']], ['off', []]]) {
+    for (const [mode, labels] of [['advanced', []], ['quick', ['Tier: Critical']], ['quick', ['Flow: Advanced']]]) {
         const r = quickRun({ mode, labels })
         refused(r, /quick subset run but the flow is (advanced|off)/)
     }
+})
+
+test('off refuses merge before any remote operation', () => {
+    const r = quickRun({ mode: 'off' })
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /TicketFlow is off/)
+    assert.deepEqual(r.calls, [])
 })
 
 test('a quick gate on a small matched change merges and starts no full run', () => {
@@ -491,4 +498,19 @@ test('merge: a second named ticket with Flow: Quick cannot make an advanced pull
     const r = run({ gate: QGATE, pulls: seq(P3, P3, MERGED), cfgOver: { mode: 'quick', verify: { quick_command: 'node --test $TICKETFLOW_TESTS' } },
         extra: { [`${R}/pulls/5/files`]: quickFiles, [`${R}/issues/14`]: { labels: [] }, [`${R}/git/trees/${HEAD}?recursive=1`]: treeOf('src/cart.js', 'tests/cart.test.js'), 'workflow run': {} } })
     assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /Full run: started .*the file list is incomplete/)
+})
+
+ test('Free private repo: a confirmed plan restriction uses repo merge methods without relaxing TicketFlow gates', () => {
+    const path = `${R}/rules/branches/main?per_page=100`
+    const extra = { [path]: { __status: 403, __stderr: 'Upgrade to GitHub Pro or make this repository public to enable this feature.' } }
+    const r = run({ extra, flags: { ...FLAGS, squashMergeAllowed: false } })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.merges[0][5], '--rebase')
+    assert.match(r.stderr, /native branch rules unavailable on this GitHub plan/)
+    refused(run({ extra, gate: status('failure') }), /CI \/ Gate is failure/)
+    refused(run({ extra, reviews: [] }), /no submitted review/)
+    refused(run({ extra, threads: [thread('PRRT_free')] }), /1 unresolved review thread\(s\)/)
+    for (const [code, message] of [[403, 'Resource not accessible by integration'], [404, 'Not Found'], [429, 'rate limit exceeded'], [502, 'Upgrade to GitHub Pro']]) {
+        refused(run({ extra: { [path]: { __status: code, __stderr: message } } }), /cannot read/)
+    }
 })

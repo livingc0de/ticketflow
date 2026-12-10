@@ -1,6 +1,6 @@
 ---
 name: upstream
-description: Use when asked to review new Superpowers or Ponytail releases, or when the monthly Upstream Review Due issue appears.
+description: Use when asked to review changes in Superpowers, Ponytail, icm-architect or TokenEconomizer, or when the monthly Upstream Review Due issue appears.
 ---
 
 # Review upstream changes
@@ -14,10 +14,12 @@ Run this maintainer procedure from a TicketFlow checkout. The runtime installer 
    - the smallest complete change;
    - TicketFlow owns the lifecycle (no second orchestrator, bootstrap or hook);
    - agent-neutral: it names actions, never one agent's tools;
-   - enforcement (a script or test) over prose.
+   - ICM-inspired scoped context contracts complement orchestration; do not introduce a competing pipeline or restructure application code mechanically;
+   - enforcement (a script or test) over prose;
+   - TokenEconomizer: consider verified reusable repo knowledge, narrower tool/context loading and failure-loop interruption; measure net cost including extra calls, preserve required capabilities and never install session hooks or transcript collection automatically.
 4. Write the result as `docs/maintainers/YYYY-MM-DD.md`: versions and SHAs reviewed, then the absorb, adapt and reject lists. This is a local, git-ignored record (the repo is public): never commit it.
 5. Create a ticket for each absorb and adapt item (create-ticket skill). Ideas are re-expressed in TicketFlow's words.
 6. Run `node skills/upstream/upstream-review.mjs --record` and commit only `skills/upstream/upstream.json` in the PR of the review's own ticket. It records only after every read succeeded, and saves the heads as of that run: compare the printed heads with the SHAs you actually reviewed and re-run if they moved.
-7. A license change, or any text you would copy rather than re-express, means asking the owner first and keeping the upstream MIT notice.
+7. A license change, or any text you would copy rather than re-express, means asking the owner first and preserving all applicable upstream copyright, license and notice obligations.
 
 The monthly workflow `.github/workflows/upstream-review.yml` opens or updates one open "Upstream Review Due" issue with the report. If Actions refuses to run, run step 1 by hand.

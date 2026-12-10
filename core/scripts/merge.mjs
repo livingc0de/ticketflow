@@ -26,7 +26,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cli } from '../lib/cli.mjs'
 import { configPath } from '../lib/config.mjs'
-import { GhError, api, gql, isNumber } from '../lib/gh.mjs'
+import { GhError, api, gql, isNumber, protectionPlanUnavailable } from '../lib/gh.mjs'
 import { fullRunReasons, selectTests } from '../lib/quick.mjs'
 import { alwaysReviewHit, laneOfPull, names, noLines } from '../lib/risk.mjs'
 import { QUICK_GATE, routeOfPull, validGateSource } from '../lib/verification.mjs'
@@ -175,8 +175,16 @@ function merge() {
     // The merge method is the repo's choice: the first that its settings and every pull_request rule on the base (org rulesets too) allow.
     const [owner, name] = cfg.repo.split('/')
     const flags = gql('query MergeMethods($o:String!,$n:String!){ repository(owner:$o,name:$n){ squashMergeAllowed rebaseMergeAllowed mergeCommitAllowed } }', { o: owner, n: name }).repository
-    // shortcut: one page of 100 rules, page it if a branch ever has more active rules
-    const rules = api(`${R}/rules/branches/${encodeURIComponent(base)}?per_page=100`).filter((r) => r.type === 'pull_request')
+    let rules
+    try {
+        rules = api(`${R}/rules/branches/${encodeURIComponent(base)}?per_page=100`, { paginate: true })
+        if (!Array.isArray(rules) || rules.some((r) => typeof r?.type !== 'string')) throw new GhError('malformed effective branch rules')
+    } catch (e) {
+        if (!protectionPlanUnavailable(e)) throw e
+        console.error('merge: warning: native branch rules unavailable on this GitHub plan; TicketFlow checks still apply and GitHub decides whether the merge is allowed')
+        rules = []
+    }
+    rules = rules.filter((r) => r.type === 'pull_request')
     const allowed = { squash: flags?.squashMergeAllowed, rebase: flags?.rebaseMergeAllowed, merge: flags?.mergeCommitAllowed }
     const method = ['squash', 'rebase', 'merge'].find((m) => allowed[m] === true && rules.every((r) => !r.parameters?.allowed_merge_methods || r.parameters.allowed_merge_methods.includes(m)))
     if (!method) return stop(`no merge method is allowed by both the repository settings and the rules of ${base}`)

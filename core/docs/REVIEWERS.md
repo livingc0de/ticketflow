@@ -1,7 +1,7 @@
 # Reviewers
 
 Every pull request gets a second pair of eyes before it merges. If you already use a review bot, or a teammate looks at your pull
-requests, TicketFlow notices and waits for them; you configure nothing. If nobody reviews, TicketFlow's own `pr-reviewer` role does,
+requests, TicketFlow notices and waits for them; you configure nothing. No paid review service or multiple-reviewer request is required. On Free private repositories native required approvals and CODEOWNERS enforcement are unavailable, but the same submitted review and exact-head checks apply in TicketFlow. If nobody reviews, TicketFlow's own `pr-reviewer` role does,
 with no setup. When each review happens: [WORKFLOW.md](WORKFLOW.md).
 
 ## pr-reviewer

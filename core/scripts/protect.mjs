@@ -26,7 +26,7 @@
  */
 
 import { cli, main } from '../lib/cli.mjs'
-import { GhError, api } from '../lib/gh.mjs'
+import { GhError, api, protectionPlanUnavailable } from '../lib/gh.mjs'
 import { BRANCH_SETTINGS, CAN_BYPASS, classicBlockers, classicContexts, desiredRuleset, diff, relation, releasedRuleset, requiresGate, SQUASH_ONLY } from '../lib/protect.mjs'
 
 // The arguments before --config, which must come last: so `--config f --apply` cannot slip past the order (and the prefix rules).
@@ -62,7 +62,14 @@ main('protect', () => {
         console.error(`protect: ${cfg.repo} has no ${branch} yet: push the initial commit first`)
         return 1
     }
-    const listed = api(`${R}/rulesets?per_page=100`)   // shortcut: no paging past 100 rulesets, page them if a repo has more
+    let listed, planUnavailable = false
+    try { listed = api(`${R}/rulesets?per_page=100`, { paginate: true }) }
+    catch (e) {
+        if (!values['release-gate'] || !protectionPlanUnavailable(e)) throw e
+        planUnavailable = true
+        listed = []
+    }
+    if (!Array.isArray(listed) || listed.some((r) => !Number.isSafeInteger(r?.id))) throw new GhError('malformed ruleset list')
     for (const r of listed.filter((x) => x.source_type && x.source_type !== 'Repository')) console.log(`org-level ruleset "${r.name}" (not touched)`)
     const touching = listed.filter((x) => !x.source_type || x.source_type === 'Repository').map((x) => api(`${R}/rulesets/${x.id}`)).map((x) => ({ x, how: relation(x, branch) })).filter((t) => t.how)
     const name = (x) => `"${x.name}" (id ${x.id})`
@@ -76,8 +83,13 @@ main('protect', () => {
         return 2
     }
     const existing = touching[0]?.x ?? null
-    const classic = notFound(() => api(`${R}/branches/${branch}/protection`))
-    if (values['release-gate']) return releaseGate(existing, classic)
+    let classic
+    try { classic = notFound(() => api(`${R}/branches/${branch}/protection`)) }
+    catch (e) {
+        if (!values['release-gate'] || !protectionPlanUnavailable(e)) throw e
+        planUnavailable = true
+    }
+    if (values['release-gate']) return releaseGate(existing, classic, planUnavailable)
     const migrate = values['migrate-classic'] === true
     const classicRequires = classic ? classicContexts(classic).some((c) => c.context === drop) : false
     if (drop && !migrate && classicRequires) {
@@ -133,11 +145,27 @@ main('protect', () => {
 })
 
 /** `--release-gate`: take only the gate status off the repo ruleset; everything else stays. */
-function releaseGate(existing, classic) {
-    if (classic && classicContexts(classic).some((c) => c.context === cfg.gate.context)) warn(`classic protection on ${branch} also requires "${cfg.gate.context}": left as it is (remove it there by hand)`)
+function releaseGate(existing, classic, planUnavailable = false) {
+    const classicRequires = classic && classicContexts(classic).some((c) => c.context === cfg.gate.context)
+    // The branch rules endpoint includes active inherited rules; never modify those rulesets.
+    const effectiveGate = () => {
+        let rules
+        try { rules = api(`${R}/rules/branches/${encodeURIComponent(branch)}`, { paginate: true }) }
+        catch (e) {
+            if (existing || !protectionPlanUnavailable(e)) throw e
+            warn('native branch rules unavailable on this GitHub plan; no native gate release possible')
+            return false
+        }
+        if (!Array.isArray(rules) || rules.some((r) => typeof r?.type !== 'string')) throw Error('cannot verify effective branch rules')
+        if (!requiresGate({ rules }, cfg)) return false
+        warn(`effective branch protection still requires "${cfg.gate.context}"; inspect inherited rulesets; left untouched`)
+        return true
+    }
+    if (classicRequires) warn(`classic protection on ${branch} also requires "${cfg.gate.context}": left as it is (remove it there by hand)`)
     if (!existing || !requiresGate(existing, cfg)) {
-        console.log(`nothing to release: no repo ruleset on ${branch} requires "${cfg.gate.context}"`)
-        return 0
+        if (planUnavailable) warn('native protection unavailable on this GitHub plan; checking effective rules where supported')
+        else console.log(`nothing to release: no repo ruleset on ${branch} requires "${cfg.gate.context}"`)
+        return (effectiveGate() || classicRequires) ? 1 : 0
     }
     const { body, lines } = releasedRuleset(existing, cfg)
     for (const l of lines) console.log(l)
@@ -152,4 +180,5 @@ function releaseGate(existing, classic) {
         return 1
     }
     console.log(`${cfg.repo}: ${branch}: the gate "${cfg.gate.context}" is no longer required; the pull request, deletion and force push rules stay (ruleset id ${saved.id}). Back on: protect.mjs --apply`)
+    return (effectiveGate() || classicRequires) ? 1 : 0
 }

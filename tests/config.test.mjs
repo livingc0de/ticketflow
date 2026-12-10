@@ -289,7 +289,7 @@ test('the CLI also runs through a symlinked path (macOS temp directories are und
 })
 
 test('practices only accepts the shipped practice names', () => {
-    assert.equal(PRACTICES.length, 10); assert.ok(Object.isFrozen(PRACTICES))
+    assert.equal(PRACTICES.length, 11); assert.ok(Object.isFrozen(PRACTICES))
     assert.deepEqual(validate(rawConfig({ practices: [...PRACTICES] })).practices, [...PRACTICES])
     bad({ practices: ['nope'] }, /practices\[0\] must be one of live-verify/)
 })

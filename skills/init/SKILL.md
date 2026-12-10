@@ -22,6 +22,8 @@ Rules: read START.md's rules first. Run every command from the target repo's roo
 
 ## 2. Interview
 
+For an existing repository, first do the bounded read-only adoption survey in `existing-repo.md` (Adopt the existing context architecture). Include its recommendation in the same interview, never restructure automatically.
+
 Follow `interview.md`. It ends with a confirmed `.ticketflow/config.json`; then run `node <TF>/core/lib/config.mjs validate .ticketflow/config.json`.
 
 ## 3. Write the files
@@ -32,11 +34,11 @@ Follow `interview.md`. It ends with a confirmed `.ticketflow/config.json`; then 
 
 Exit 1 from a step: resolve the conflicts as `existing-repo.md` section Conflicts says, then run the same step again. Exit 2: stop and report.
 
-Then add `<worktrees_dir>/` from the config to `.gitignore`, and write the `custom/` drafts the owner confirmed in the interview.
+When enabled, add `<worktrees_dir>/` to `.gitignore`; and write the `custom/` drafts the owner confirmed in the interview.
 
 ## 4. GitHub side
 
-Follow `github.md`: Labels, Project and the deferred-checks issue. A newly created project's number goes into `.ticketflow/config.json`; validate it again. Everything is a shown dry run, then a yes, then the write.
+When enabled, follow `github.md`: Labels, optional Project and the deferred-checks issue. Off skips all GitHub setup. A newly created project's number goes into `.ticketflow/config.json`; validate it again. Everything is a shown dry run, then a yes, then the write.
 
 ## 5. Land
 
@@ -44,9 +46,9 @@ A new repo lands as `new-repo.md` says. Otherwise:
 
 1. Stage explicit paths (never `git add -A`) and commit `chore: set up ticketflow <version>`.
 2. Push the branch and open a pull request from the repo's PR template: `Ticket: none (setup)`, plus the conflicts, the held files and the unverified items.
-3. Run `node .ticketflow/scripts/pr-wait.mjs <PR>` once, in the background, and wait. Exit 1: fix and push once. Exit 3: Actions refused the run and the local fallback cannot take over yet (the default branch has no runtime), so tell the owner and let them land it. Exit 0: go on to step 4.
+3. Off: use ordinary repository checks and the owner's normal PR landing process instead of steps 3–4. Otherwise run `node .ticketflow/scripts/pr-wait.mjs <PR>` once, in the background, and wait. Exit 1: fix and push once. Exit 3: Actions refused the run and the local fallback cannot take over yet (the default branch has no runtime), so tell the owner and let them land it. Exit 0: go on to step 4.
 4. Review and merge it like any PR (`implement-ticket` steps 5 and 6: CI on the head, an external result or a `pr-reviewer` review (never a self-check: the PR touches `.ticketflow/`), every review thread resolved with `thread.mjs`, then `node .ticketflow/scripts/merge.mjs <PR>`), but **only after the owner says so in chat**: the PR carries its own gate scripts, so the owner decides.
 
 ## 6. Protect and check
 
-On the updated default branch (`git checkout <default branch> && git pull --ff-only`): `github.md` section Protection, then `checks.md`.
+On the updated default branch (`git checkout <default branch> && git pull --ff-only`): `github.md` section Protection only when enabled, then `checks.md`.

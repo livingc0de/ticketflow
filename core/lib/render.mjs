@@ -79,8 +79,8 @@ export function templateVars(cfg, { runtimeRel, practices = [] }) {
     const checks = practices.flatMap((p) => (p.checks === null ? [] : snippet(p.checks, '- [ ] ', `practice ${p.name} pr-checklist.md`)))
     const local = cfg.verify.mode === 'local'
     const tiered = cfg.verify.mode === 'tiered'
-    const draft = local || tiered
-    const quick = cfg.verify.quick_command !== null
+    const draft = cfg.mode !== 'off' && (local || tiered)
+    const quick = cfg.mode !== 'off' && cfg.verify.quick_command !== null
     const unfiltered = cfg.ci.push_paths !== null && cfg.ci.push_paths.length === 0 || cfg.deploy_branch !== null
     const push = cfg.ci.push_paths === null && cfg.deploy_branch === null ? ''
         : `  push:\n    branches: [${q(cfg.default_branch)}]${unfiltered ? '' : `\n    paths: [${cfg.ci.push_paths.map(q).join(', ')}]`}`
@@ -106,8 +106,9 @@ export function templateVars(cfg, { runtimeRel, practices = [] }) {
         scope_quick: quick ? `          elif q=$(node ${runtimeRel}/lib/quick.mjs "$PR" --config "$RUNNER_TEMP/base.json" < "$RUNNER_TEMP/changed") && [ -n "$q" ]; then\n            printf 'quick=true\\ntests=%s\\ndescription=Actions quick run #%s\\n' "$q" "$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"` : '',
         quick_step: quick ? `      - name: Quick Verify\n        if: steps.scope.outputs.quick == 'true'\n        env:\n          TICKETFLOW_TESTS: \${{ steps.scope.outputs.tests }}\n        run: node ${runtimeRel}/lib/quick.mjs --run --config "$RUNNER_TEMP/base.json"\n\n` : '',
         quick_report: quick ? `\n  # A full run on the default branch (dispatched after a merged quick pull request, or the push run) that fails opens one issue naming the commit. The job has no checkout.\n  report:\n    name: Report Failed Full Run\n    needs: verify\n    if: \${{ failure() && github.event_name != 'pull_request' }}\n{{runs_on_job}}\n    timeout-minutes: 5\n    permissions:\n      issues: write\n    steps:\n      - name: Open Issue\n        env:\n          GH_TOKEN: \${{ github.token }}\n          SHA: \${{ inputs.sha || github.sha }}\n          URL: \${{ github.server_url }}/\${{ github.repository }}/actions/runs/\${{ github.run_id }}\n        run: |\n          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || exit 1\n          gh issue create --repo "$GITHUB_REPOSITORY" --title "Full suite failed on \${SHA:0:7}" --body "The full verification of a merged quick pull request failed on $SHA: $URL"\n` : '',
+        // On an off branch, still respect the enabled base during the transition PR; after merge, run ordinary full CI.
         local_scope: local ? `          if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [ "$(git show HEAD^1:.ticketflow/config.json 2>/dev/null | node ${runtimeRel}/scripts/mode.mjs get --config /dev/stdin 2>/dev/null)" != off ]; then\n            printf 'skip=true\\nroute=local\\n' >> "$GITHUB_OUTPUT"\n            exit 0\n          fi` : '',
-        tiered_scope: tiered ? `          if [ "$(node ${runtimeRel}/scripts/verify-route.mjs "$PR" 2>/dev/null)" = local ]; then\n            printf 'skip=true\\nroute=local\\n' >> "$GITHUB_OUTPUT"\n            exit 0\n          fi` : '',
+        tiered_scope: (cfg.mode === 'off' ? `          if [ "$(git show HEAD^1:.ticketflow/config.json 2>/dev/null | node ${runtimeRel}/scripts/mode.mjs get --config /dev/stdin 2>/dev/null)" = off ]; then exit 0; fi` + '\n' : '') + (tiered ? `          if [ "$(node ${runtimeRel}/scripts/verify-route.mjs "$PR" 2>/dev/null)" = local ]; then\n            printf 'skip=true\\nroute=local\\n' >> "$GITHUB_OUTPUT"\n            exit 0\n          fi` : ''),
         tiered_local_gate: tiered ? `      - name: Validate Local Gate\n        if: github.event_name == 'pull_request' && steps.scope.outputs.route == 'local'\n        env:\n          GH_TOKEN: \${{ github.token }}\n          HEAD_SHA: \${{ github.event.pull_request.head.sha }}\n        run: |\n          result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/status" --jq '.statuses | map(select(.context == ${q(cfg.gate.context)})) | .[0] | [.state, .description] | @tsv') || exit 1\n          case "$result" in\n            $'success\\tLocal run on '*|$'success\\tLocal quick run on '*|$'success\\tLocal check on '*|$'success\\tInherited from '*) echo 'Local gate verified; full CI skipped' ;;\n            *) echo 'Local gate missing or not green: run local-verify on the exact head before marking the PR ready' >&2; exit 1 ;;\n          esac` : '',
         verify_steps: steps,
         practice_agents: rules.length ? `\nEnabled practices (procedures in \`${runtimeRel}/practices/\`):\n\n${rules.join('\n')}` : '',
@@ -215,18 +216,19 @@ export function mergeClaudeSettings(existing, { allow, ask }, owned = {}) {
     if (obj === undefined) return { conflict: 'the settings file is not valid JSON' }
     if (!isObject(obj) || (obj.permissions !== undefined && !isObject(obj.permissions))) return { conflict: 'the settings file is not an object with a permissions object' }
     const permissions = obj.permissions ?? {}
-    const merged = {}
+    const merged = {}, owns = {}
     for (const [key, want] of [['allow', allow], ['ask', ask]]) {
         const have = permissions[key] ?? []
         if (!Array.isArray(have)) return { conflict: `permissions.${key} is not a list` }
         const stale = new Set((owned[key] ?? []).filter((e) => !want.includes(e)))
         const list = [...have.filter((e) => !stale.has(e)), ...want.filter((e) => !have.includes(e))]
+        owns[key] = want.filter((e) => (owned[key] ?? []).includes(e) || !have.includes(e))
         if (list.length || permissions[key] !== undefined) merged[key] = list
     }
     const next = { ...obj, permissions: { ...permissions, ...merged } }
     const notes = Array.isArray(permissions.deny) && permissions.deny.length ? [`permissions.deny has ${permissions.deny.length} rule(s) of your own, kept: ${permissions.deny.join(', ')}`] : []
     const same = existing !== null && JSON.stringify(next) === JSON.stringify(obj)
-    return { text: same ? existing : json(next), notes }
+    return { text: same ? existing : json(next), notes, owns }
 }
 
 /**
@@ -234,24 +236,32 @@ export function mergeClaudeSettings(existing, { allow, ask }, owned = {}) {
  * template: its `hooks` has one event, whose first entry is ours (its command runs scripts/guard.mjs); other top-level keys of the
  * template (a `version`) are added only when the file lacks them. Ours is matched by command, as a flat entry or inside a group's `hooks`.
  */
-export function mergeHooks(existing, template, runtimeRel) {
+export function mergeHooks(existing, template, runtimeRel, enabled = true) {
     const event = Object.keys(template.hooks)[0], entry = template.hooks[event][0]
     const obj = existing === null ? {} : parseJson(existing)
     if (obj === undefined) return { conflict: 'the hooks file is not valid JSON' }
     const list = obj?.hooks?.[event] ?? []
     if (!isObject(obj) || (obj.hooks !== undefined && !isObject(obj.hooks)) || !Array.isArray(list)) return { conflict: `the hooks file is not shaped like { hooks: { ${event}: [...] } }` }
     const ours = (h) => typeof h?.command === 'string' && [`.ticketflow/scripts/guard.mjs`, `${runtimeRel}/scripts/guard.mjs`].some((p) => h.command.includes(p))
+    const commands = (Array.isArray(entry?.hooks) ? entry.hooks : [entry]).map((h) => h?.command).filter(Boolean)
+    const normalize = (command) => command.replace(/(?:\.ticketflow|core)\/scripts\/guard\.mjs/g, '@runtime/scripts/guard.mjs')
+    const exact = (h) => typeof h?.command === 'string' && commands.some((c) => normalize(c) === normalize(h.command))
+    if (!enabled && list.some((item) => [item, ...(Array.isArray(item?.hooks) ? item.hooks : [])].some((h) => ours(h) && !exact(h)))) {
+        return { conflict: 'off: customized guard command; remove only the TicketFlow invocation manually' }
+    }
+    const managed = enabled ? ours : exact
     let at = -1
     const rest = []
     for (const item of list) {
         const hooks = Array.isArray(item?.hooks) ? item.hooks : null
-        if (ours(item) || hooks?.some(ours)) {
+        if (managed(item) || hooks?.some(managed)) {
             if (at < 0) at = rest.length
-            const kept = hooks?.filter((h) => !ours(h)) ?? []
+            const kept = hooks?.filter((h) => !managed(h)) ?? []
             if (kept.length) rest.push({ ...item, hooks: kept })
         } else rest.push(item)
     }
-    rest.splice(at < 0 ? rest.length : at, 0, entry)
+    if (enabled) rest.splice(at < 0 ? rest.length : at, 0, entry)
+    if (!enabled && at < 0) return { text: existing, notes: [] }
     const extra = Object.fromEntries(Object.entries(template).filter(([k]) => k !== 'hooks' && !Object.hasOwn(obj, k)))
     const next = { ...extra, ...obj, hooks: { ...obj.hooks, [event]: rest } }
     return { text: existing !== null && JSON.stringify(next) === JSON.stringify(obj) ? existing : json(next), notes: [] }
@@ -261,10 +271,14 @@ export function mergeHooks(existing, template, runtimeRel) {
 export const mergeCodexHooks = (existing, entry, runtimeRel) => mergeHooks(existing, { hooks: { PreToolUse: [entry] } }, runtimeRel)
 
 /** A JSON file of named entries (Antigravity `hooks.json`): the template's top-level keys replace the same keys, every other key is kept. */
-export function mergeKeys(existing, template) {
+export function mergeKeys(existing, template, enabled = true) {
     const obj = existing === null ? {} : parseJson(existing)
     if (!isObject(obj)) return { conflict: obj === undefined ? 'the file is not valid JSON' : 'the file is not a JSON object' }
-    const next = { ...obj, ...template }
+    const next = { ...obj, ...(enabled ? template : {}) }
+    if (!enabled) for (const key of Object.keys(template)) {
+        if (JSON.stringify(obj[key]) === JSON.stringify(template[key])) delete next[key]
+        else if (JSON.stringify(obj[key])?.includes('/scripts/guard.mjs')) return { conflict: 'off: customized guard entry ' + key + '; remove only the TicketFlow hook and preserve other hooks' }
+    }
     return { text: existing !== null && JSON.stringify(next) === JSON.stringify(obj) ? existing : json(next), notes: [] }
 }
 
@@ -320,10 +334,16 @@ function overlaps(a, b) {
  * V1 patterns match parsed commands, V2 each part of a compound command. A pattern the guard drops later stays an ask rule; remove it by hand.
  * shortcut: any overlapping deny skips the whole pattern (a `git push --force *` deny also skips `git push * main`; an ask is lost but a deny never is), place the ask rules before such denies if owners ask for it
  */
-export function mergeOpencodeAsk(existing, patterns, base) {
+export function mergeOpencodeAsk(existing, patterns, base, offPatterns = []) {
     const obj = existing === null ? { ...base } : parseJson(existing)
     if (!isObject(obj)) return { conflict: obj === undefined ? 'the file is not valid JSON' : 'the file is not a JSON object' }
     const notes = []
+    if (offPatterns.length) {
+        const ownedCandidates = new Set(offPatterns)
+        const legacy = obj.permission?.bash ?? {}
+        const stale = Object.entries(legacy).some(([p, v]) => ownedCandidates.has(p) && v === 'ask') || (Array.isArray(obj.permissions) && obj.permissions.some((r) => r?.effect === 'ask' && typeof r.action === 'string' && globMatch(r.action, 'shell') && ownedCandidates.has(r.resource)))
+        if (stale) return { conflict: 'off: review and remove only TicketFlow-added OpenCode ask rules (older installs do not record ownership), then render again; preserve your own permissions' }
+    }
     const skipped = [], blockers = new Set()
     const overlapping = (p, denies) => { const hit = denies.filter((g) => overlaps(g, p)); hit.forEach((g) => blockers.add(g)); if (hit.length) skipped.push(p); return hit.length > 0 }
     let next
@@ -378,7 +398,9 @@ export function renderFile(file, tpl, existing, { cfg, vars, runtimeRel, owned =
     const job = file.src === 'ci.yml' ? runsOn(existing, 'job') ?? '    runs-on: ubuntu-latest' : null
     const all = file.src === 'ci.yml' ? { ...vars, runs_on_job: job, runs_on_deploy: runsOn(existing, 'deploy') ?? job } : vars   // a new deploy job runs where the job runs
     if (file.src === 'ci.yml') all.quick_report = all.quick_report.replace('{{runs_on_job}}', job)   // the report job runs where the job runs
-    const rendered = dropParts(fill(tpl, all), omittedParts(cfg))
+    const rendered = file.src === 'AGENTS-block.md' && cfg.mode === 'off'
+        ? '<!-- ticketflow:begin agents -->\nTicketFlow is OFF. No automatic ticket, review, merge or practice workflow applies. Use normal repository instructions. Explicitly requested standalone planning or engineering methods are allowed without tickets.\n<!-- ticketflow:end agents -->\n'
+        : dropParts(fill(tpl, all), omittedParts(cfg))
     switch (file.kind) {
         case 'blocks': {
             const r = mergeManaged(existing, rendered, omittedParts(cfg))
@@ -387,15 +409,15 @@ export function renderFile(file, tpl, existing, { cfg, vars, runtimeRel, owned =
             return { conflict: r.conflict, proposal: file.propose && !parseBlocks(existing).some((s) => s.part) ? proposeInsert(existing, blocks, file.propose) : { text: rendered } }
         }
         case 'settings': {
-            const want = { allow: JSON.parse(rendered).permissions.allow, ask: claudeAsk(cfg, { scriptsDir: `${runtimeRel}/scripts` }) }
+            const want = { allow: cfg.mode === 'off' ? [] : JSON.parse(rendered).permissions.allow, ask: claudeAsk(cfg, { scriptsDir: `${runtimeRel}/scripts` }) }
             const merge = (text) => mergeClaudeSettings(text, want, owned)
             const r = merge(existing)
-            return r.conflict ? { ...r, proposal: merge(null) } : { ...r, owns: want }   // `owns`: what the manifest records as ticketflow's
+            return r.conflict ? { ...r, proposal: merge(null) } : r   // Record only added or previously owned rules
         }
         case 'hooks': case 'keys': case 'opencode': {
             const template = JSON.parse(rendered)
-            const merge = (text) => file.kind === 'hooks' ? mergeHooks(text, template, runtimeRel) : file.kind === 'keys' ? mergeKeys(text, template)
-                : mergeOpencodeAsk(text, askPatterns(cfg, { scriptsDir: `${runtimeRel}/scripts` }), template)
+            const merge = (text) => file.kind === 'hooks' ? mergeHooks(text, template, runtimeRel, cfg.mode !== 'off') : file.kind === 'keys' ? mergeKeys(text, template, cfg.mode !== 'off')
+                : mergeOpencodeAsk(text, askPatterns(cfg, { scriptsDir: `${runtimeRel}/scripts` }), template, cfg.mode === 'off' ? askPatterns({ ...cfg, mode: 'advanced' }, { scriptsDir: `${runtimeRel}/scripts` }) : [])
             const r = merge(existing)
             if (alt !== null) return { conflict: `${file.alt} exists and has comments or trailing commas ticketflow cannot merge: add the proposed ask rules to it by hand and hold ${file.dest} (render --keep ${file.dest})`, proposal: r.conflict ? { ...merge(null), note: "only ticketflow's entries: merge them into your file by hand; your other settings are not in it" } : r }   // OpenCode reads both files
             return r.conflict ? { ...r, proposal: { ...merge(null), note: "only ticketflow's entries: merge them into your file by hand; your other settings are not in it" } } : r

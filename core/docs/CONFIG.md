@@ -4,8 +4,7 @@ All of TicketFlow's settings for your repo live in one small file, `.ticketflow/
 short interview; afterwards you edit it whenever something changes (a new verify command, an extra practice) and run
 the generators so the rest follows. This page lists every key.
 
-The file sits in the repo's git toplevel. Every script loads it with `core/lib/config.mjs`
-(`--config <file>` overrides the path). The loader **fails closed**: a missing or unreadable file, bad JSON,
+The file sits in the repo's git toplevel. Configuration-aware scripts validate it with `core/lib/config.mjs`; supported scripts accept `--config <file>`. Read-only usage/capture helpers do not necessarily load configuration. See the [command reference](COMMANDS.md) for exact arguments. The loader **fails closed**: a missing or unreadable file, bad JSON,
 an unknown key, a wrong type, an invalid regex, or a `schema_version` other than the core's is an error
 (scripts exit 2; the CI helpers print nothing on stdout, which CI reads as "run everything"). Prerequisites for the scripts: [UPGRADING.md](UPGRADING.md) (`doctor`).
 
@@ -16,7 +15,7 @@ Regexes are JavaScript regex source strings, tested against repo-relative paths 
 | `schema_version` | integer, must equal the core's (`2`) | required | `config`, `sync` |
 | `repo` | `owner/name` | required | all scripts |
 | `default_branch` | branch name | required | `inherit`, `local-verify`, `merge`, `pr-wait`, `render` |
-| `mode` | `advanced` (default), `quick` or `off`: the operating mode. A missing key is `advanced`. `off`: TicketFlow does nothing on the agent side (skills, roles, guard, scripts) and CI runs the full suite; set it with `mode.mjs set <mode>`, then merge the config pull request ([WORKFLOW.md](WORKFLOW.md#modes)) | `advanced` | `mode`, `verification`, `guard`, `render`, `gen-stubs` |
+| `mode` | `advanced` (default), `quick` or `off`: the operating mode. A missing key is `advanced`; new setup recommends `quick` for routine delivery. Fresh `off` setup adds no CI, GitHub labels/project, hook or permission requirements. `off`: disables automatic agent lifecycle, review and practice routing; explicit standalone techniques and management commands remain available. Set with `mode.mjs set <mode>`, land the config PR, then release the TicketFlow GitHub gate as authorized ([WORKFLOW.md](WORKFLOW.md#modes)) | `advanced` | `mode`, `verification`, `guard`, `render`, `gen-stubs` |
 | `verify.mode` | `tiered` (default for new repos), `ci` or `local` | required | `pr-wait`, `local-verify`, `merge`, `render`; `tiered` chooses local Low/Normal or Actions High/Critical, while `local` uses one local gate |
 | `verify.install` | string (shell) | `""` | `local-verify`, `render` |
 | `verify.command` | non-empty string (shell) | required | `local-verify`, `render` |
@@ -38,7 +37,7 @@ Regexes are JavaScript regex source strings, tested against repo-relative paths 
 | `deferred_checks_issue` | number of the issue that lists deferred checks, or `null` | `null` | skills |
 | `areas` | unique list of 1-44 character names (no commas, braces or control characters): the `Area:` labels. `[]`: no Area | `[]` | `labels`, skills |
 | `environments` | unique list of 1-37 character names (no commas, braces or control characters): the `Environment:` labels. `[]`: no Environment labels | `[]` | `labels`, skills |
-| `practices` | unique list of names from `live-verify`, `runtime-settings`, `i18n`, `database`, `provider-adapters`, `api-endpoints`, `ui-screens`, `domain-guides`, `deploy-gating`, `analytics-events`: the optional practices copied to `.ticketflow/practices/` and wired into the stubs, the AGENTS block and the PR template | `[]` | `runtime`, `gen-stubs`, `render`, `doctor` |
+| `practices` | unique list of names from `live-verify`, `runtime-settings`, `i18n`, `database`, `provider-adapters`, `api-endpoints`, `ui-screens`, `domain-guides`, `deploy-gating`, `analytics-events`, `adaptive-efficiency`: the optional practices copied to `.ticketflow/practices/` and wired into the AGENTS block, plus stubs and PR checklists where applicable | `[]` | `runtime`, `gen-stubs`, `render`, `doctor` |
 | `ci.push_paths` | `null`: the CI workflow has no push run; `[]`: it runs on every push to the default branch; a list of globs: only when one of them changes. Must be `null` or `[]` while `deploy_branch` is set (the deploy signal needs every push) | `null` | `render` |
 | `review.self_check` | boolean: `false` makes every PR need a review, as before | `true` | `merge`, `risk` |
 | `review.self_check_max_files` | integer 1..50: most non-test, non-docs files a self-check may cover | `5` | `merge`, `risk` |

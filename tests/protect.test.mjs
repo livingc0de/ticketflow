@@ -23,7 +23,7 @@ const standardRuleset = (over = {}) => ({ ...old(), rules: [{ type: 'deletion' }
 function run(args, map, over) {
     const dir = tempDir('protect-')
     const gh = fakeGh(dir, {
-        [R]: repo(), [`${R}/branches/main`]: { name: 'main' }, [`${R}/branches/main/protection`]: NOT_PROTECTED, [`${R}/rulesets`]: [],
+        [R]: repo(), [`${R}/branches/main`]: { name: 'main' }, [`${R}/branches/main/protection`]: NOT_PROTECTED, [`${R}/rulesets`]: [], [`${R}/rules/branches/main`]: [],
         ...map,
     })
     const r = spawnSync(process.execPath, [script, ...args, '--config', writeConfig(dir, over)], { encoding: 'utf8', env: gh.env })
@@ -338,7 +338,7 @@ test('--release-gate --apply: rollback copy first, one PUT that keeps every othe
     const before = old()
     const r = run(['--apply', '--release-gate'], { ...listed(before), [`PUT ${R}/rulesets/11`]: { id: 11 }, [`${R}/rulesets/11`]: seq(before, released(before)) }, OFF)
     assert.equal(r.status, 0, r.stderr)
-    assert.deepEqual(r.sequence, ['GET repo', 'GET branches/main', 'GET rulesets?per_page=100', 'GET rulesets/11', 'GET branches/main/protection', 'PUT rulesets/11', 'GET rulesets/11'])
+    assert.deepEqual(r.sequence, ['GET repo', 'GET branches/main', 'GET rulesets?per_page=100', 'GET rulesets/11', 'GET branches/main/protection', 'PUT rulesets/11', 'GET rulesets/11', 'GET rules/branches/main'])
     assert.ok(r.stdout.includes('current ruleset (rollback'))
     const { body } = r.writes[0]
     assert.deepEqual(body.rules.map((x) => x.type), ['deletion', 'non_fast_forward', 'pull_request'])
@@ -354,7 +354,7 @@ test('--release-gate --apply keeps the other required contexts', () => {
     assert.deepEqual(r.writes[0].body.rules.find((x) => x.type === 'required_status_checks').parameters.required_status_checks, [{ context: 'lint' }])
 })
 
-test('--release-gate: a read-back that still requires the gate exits 1; nothing to release exits 0 with no write; classic protection is only warned about', () => {
+test('--release-gate: a read-back that still requires the gate exits 1; nothing to release exits 0 with no write; classic protection stays untouched but blocks full off', () => {
     const before = old()
     const stuck = run(['--apply', '--release-gate'], { ...listed(before), [`PUT ${R}/rulesets/11`]: { id: 11 }, [`${R}/rulesets/11`]: seq(before, before) }, OFF)
     assert.equal(stuck.status, 1); assert.match(stuck.stderr, /still requires "CI \/ Gate"/)
@@ -362,7 +362,7 @@ test('--release-gate: a read-back that still requires the gate exits 1; nothing 
     assert.equal(none.status, 0); assert.match(none.stdout, /nothing to release/); assert.deepEqual(none.writes, [])
     assert.equal(run(['--apply', '--release-gate'], {}, OFF).status, 0)   // no ruleset at all
     const classic = run(['--release-gate'], { ...listed(released(before)), [`${R}/branches/main/protection`]: { required_status_checks: { contexts: ['CI / Gate'], checks: [] } } }, OFF)
-    assert.equal(classic.status, 0); assert.match(classic.stderr, /classic protection on main also requires "CI \/ Gate": left as it is/); assert.deepEqual(classic.writes, [])
+    assert.equal(classic.status, 1); assert.match(classic.stderr, /classic protection on main also requires "CI \/ Gate": left as it is/); assert.deepEqual(classic.writes, [])
 })
 
 test('--release-gate: two rulesets or a broad one exit 2; after a release the plain plan adds the gate back', () => {
@@ -372,4 +372,35 @@ test('--release-gate: two rulesets or a broad one exit 2; after a release the pl
     assert.equal(back.status, 1); assert.match(back.stdout, /required_status_checks/)
     const again = releasedRuleset(released(old()), config())
     assert.deepEqual(again.lines, [])
+})
+
+ test('--release-gate refuses to claim off when an inherited effective rule remains', () => {
+    const r = run(['--apply', '--release-gate'], { [`${R}/rules/branches/main`]: [standardChecks('CI / Gate')] }, OFF)
+    assert.equal(r.status, 1, r.stderr)
+    assert.match(r.stderr, /effective branch protection still requires/)
+    assert.deepEqual(r.writes, [])
+})
+
+ test('Free private repo: off needs no unavailable native protection, but still checks any readable inherited rules', () => {
+    const restricted = { __status: 403, __stderr: 'Upgrade to GitHub Pro or make this repository public to enable this feature.' }
+    const free = { [`${R}/rulesets`]: restricted, [`${R}/branches/main/protection`]: restricted, [`${R}/rules/branches/main`]: restricted }
+    const install = run([], free)
+    assert.equal(install.status, 2)
+    assert.match(install.stderr, /Upgrade to GitHub Pro/)
+    assert.deepEqual(install.writes, [])
+    for (const args of [['--release-gate'], ['--apply', '--release-gate']]) {
+        const r = run(args, free, OFF)
+        assert.equal(r.status, 0, r.stderr)
+        assert.match(r.stderr, /native branch rules unavailable/)
+        assert.deepEqual(r.writes, [])
+    }
+    const inherited = run(['--release-gate'], { ...free, [`${R}/rules/branches/main`]: [standardChecks('CI / Gate')] }, OFF)
+    assert.equal(inherited.status, 1, inherited.stderr)
+    assert.match(inherited.stderr, /effective branch protection still requires/)
+    assert.deepEqual(inherited.writes, [])
+    for (const path of Object.keys(free)) {
+        const r = run(['--release-gate'], { ...free, [path]: { __status: 403, __stderr: 'Resource not accessible by integration' } }, OFF)
+        assert.equal(r.status, 2, r.stderr)
+        assert.deepEqual(r.writes, [])
+    }
 })

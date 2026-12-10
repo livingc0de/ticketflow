@@ -123,17 +123,17 @@ test('no allow rule lets an agent run mode.mjs set without a prompt', () => {
     for (const rule of t.permissions.allow) assert.ok(!re(rule).test('node {{runtime}}/scripts/mode.mjs set off'), rule)
 })
 
-test('mode.mjs set: a render conflict exits 1 with the new mode written; a config outside <repo>/.ticketflow exits 2', () => {
-    const { dir, file } = repoWith({})
+test('mode.mjs set: a render conflict exits 1 without changing the mode; a config outside <repo>/.ticketflow exits 2', () => {
+    const { dir, file } = repoWith({ mode: 'advanced' })
     mkdirSync(join(dir, '.github', 'workflows'), { recursive: true })
     writeFileSync(join(dir, '.github', 'workflows', 'ci.yml'), 'name: mine\n')   // a file without markers is a render conflict
     const r = run('set', 'quick', '--config', file)
     assert.equal(r.status, 1, r.stderr + r.stdout)
-    assert.equal(JSON.parse(readFileSync(file, 'utf8')).mode, 'quick')
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).mode, 'advanced')
     const stray = join(dir, 'x.json')
     writeFileSync(stray, readFileSync(file))
     assert.equal(run('set', 'off', '--config', stray).status, 2)
-    assert.equal(JSON.parse(readFileSync(stray, 'utf8')).mode, 'quick')
+    assert.equal(JSON.parse(readFileSync(stray, 'utf8')).mode, 'advanced')
 })
 
 test('the CI scope reads the mode of the pull request base (HEAD^1), not of the test merge commit', () => {
@@ -145,4 +145,52 @@ test('the CI scope reads the mode of the pull request base (HEAD^1), not of the 
     put('advanced'); git('commit', '-qam', 'head')   // HEAD = the switch, HEAD^1 = the base that is still off
     const snippet = `git show HEAD^1:.ticketflow/config.json 2>/dev/null | node ${mode} get --config /dev/stdin 2>/dev/null`
     assert.equal(spawnSync('bash', ['-c', snippet], { cwd: dir, encoding: 'utf8' }).stdout.trim(), 'off')
+})
+
+test('off renders only an off notice and removes owned Claude allow rules', () => {
+    const { dir, file } = repoWith({})
+    assert.equal(run('set', 'advanced', '--config', file).status, 0)
+    assert.equal(run('set', 'off', '--config', file).status, 0)
+    const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+    assert.match(agents, /TicketFlow is OFF/)
+    assert.doesNotMatch(agents, /create its ticket|Merge only with/)
+    const permissions = JSON.parse(readFileSync(join(dir, '.claude', 'settings.json'), 'utf8')).permissions
+    assert.ok(!(permissions.allow ?? []).some((s) => s.includes('scripts/ticket.mjs')))
+})
+
+test('off refuses lifecycle entrypoints before remote actions', () => {
+    const { file } = repoWith({ mode: 'off' })
+    for (const [name, args] of [['ticket', ['claim', '1']], ['merge', ['1']], ['workspace', ['feat/issue-1-test']], ['project', ['add', '1']], ['thread', ['1', 'PRRT_test']], ['verify-route', ['1', '--ready']]]) {
+        const script = new URL('../core/scripts/' + name + '.mjs', import.meta.url).pathname
+        const r = spawnSync('node', [script, ...args, '--config', file], { encoding: 'utf8' })
+        assert.equal(r.status, 2, name)
+        assert.match(r.stderr, /TicketFlow is off/)
+    }
+})
+
+ test('stub conflict is preflighted before mode or rendered files change', () => {
+    const { dir, file } = repoWith({ agents: ['claude'], models: { default: { strong: null, standard: null, light: null } } })
+    assert.equal(run('set', 'off', '--config', file).status, 0)
+    const original = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+    // A user-owned stub conflicts with the generated engineering skill when enabling.
+    mkdirSync(join(dir, '.ticketflow/skills/engineering-method'), { recursive: true })
+    writeFileSync(join(dir, '.ticketflow/skills/engineering-method/SKILL.md'), '---\nname: engineering-method\ndescription: Use when coding.\n---\nMethod.\n')
+    mkdirSync(join(dir, '.claude/skills/engineering-method'), { recursive: true })
+    writeFileSync(join(dir, '.claude/skills/engineering-method/SKILL.md'), 'Mine')
+    const r = run('set', 'advanced', '--config', file)
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).mode, 'off')
+    assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), original)
+    assert.equal(readFileSync(join(dir, '.claude/skills/engineering-method/SKILL.md'), 'utf8'), 'Mine')
+})
+
+ test('fresh off mode does not impose CI, issue templates, hooks or permissions', () => {
+    const { dir, file } = repoWith({})
+    mkdirSync(join(dir, '.github/workflows'), { recursive: true })
+    writeFileSync(join(dir, '.github/workflows/ci.yml'), 'name: mine\n')
+    assert.equal(run('set', 'off', '--config', file).status, 0)
+    assert.equal(readFileSync(join(dir, '.github/workflows/ci.yml'), 'utf8'), 'name: mine\n')
+    assert.throws(() => readFileSync(join(dir, '.claude/settings.json')), /ENOENT/)
+    assert.throws(() => readFileSync(join(dir, '.codex/hooks.json')), /ENOENT/)
+    assert.throws(() => readFileSync(join(dir, '.github/ISSUE_TEMPLATE/bug.yml')), /ENOENT/)
 })

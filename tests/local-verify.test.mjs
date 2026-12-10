@@ -637,11 +637,12 @@ test('tiered High uses the documented local fallback when Actions refused before
     assert.deepEqual(h.file('prwait.log'), ['7 --once --ci-only', '7 --once --ci-only'])
 })
 
-test('mode off with verify.mode local: the Actions-refused fallback posts the fallback wording the CI route accepts', () => {
+test('mode off refuses even an Actions-refused local gate', () => {
     const h = tieredCase({ prWait: '3', config: { mode: 'off', verify: { mode: 'local', install: 'fake-install', command: 'fake-verify' } } })
     const r = h.run()
-    assert.equal(r.status, 0, r.stderr)
-    assert.match(h.statuses()[0].description, /^Local fallback run on /)
+    assert.equal(r.status, 2, r.stderr)
+    assert.match(r.stderr, /TicketFlow is off/)
+    assert.deepEqual(h.statuses(), [])
 })
 
 // ---- the quick flow: the selected tests only, when the ticket's flow is quick and the selection is determinable

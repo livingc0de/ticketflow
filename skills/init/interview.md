@@ -9,14 +9,15 @@ Start from `<TF>/core/templates/config.json` and write the result to `.ticketflo
 | `models` | Use the selected agents' versionless model-family or tier hints from `<TF>/core/templates/config.json`; each tool's action map keeps a native alias or resolves the hint to a full model id only when necessary. Keep `default: {strong: null, standard: null, light: null}` as the universal fallback for an agent-specific mapping you do not want to pin. An agent-specific entry wins over `default`; entries for agents not in `agents` are examples only. Set a class to `null` only when the owner explicitly wants that tool to inherit its selected model. Any other agent uses the generic action map and its own selected model |
 | `verify.install` | from the lockfile: `npm ci`, `pnpm install --frozen-lockfile` or `yarn install --immutable`; the toolchain setup (for example `actions/setup-node`, `setup-python`) goes in the repo section of `ci.yml` |
 | `verify.command` | in order: the `verify` script, the `test` script, a Makefile target, `pytest`, `cargo test`, `go test ./...` |
+| `mode` | Recommend `quick` for routine delivery, `advanced` for teams needing the full workflow, `off` only for explicit standalone techniques. Keep existing repository choices. |
 | `verify.mode` | `tiered` by default for new repos: Low/Normal verified locally, High/Critical and sensitive paths in CI; `ci` for GitHub-only, `local` for one local verification |
-| `gate` | `CI / Gate` and `Verify`, or the context already required (`gh api repos/<R>/rules/branches/<b>` and `gh api repos/<R>/branches/<b> --jq .protection.required_status_checks.contexts`). `inherit` false |
+| `gate` | `CI / Gate` and `Verify`, or the context already required (`gh api repos/<R>/rules/branches/<b>` and classic protection); an explicit plan restriction means no native setup, not no verification. `inherit` false |
 | `docs_only` | docs = `^docs/` and `^[^/]+\.md$`; ask which of those are really code |
 | `areas` | existing `Area:` labels, else the top-level source directories. Labels in use outside the core set go to `custom/labels.json`; issue forms do not duplicate label choices in the body |
 | `environments` | detect the repository's documented deployment environments or existing `Environment:` labels; ask the owner to confirm the names. Keep `[]` when environments do not matter. Values become repository-specific `Environment:` labels; issue forms do not duplicate them in the body |
 | UI | front-end dependencies, `playwright.config.*` or `e2e/` found: the `live-verify` practice is recommended through the Practices questions; when it is enabled set `live_verify_skill` to `live-verify` (otherwise the `e2e-verifier` role gets no stub). Also recommend a `deferred_checks_issue` (create one). A repo that keeps its own live-verification skill leaves the practice off and names that skill in `live_verify_skill` |
 | `deploy_branch` | a non-default branch in the workflows' `on.push.branches`, else null. `ci.push_paths` null |
-| `project` | projects linked to the repo (GraphQL `repository{projectsV2}`): reuse one (its number) or a new one (number 0, title = the repo name). No optional views by default: the Work Board and Roadmap always exist |
+| `project` | projects linked to the repo (GraphQL `repository{projectsV2}`): reuse one only if wanted; otherwise leave `null`. Offer a new project (number 0, title = the repo name) only on request |
 | `practices` | see Practices below |
 | `plans_dir`, `worktrees_dir` | reuse an existing worktree directory if there is one; otherwise use the neutral `.worktrees/` directory |
 | `review` | keep the template's limits and `custom_limits: false`: `sync` then moves them to each release's values. Set `custom_limits: true` only for limits the owner chose |
@@ -29,7 +30,7 @@ Review bots and people need no configuration: they are observed from GitHub acti
 ## Practices
 
 - Read the frontmatter of every `<TF>/practices/*/README.md`: `question`, `detect` and `summary`. Check each `detect` signal against the repo.
-- Ask all the questions in one batched message, each with yes or no recommended from what you detected.
+- Offer only practices relevant to detected needs in one batch; default to none unless confirmed.
 - Before enabling a practice that has a skill (`<TF>/practices/<n>/SKILL.md`), look for an unmarked `.claude/skills/<n>` or `.agents/skills/<n>`. If one exists, show it and ask: move its repo-specific content to `.ticketflow/custom/<n>.md` and delete it, or skip the practice.
 - `domain-guides`: the guides are the repo's own product content at `docs/agents/<name>.md` (a `paths:` list in the frontmatter); every `*.md` in that folder is a guide (an index file needs another name or place). An existing `.claude/rules/<name>.md` symlink to a guide is replaced by a generated rule file after you delete the symlink; an existing real rule file moves into `docs/agents/<name>.md` (with a `paths:` list) first.
 - The enabled names go into `practices` in the config; section 3 of the skill copies their folders and wires the skills, rule files, AGENTS lines and PR lines.
