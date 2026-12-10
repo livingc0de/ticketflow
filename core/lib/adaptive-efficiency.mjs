@@ -155,6 +155,7 @@ export function addSessions(data, sessions) {
                 previous.ok = [...new Set([...previous.ok, ...s.ok.filter((x) => FORMS.some(([base]) => base === x))])]
                 previous.failed = [...new Set([...previous.failed, ...s.failed])]
                 if (!older && Number.isFinite(s.observedAt)) previous.observedAt = s.observedAt
+                if (!older && !s.completed) { previous.completed = false; previous.catalog = null }
                 if (previous.environment !== s.environment) previous.environment = 'mixed'
             }
             continue
@@ -252,7 +253,7 @@ export function refreshSource(path, repo, now = Date.now()) {
             if (!after?.isFile() || after.size !== entry.size || after.mtimeMs !== entry.modified) break
             sessions.push(capture)
         } catch { skipped++ }
-        processed.push(entry.id)
+        processed.push(entry)
     }
     if (!processed.length) return null
     return changeState(path, (data) => {
