@@ -1,6 +1,6 @@
 ---
 name: upstream
-description: Use when asked to review new Superpowers or Ponytail releases, or when the monthly Upstream Review Due issue appears.
+description: Use when asked to review new Superpowers, Ponytail or icm-architect releases, or when the monthly Upstream Review Due issue appears.
 ---
 
 # Review upstream changes
@@ -14,6 +14,7 @@ Run this maintainer procedure from a TicketFlow checkout. The runtime installer 
    - the smallest complete change;
    - TicketFlow owns the lifecycle (no second orchestrator, bootstrap or hook);
    - agent-neutral: it names actions, never one agent's tools;
+   - ICM-inspired scoped context contracts complement orchestration; do not introduce a competing pipeline or restructure application code mechanically;
    - enforcement (a script or test) over prose.
 4. Write the result as `docs/maintainers/YYYY-MM-DD.md`: versions and SHAs reviewed, then the absorb, adapt and reject lists. This is a local, git-ignored record (the repo is public): never commit it.
 5. Create a ticket for each absorb and adapt item (create-ticket skill). Ideas are re-expressed in TicketFlow's words.
