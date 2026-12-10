@@ -36,6 +36,10 @@ function validate(text) {
 
 const group = (f) => {
     const [top, name] = f.split('/')
+    if (top === 'plugin' && name) return `plugin/${name}`
+    if (top === 'tokeneconomizer' && name) return `tokeneconomizer/${name}`
+    if (top === 'references' || top === 'assets' && name === 'templates') return top === 'references' ? 'references' : 'assets/templates'
+    if (top === 'SKILL.md') return 'SKILL.md'
     return top === 'skills' && name ? `skills/${name}` : top === 'benchmarks' && f.startsWith('benchmarks/results/') ? 'benchmarks/results' : ['agents', 'docs'].includes(top) && name ? top : 'other'
 }
 
