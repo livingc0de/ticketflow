@@ -20,6 +20,22 @@ Install the plugin for your host using [Agent tools](TOOLS.md), or point a gener
 
 Keep existing framework folders, monorepo boundaries, architecture docs and instructions. TicketFlow does not require numbered directories or an ICM-specific directory layout. See [Context architecture](ARCHITECTURE.md).
 
+## GitHub Free and unprotected repositories
+
+GitHub Free personal and organization accounts can use TicketFlow on public and private repositories. No paid GitHub plan, Copilot subscription or third-party review bot is required. The core workflow uses issues, labels, branches, draft/ready PRs, review comments, commit statuses and ordinary merges. Draft PRs became free for all repositories in May 2025 ([GitHub announcement](https://github.blog/changelog/2025-05-01-draft-pull-requests-are-now-available-in-all-repositories/)).
+
+| Feature | Free-compatible route |
+|---|---|
+| Branch protection, rulesets, required reviewers/CODEOWNERS | Optional native enforcement; on unprotected repos, use `merge.mjs`, exact-head checks and agent guardrails. No equivalent hard enforcement. |
+| Actions | Use included minutes, `verify.mode: tiered` for routine local work or `local` for local verification. Eligible refused runs can use the existing exact-head fallback; real failed runs and CI-workflow changes still need real CI. |
+| Review bots and multi-reviewer requests | The built-in reviewer works without them; use ordinary submitted reviews and address every finding. |
+| Projects v2 | Optional. A single auto-add workflow or manual additions suffice; with `project: null`, use explicit issue lists or trackers instead of the Ready backlog. |
+| Deployment environments | Optional. Use a CI-verified deployment commit or a builder's secret store and check its exact commit status before deployment when native protection is absent. |
+
+If GitHub explicitly reports that native branch rules are not included in the repository's plan, setup can skip protection; the merge script falls back to repository merge-method settings after all other checks. `doctor` warns when protection is absent or unavailable, and permission errors are not mistaken for plan limits. The actual GitHub merge must still succeed normally. Off/uninstall need not remove a feature GitHub explicitly says is unavailable; a readable inherited gate or an ambiguous API error still requires attention.
+
+Never interpret the absence of native protection as permission to push directly to the default branch, merge without review or skip verification. A user or tool with write access can bypass TicketFlow outside its scripts; use native protection for independent enforcement where supported. See [security model](SECURITY.md) and [CI gate](CI-GATE.md). GitHub's [plan comparison](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) describes the platform limits.
+
 ## 2. Choose your mode
 
 | Mode | Use it for | Ticket and review behavior |
