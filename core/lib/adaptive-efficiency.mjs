@@ -34,8 +34,13 @@ export function changeState(path, update, { clear = false } = {}) {
         }
         const data = readState(path)
         const result = update(data)
-        const serialized = JSON.stringify(data) + '\n'
-        if (Buffer.byteLength(serialized) > 16 * 1024 * 1024) throw Error('efficiency state size limit reached; archive or clear explicitly')
+        // Keep the most recent evidence; retention never requires resetting the entire learner.
+        let serialized = JSON.stringify(data) + '\n'
+        while (Buffer.byteLength(serialized) > 16 * 1024 * 1024 && data.sessions.length) {
+            data.sessions.splice(0, Math.max(1, Math.ceil(data.sessions.length / 10)))
+            serialized = JSON.stringify(data) + '\n'
+        }
+        if (Buffer.byteLength(serialized) > 16 * 1024 * 1024) throw Error('efficiency metadata exceeds state size limit')
         writeFileSync(tmp, serialized, { flag: 'wx', mode: 0o600 })
         renameSync(tmp, path)
         return result
@@ -140,13 +145,25 @@ export function addSessions(data, sessions) {
             const older = Number.isFinite(s.observedAt) && Number.isFinite(previous.observedAt) && s.observedAt < previous.observedAt
             if (!older && (s.eventCount > previous.eventCount || (s.eventCount === previous.eventCount && s.completed && !previous.completed))) {
                 s.used = [...new Set([...previous.used, ...s.used])]
+                // Negative evidence is conservative even when resumed logs are partial or overlap.
+                s.ok = [...new Set([...previous.ok, ...s.ok].filter((x) => FORMS.some(([base]) => base === x) || s.ok.includes(x)))]
+                s.failed = [...new Set([...previous.failed, ...s.failed])]
+                if (previous.environment !== s.environment) s.environment = 'mixed'
                 data.sessions[index] = s
-            } else previous.used = [...new Set([...previous.used, ...s.used])]
+            } else {
+                previous.used = [...new Set([...previous.used, ...s.used])]
+                previous.ok = [...new Set([...previous.ok, ...s.ok.filter((x) => FORMS.some(([base]) => base === x))])]
+                previous.failed = [...new Set([...previous.failed, ...s.failed])]
+                if (!older && Number.isFinite(s.observedAt)) previous.observedAt = s.observedAt
+                if (previous.environment !== s.environment) previous.environment = 'mixed'
+            }
             continue
         }
-        if (data.sessions.length >= 1000) throw Error('1000-session local limit reached; clear or archive state explicitly before importing more')
         data.sessions.push(s); added++
     }
+    // Stable sort preserves import order for undated evidence. Old dated reimports cannot displace newer evidence.
+    data.sessions.sort((a, b) => (a.observedAt ?? 0) - (b.observedAt ?? 0))
+    data.sessions = data.sessions.slice(-1000)
     return added
 }
 export function recommendations(data, candidates = [], { environment } = {}) {
@@ -208,15 +225,16 @@ export function refreshSource(path, repo, now = Date.now()) {
     if (!source) return null
     if (!stat(source.directory)?.isDirectory()) throw Error('approved capture directory unavailable')
     const seen = new Set(source.seen ?? [])
-    if (seen.size >= 5000) throw Error('history source fingerprint limit reached; reset source to continue')
+    const cursor = source.cursor
+    const order = (a, b) => a.modified - b.modified || a.id.localeCompare(b.id)
     const candidates = readdirSync(source.directory, { withFileTypes: true })
         .filter((e) => e.isFile() && /\.jsonl?$/i.test(e.name))
         .map((e) => {
             const file = join(source.directory, e.name), s = stat(file)
             if (!s?.isFile() || now - s.mtimeMs < 120000) return null
             return { file, size: s.size, modified: s.mtimeMs, id: hash(JSON.stringify([e.name, s.size, s.mtimeMs])) }
-        }).filter((e) => e && !seen.has(e.id))
-        .sort((a, b) => a.modified - b.modified || a.file.localeCompare(b.file))
+        }).filter((e) => e && !seen.has(e.id) && (!cursor || order(e, cursor) > 0))
+        .sort(order)
     if (!candidates.length) return null
     let bytes = 0, skipped = 0
     const sessions = [], processed = [], dirs = new Map()
@@ -224,14 +242,14 @@ export function refreshSource(path, repo, now = Date.now()) {
         if (!dirs.has(cwd)) dirs.set(cwd, commonDir(cwd) === repo)
         return dirs.get(cwd)
     }
-    for (const entry of candidates.slice(0, Math.min(20, 5000 - seen.size))) {
-        if (entry.size > 32 * 1024 * 1024) { processed.push(entry.id); skipped++; continue }
+    for (const entry of candidates.slice(0, 20)) {
+        if (entry.size > 32 * 1024 * 1024) { processed.push(entry); skipped++; continue }
         if (bytes + entry.size > 64 * 1024 * 1024) break
         bytes += entry.size
         try {
             const capture = parseCapture(readFileSync(entry.file, 'utf8'), { repo, belongs, confirmRepo: source.confirmRepo, confirmComplete: true })
             const after = stat(entry.file)
-            if (!after?.isFile() || after.size !== entry.size || after.mtimeMs !== entry.modified) continue
+            if (!after?.isFile() || after.size !== entry.size || after.mtimeMs !== entry.modified) break
             sessions.push(capture)
         } catch { skipped++ }
         processed.push(entry.id)
@@ -240,7 +258,11 @@ export function refreshSource(path, repo, now = Date.now()) {
     return changeState(path, (data) => {
         if (!data.source || data.source.directory !== source.directory || data.source.confirmRepo !== source.confirmRepo) throw Error('approved history source changed')
         const added = addSessions(data, sessions)
-        data.source.seen = [...new Set([...(data.source.seen ?? []), ...processed])].slice(0, 5000)
+        const last = processed.at(-1)
+        const next = { modified: last.modified, id: last.id }
+        if (!data.source.cursor || order(next, data.source.cursor) > 0) data.source.cursor = next
+        // Older versions stored up to 5000 fingerprints. Keep them during migration only.
+        if (data.source.seen?.length) data.source.seen = data.source.seen.slice(-5000)
         return { added, checked: processed.length, skipped }
     })
 }
