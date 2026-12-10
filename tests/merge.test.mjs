@@ -499,3 +499,18 @@ test('merge: a second named ticket with Flow: Quick cannot make an advanced pull
         extra: { [`${R}/pulls/5/files`]: quickFiles, [`${R}/issues/14`]: { labels: [] }, [`${R}/git/trees/${HEAD}?recursive=1`]: treeOf('src/cart.js', 'tests/cart.test.js'), 'workflow run': {} } })
     assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /Full run: started .*the file list is incomplete/)
 })
+
+ test('Free private repo: a confirmed plan restriction uses repo merge methods without relaxing TicketFlow gates', () => {
+    const path = `${R}/rules/branches/main?per_page=100`
+    const extra = { [path]: { __status: 403, __stderr: 'Upgrade to GitHub Pro or make this repository public to enable this feature.' } }
+    const r = run({ extra, flags: { ...FLAGS, squashMergeAllowed: false } })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.merges[0][5], '--rebase')
+    assert.match(r.stderr, /native branch rules unavailable on this GitHub plan/)
+    refused(run({ extra, gate: status('failure') }), /CI \/ Gate is failure/)
+    refused(run({ extra, reviews: [] }), /no submitted review/)
+    refused(run({ extra, threads: [thread('PRRT_free')] }), /unresolved review threads/)
+    for (const [code, message] of [[403, 'Resource not accessible by integration'], [404, 'Not Found'], [429, 'rate limit exceeded'], [502, 'Upgrade to GitHub Pro']]) {
+        refused(run({ extra: { [path]: { __status: code, __stderr: message } } }), /cannot read/)
+    }
+})
