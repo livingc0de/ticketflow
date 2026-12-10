@@ -15,13 +15,13 @@ method without the ticket ceremony: [Without a ticket](#without-a-ticket).
 ticket, plan, implement, verify, review, merge, handoff.
 
 1. **Ticket.** One issue is one shippable unit that one pull request can complete; anything bigger is a `Type: Initiative` tracker
-   with children. Type, priority, work effort, model class, AI effort and (when relevant) environment are labels; tier and planning are decided when work starts.
+   with children. Type and priority are useful labels; work effort, model class, AI effort and environment are optional metadata; tier and planning are decided when work starts.
 2. **Claim.** One call, `ticket.mjs claim`: assign, set the status to In Progress, post a claim comment with the tier, the assumptions and one `Planning:` line (a `normal` change without a planner trigger carries its 3-8 line inline plan there).
    Work happens in a git worktree on a `<type>/issue-<N>-<slug>` branch from the up-to-date default branch.
 3. **Plan** (below), **implement** in one context with one conventional commit per task, `verify`, open the pull request.
 4. **Review** (below), then **merge** only through `merge`, which checks every gate on the exact head, then merges with a method the
    repo allows (squash first; `protect --squash-only` makes it the only one, on the owner's choice).
-5. **Handoff.** One call, `ticket.mjs handoff`: status In Review, the issue stays open, and a summary comment ends with the Run line. Done only when the owner asks.
+5. **Handoff.** One call, `ticket.mjs handoff`: status In Review, the issue stays open, and a concise summary comment records evidence and useful Run details. Done only when the owner asks.
 
 Pull requests and commits say `Ticket #N` or `Refs #N`, never a closing keyword (Closes, Fixes, Resolves): nothing may close or
 move the issue on merge.
@@ -39,12 +39,12 @@ move the issue on merge.
 
 For a new adoption, Quick is the recommended starting point for routine work; Advanced remains the compatibility default. Project boards and practices are optional. `mode: quick` (or a `Flow: Quick` label on one ticket; a user's "do this one quick" adds it) runs Low, Normal and High tickets with less ceremony; a Critical ticket or a `Flow: Advanced` label runs the advanced flow; `mode: advanced` is the default when no per-ticket override applies. `implement-ticket/quick.md` is what the agent follows:
 
-- The ticket is read once, at the start. One claim call with a 4-line comment (the tier, the flow, one `Planning:` line; a `high` ticket still gets the strong planner), no `queue` call, a short pull request body, one handoff comment of at most 8 lines at the end.
-- One review, as the lane says: a self-check for a small Low or Normal change, otherwise one `pr-reviewer` at standard class (strong only where `risk` says so) on the diff alone; at most one fix round (the fixed head is a self-check when `merge` accepts the delta, else one delta review). A blocker still open after it goes to the owner; should-fix findings and nits go into one follow-up issue.
+- The ticket is read once, at the start. One claim call with a 4-line comment (the tier, the flow, one `Planning:` line; a `high` ticket still gets the strong planner), no repeat `queue` call, a short pull request body, one handoff comment of about 8 lines at the end.
+- Reuse an adequate external review, else a self-check for eligible Low/Normal work or one `pr-reviewer` at the suggested class. Default one fix round; after a fix, self-check when eligible, else delta review. One justified extra round may resolve a small actionable blocker; stop if stalled or scope grows. Defer only useful non-blocking work.
 - It merges through `merge.mjs` as soon as the gate is green and the review is done, without asking. The merge floors (exact-head gate, always-review paths, unresolved threads, no admin bypass) are the advanced ones.
 - With `verify.quick_command` the gate runs only the tests that cover the change, and `merge` starts a full run on the default branch afterwards when the facts call for it ([CI-GATE.md](CI-GATE.md#the-quick-gate)).
 
-The advanced flow stops after 3 review rounds (a round is one review whose findings get a fix push): open should-fix findings and nits go into one follow-up issue, and a blocker that is still open goes to the owner. The Run line records `flow` and `review rounds <n>/<cap>`.
+The advanced flow has a default budget of 3 review rounds (one round is a review whose findings get a fix push). A small actionable blocker may justify an additional round; stop and report if stalled or scope grows. Never merge with a blocker. Record the actual rounds and reason for exceeding the budget.
 
 ## Risk tiers
 
@@ -54,7 +54,7 @@ ticket's recommendation can raise a tier, never lower it. The `implement-ticket`
 - `low`: copy, docs or a config value in one file.
 - `normal`: logic in one subsystem, already tested.
 - `high`: anything touching access, money, data migrations, concurrency or async work, legal or consent, external writes,
-  production boot or deploy config, an ambiguous spec, or three or more subsystems.
+  production boot or deploy config, an ambiguous spec, or materially coupled subsystems. File count alone does not raise the tier.
 - `critical`: `high` plus data exposure or loss, money movement, irreversible data operations, or production config.
 
 | | `low` | `normal` | `high` | `critical` |
@@ -72,9 +72,7 @@ ticket's recommendation can raise a tier, never lower it. The `implement-ticket`
 A self-check is only possible where `risk.mjs` finds the whole pull request small and low-risk (or a small fix delta): [REVIEWERS.md](REVIEWERS.md).
 It is never the first review of `high` or `critical` work. The script sets a floor from facts and reads the `Tier: High` / `Tier: Critical` issue labels (none means Normal): a `high` PR may take a small self-checked fix after a ready `pr-reviewer` review, a `critical` one never. The tier and the reviewer's class stay the agent's call, and it can only go above the floor.
 
-The implementer runs in the standard class at `high` by default: it is cheaper, and the planner and the reviewer, who catch
-mistakes, stay on the strong class where the tier asks for them. The implementer moves up to the strong class or `xhigh` only for genuinely hard reasoning (a
-subtle lock order, a money state machine), never because of the tier.
+The implementer uses the selected model and normal reasoning effort for routine work, raising effort or model class for genuinely difficult reasoning (a subtle lock order or a money state machine). The planner and reviewer use proportional effort and retain the appropriate class for risk.
 A plan whose diff grows past its stated scope is re-tiered up (its `Tier:` label too, when it becomes `high` or `critical`) and gets the planner for the rest.
 
 ## Planning
@@ -135,7 +133,7 @@ ticket it is how steps 3 and 4 of `implement-ticket` are done; without one it is
 
 While enabled, asking for a change that ships ("fix this bug", "build X") is ticket work unless explicitly requested otherwise: the agent finds or creates the ticket (`create-ticket`
 searches for a duplicate first), then follows `implement-ticket`. A small ticket stays small: a `low`-tier ticket has only a Goal
-and acceptance criteria; labels carry the execution model and effort. Requests that ship nothing, or that you explicitly want local, get the `engineering-method`
+and acceptance criteria; model and effort labels are optional hints. Requests that ship nothing, or that you explicitly want local, get the `engineering-method`
 skill's method without the ticket ceremony:
 
 - **No ticket, branch, commit, PR or merge unless you ask.** Finishing is a short report: what changed, the evidence, what was not
@@ -165,7 +163,7 @@ Work that should be tracked is `create-ticket` and `implement-ticket`; say so an
 
 With `verify.quick_command` set, a quick-flow pull request runs only the tests that cover its change as the same gate, and `merge` starts the full suite on the default branch after the merge when the facts call for it ([CI-GATE.md](CI-GATE.md#the-quick-gate)).
 
-In all modes a UI, navigation or flow change is proven live (the `e2e-verifier` role, when `live_verify_skill` is set). A check that
+In all modes verify material interaction, navigation or risky flow changes live when needed (use `e2e-verifier` when enabled and useful). Cosmetic changes may use component tests or screenshots. A check that
 cannot run is never claimed: it goes in the `deferred_checks_issue` (when set) or the summary under "Not verified".
 The gate itself: [CI-GATE.md](CI-GATE.md).
 
@@ -177,7 +175,7 @@ it lands (a review, a comment or its edit); the agent reads and fixes what it fi
 `self-check` allows a self-check for `low` and `normal` work (the lead then posts it on the head), `review` requires a review whatever the tier.
 When a review is needed and no external reviewer started by the time CI settles, or none gave a usable result, the built-in `pr-reviewer` role reviews the
 head and reports its findings straight to the agent; its posted review is what `merge` reads. A `critical` pull request gets
-`pr-reviewer` (strong, `xhigh`) after an external result as well; a `high` one only where that result does not cover the risky part. Its effort follows the tier (`normal` and `high` `high`, `critical` `xhigh`) and its class
+`pr-reviewer` (strong, `xhigh`) after an external result as well; a `high` one only where that result does not cover the risky part. Its effort follows complexity and risk, with its class
 the `pr-reviewer class:` line of `risk.mjs` (strong for a Critical tier, a Security label, an always-review path, an unknown size or a very large diff; standard otherwise); the lead starts from it and says why when it picks another. It never approves or edits. A red CI is fixed first, with no review of a red head. Diff and audit mode review without a
 pull request (above) and post nothing. What is and is not proven: [REVIEWERS.md](REVIEWERS.md).
 
@@ -214,7 +212,7 @@ Plain requests are enough:
 
 The orchestrator is a coordinator only. It never edits files, merges or reads code. For each ticket it dispatches a **fresh ticket
 lead**, a helper that starts with an empty head (never a copy of the orchestrator's conversation) and follows `implement-ticket`
-unchanged: claim, plan, build, verify, review, merge, hand off. The lead answers with one line, `Result #N: ...`.
+unchanged: claim, plan, build, verify, review, merge, hand off. The lead receives the current queue row and answers with `Result #N: ...` plus material evidence. The coordinator refreshes the queue, so the lead need not separately query the tracker after handoff.
 
 In a list or the ready backlog (never a tracker's children, whose order and stop conditions matter), tickets labelled `Effort: XS` without a `Security`, `Needs:`, `Tier: High` or `Tier: Critical` label may share a lead: at most 3 that are `ready`, worked one after another with one pull request each, and the lead returns one `Result` line per ticket. A batch uses one lead slot, the lead goes on to the next ticket only after the previous one merged (or needed a decision without a pull request), and on anything else it stops there and reports the rest as `not started`. Anything larger, and every ticket already started, keeps its own fresh lead, which stays the default.
 
@@ -288,7 +286,7 @@ Limits:
   reference the ticket plus the 100 latest-updated ones (so a quiet older ticket is still found); an issue with more than 100
   references (issues that mention it count too, so on a public repo a flood of mentions can cause this) stops it with exit 2, never a
   guessed state; at most 50 tickets; at most 10 pages of Ready items.
-- Without a Project a merged ticket shows `done`, because its handoff cannot be seen.
+- Without a Project a merged ticket stays `merged` until a trusted handoff marker for its latest merged PR exists; then it shows `done` (delivered, not owner-accepted).
 - Follow-up work on a ticket after its merge needs its own ticket: the old merged pull request keeps the ticket `merged`.
 - A `Depends on owner/other#N` ref to another repository keeps the ticket `waiting` until the owner edits it out of the ticket.
 

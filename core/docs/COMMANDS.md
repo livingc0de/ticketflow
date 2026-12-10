@@ -42,8 +42,8 @@ See [Upgrading](UPGRADING.md) and [Uninstall](UNINSTALL.md) for the complete ins
 | `project.mjs` | `add <issue>` / `status <issue> <Status>` / `setup [--dry-run]`; all accept `[--config f]` | Projects v2 only. Adds issue, sets status, or creates/tops up standard project. Setup dry-run is read-only; actual setup prints/read-backs changes. Exit 1 unknown status/drift. No project configured: refuses. |
 | `labels.mjs` | `sync <labels.json> [--restyle] [--prune] [--dry-run] [--config f]` | Creates missing core/custom/area/environment labels. Existing labels preserved except repo-custom definitions or explicit restyle. Prune only unused labels, with owner approval. Dry-run lists changes. |
 | `sub-issue.mjs` | `add <tracker> <issue> [--after <issue>] [--config f]` | Adds ordered child without replacing another parent. Exit 1 on parent conflict/invalid sibling. |
-| `tracker-next.mjs` | `<tracker> [--config f]` | Read-only next ordered unfinished child; any-time children listed separately. |
-| `queue.mjs` | `(<N>... \| --tracker <T> \| --ready [--limit n]) [--config f]` | Read-only; up to 50 tickets, Ready default 10. Rebuilds status, dependencies, open/merged PRs; prints next/resume or errors, never guesses. |
+| `tracker-next.mjs` | `<tracker> [--config f]` | Read-only next ordered unfinished child; any-time children listed separately. Without a Project, prints the existing tracker queue (including resume state). |
+| `queue.mjs` | `(<N>... \| --tracker <T> \| --ready [--limit n]) [--config f]` | Read-only; up to 50 tickets, Ready default 10. Rebuilds status, dependencies, open/merged PRs; prints next/resume and eligible batch candidates, or errors, never guesses. |
 
 The ticket claim/handoff are intentionally idempotent by hidden comment markers, not permission to change arbitrary project states. Only the owner asks for Done/close. See [Project](PROJECT.md).
 
@@ -59,7 +59,7 @@ node .ticketflow/scripts/labels.mjs sync .ticketflow/templates/labels.json --dry
 | Command | Arguments | Behavior and side effects |
 |---|---|---|
 | `verify-route.mjs` | `<PR> [--ready] [--config f]` | Prints local or ci from safe routing facts; unknown means CI. With ready, marks only a CI-route draft ready. No status posting. Exit 1 if ready action fails. |
-| `local-verify.mjs` | `<PR or 40-hex sha>` | Runs configured verification on an exact clean worktree, posts exact-head status and PR comment, readies a passing draft. Only permitted route or refused-Actions fallback while enabled; off refuses before remote actions. Exit 1 failed/uncertain result, 2 usage/config, 3 refused route/runtime/fork. |
+| `local-verify.mjs` | `<PR or 40-hex sha>` | Runs configured verification on an exact clean worktree, posts exact-head status and a concise PR comment (raw output stays local), readies a passing draft. Only permitted route or refused-Actions fallback while enabled; off refuses before remote actions. Exit 1 failed/uncertain result, 2 usage/config, 3 refused route/runtime/fork. |
 | `pr-wait.mjs` | `<PR or 40-hex sha> [--once] [--ci-only] [--timeout-min N] [--more <login>]... [--config f]` | Foreground wait, default 45 min; reads gate and external reviewers, prints status, reviewer results and threads. `--once` returns gate status from one poll; sha implies CI-only. More waits for fresh/edited evidence from a named reviewer. Exit 3 on Actions refusal: obey the printed fallback eligibility. Read actual review semantics. |
 | `risk.mjs` | `<PR> [--config f]` | Read-only minimum review lane, reasons and recommended reviewer model class, plus flow. Read failure never permits self-check. |
 | `thread.mjs` | `<PR> <PRRT_thread-id> [--config f]` | Reply from stdin, resolve named current-PR thread. Reject wrong PR/repo; resolved thread unchanged; avoids duplicate identical reply. |

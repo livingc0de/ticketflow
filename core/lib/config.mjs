@@ -24,7 +24,8 @@ export const MIGRATIONS = {
  * The self-check limits of this release. New configs store them; `sync` rewrites them while `review.custom_limits` is false, so a release can
  * change them. `LEGACY_REVIEW_LIMITS` are the values 0.6.3 and earlier wrote into every config.
  */
-export const REVIEW_LIMITS = Object.freeze({ self_check_max_files: 5, self_check_max_lines: 120, self_check_untested_lines: 20, fix_check_max_lines: 30 })
+export const REVIEW_LIMITS = Object.freeze({ self_check_max_files: 5, self_check_max_lines: 120, self_check_untested_lines: 40, fix_check_max_lines: 30 })
+const PREVIOUS_REVIEW_LIMITS = { ...REVIEW_LIMITS, self_check_untested_lines: 20 }
 const LEGACY_REVIEW_LIMITS = { self_check_max_files: 4, self_check_max_lines: 80, self_check_untested_lines: 10, fix_check_max_lines: 30 }
 
 /**
@@ -34,7 +35,7 @@ const LEGACY_REVIEW_LIMITS = { self_check_max_files: 4, self_check_max_lines: 80
 export function refreshReview(raw) {
     const review = raw.review ?? {}
     if (!isObject(review)) return raw
-    const custom = review.custom_limits ?? Object.entries(review).some(([k, v]) => k in REVIEW_LIMITS && v !== REVIEW_LIMITS[k] && v !== LEGACY_REVIEW_LIMITS[k])
+    const custom = review.custom_limits ?? Object.entries(review).some(([k, v]) => k in REVIEW_LIMITS && v !== REVIEW_LIMITS[k] && v !== LEGACY_REVIEW_LIMITS[k] && v !== PREVIOUS_REVIEW_LIMITS[k])
     const next = { ...review, ...(custom ? {} : REVIEW_LIMITS), custom_limits: custom }
     return Object.keys(next).length === Object.keys(review).length && Object.keys(next).every((k) => next[k] === review[k]) ? raw : { ...raw, review: next }
 }
@@ -162,6 +163,7 @@ const parse = section({
         fix_check_max_lines: [int(1, 2000), REVIEW_LIMITS.fix_check_max_lines],
         custom_limits: [bool, false],
         default_always_review: [bool, true],
+        ignore_bots: [unique(list(str)), []], // notification-only activity, never actual reviews or threads
         always_review: [list(regex()), []],   // added to the defaults in `validate`
     }), {}],
     ci: [section({ push_paths: [orNull(list(glob)), null] }), {}],

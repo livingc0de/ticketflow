@@ -122,6 +122,8 @@ function merge() {
     if (early !== 0) return stale(early)
 
     const configFile = values.config ?? configPath(here)
+    // Configuration overrides are useful for tests and owners; do not add another merge gate.
+    // A caller should use the up-to-date primary checkout, never a PR's changed policy.
     const wait = spawnSync(process.execPath, [join(here, 'pr-wait.mjs'), pr, '--once', '--config', configFile], { encoding: 'utf8' })
     const summary = (wait.stdout ?? '').trim()
     if (wait.status !== 0) return stop(`pr-wait exited ${wait.status}\n${summary}${wait.stderr?.trim() ? `\n${wait.stderr.trim()}` : ''}`)
@@ -144,12 +146,15 @@ function merge() {
 
     // GitHub's review state, actor, and exact commit identify evidence; human-authored words never act as a merge protocol.
     const me = api('user').login
-    const last = new Map()
+    const last = new Map(), decisions = new Map()
     const reviews = api(`${R}/pulls/${pr}/reviews`, { paginate: true })
     for (const x of reviews) {
-        if (x.commit_id === head && x.user?.login && TRUSTED.has(x.author_association) && x.state !== 'PENDING' && x.state !== 'DISMISSED') last.set(x.user.login, x)
+        if (x.commit_id === head && x.user?.login && TRUSTED.has(x.author_association) && x.state !== 'PENDING' && x.state !== 'DISMISSED') {
+            last.set(x.user.login, x)
+            if (['APPROVED', 'CHANGES_REQUESTED'].includes(x.state)) decisions.set(x.user.login, x)
+        }
     }
-    for (const [login, x] of last) {
+    for (const [login, x] of decisions) {
         if (x.state === 'CHANGES_REQUESTED') return stop(`${who(login)} requested changes on ${sha7}: address the findings; that reviewer can re-review or the owner can dismiss the request`)
     }
     const named = values['reviewed-by']

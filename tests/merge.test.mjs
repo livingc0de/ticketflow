@@ -202,7 +202,7 @@ test('M4: GitHub changes-requested state is authoritative; prose is not parsed',
     refused(run({ reviews: [review(), bossNeeded] }), /changes requested.*boss|boss requested changes/)
     refused(run({ reviews: [bossNeeded, review()] }), /changes requested.*boss|boss requested changes/)
     for (const author_association of ['OWNER', 'MEMBER', 'COLLABORATOR']) {
-        assert.equal(run({ reviews: [other('boss', { id: 91, body: NEEDED, state: 'CHANGES_REQUESTED', author_association }), review(), other('boss', { id: 93, body: 'Reviewed the fixes, good to go', author_association })] }).status, 0, author_association)
+        assert.equal(run({ reviews: [other('boss', { id: 91, body: NEEDED, state: 'CHANGES_REQUESTED', author_association }), review(), other('boss', { id: 93, state: 'APPROVED', body: 'Reviewed the fixes, good to go', author_association })] }).status, 0, author_association)
         refused(run({ reviews: [review(), other('boss', { id: 91, body: NEEDED, state: 'CHANGES_REQUESTED', author_association })] }), /requested changes|changes requested/)
     }
     refused(run({ reviews: [review(), other('boss', { body: 'Looks good' }), bossNeeded] }), /requested changes|changes requested/)
@@ -513,4 +513,8 @@ test('merge: a second named ticket with Flow: Quick cannot make an advanced pull
     for (const [code, message] of [[403, 'Resource not accessible by integration'], [404, 'Not Found'], [429, 'rate limit exceeded'], [502, 'Upgrade to GitHub Pro']]) {
         refused(run({ extra: { [path]: { __status: code, __stderr: message } } }), /cannot read/)
     }
+})
+
+test('a neutral comment cannot erase an exact-head changes-requested decision', () => {
+    refused(run({ reviews: [review({ state: 'CHANGES_REQUESTED' }), review({ id: 78, state: 'COMMENTED' })] }), /requested changes|changes requested/)
 })

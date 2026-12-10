@@ -68,7 +68,7 @@ Choose how much TicketFlow you want in each repository.
 | Best for | Full risk-based delivery | Routine, focused changes | Ordinary development |
 | Automatic ticket lifecycle | Yes | Yes | No |
 | Planning | Risk-proportional | Risk-proportional | On explicit request |
-| Review | Risk-proportional, up to 3 review/fix rounds | One review, at most 1 fix round | No TicketFlow requirement |
+| Review | Risk-proportional, default 3 review/fix rounds | One adequate review, default 1 fix round | No TicketFlow requirement |
 | Verification | Configured gate | Safely selected tests when configured; full fallback | Ordinary repository CI |
 | TicketFlow merge policy | Yes | Yes | No after full off transition |
 | Standalone techniques | Available | Available | Explicit request only |

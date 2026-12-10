@@ -16,7 +16,7 @@ const node = (number, status) => ({ id: `N${number}`, projectItems: { nodes: sta
 function run(args, { issues = [], pulls = [], statuses = {}, extra = {}, project = { owner: 'octo', number: 7 } } = {}) {
     const dir = tempDir('queue-')
     const map = { [PULLS]: pulls, 'graphql TrackerStatus': { nodes: Object.keys(statuses).map((n) => node(Number(n), statuses[n])) }, 'graphql TicketPulls': { nodes: [] }, ...extra }
-    for (const i of issues) map[`${R}/issues/${i.number}`] = i
+    for (const i of issues) { map[`${R}/issues/${i.number}`] = i; map[`${R}/issues/${i.number}/comments`] ??= [] }
     const gh = fakeGh(dir, map)
     const r = spawnSync(process.execPath, [script, ...args, '--config', writeConfig(dir, { project })], { encoding: 'utf8', env: gh.env })
     return { ...r, calls: gh.calls(), log: gh.log() }
@@ -190,11 +190,15 @@ test('only pull requests from this repository count: a fork PR (or a deleted for
     assert.match(r.stdout, /\nresume: #12\n/)
 })
 
-test('without a project a merged pull request is done (the handoff cannot be seen) and says so; an open one is still in-progress', () => {
+test('without a project a merged pull request resumes handoff until a trusted marker exists; an open one stays in-progress', () => {
     const r = run(['11', '12'], { issues: [issue(11), issue(12)], project: null, pulls: [pr(40, 'feat/issue-11-x', { state: 'closed', merged_at: 'x' }), pr(41, 'feat/issue-12-x')] })
-    assert.match(line(r, 11), /^#11 done T11 \[pr: #40 merged abcdef1\] \[no project: handoff not visible\]$/)
+    assert.match(line(r, 11), /^#11 merged T11 \[pr: #40 merged abcdef1\]$/)
     assert.match(line(r, 12), /^#12 in-progress /)
-    assert.match(r.stdout, /\nresume: #12\n/)
+    assert.match(r.stdout, /\nresume: #11, #12\n/)
+    const marked = run(['11'], { issues: [issue(11)], project: null, pulls: [pr(40, 'feat/issue-11-x', { state: 'closed', merged_at: 'x' })], extra: { [`${R}/issues/11/comments`]: [{ author_association: 'OWNER', body: '<!-- ticketflow:summary pr=40 -->\nDelivered' }] } })
+    assert.match(line(marked, 11), /^#11 done .*\[handoff recorded\]$/)
+    const stranger = run(['11'], { issues: [issue(11)], project: null, pulls: [pr(40, 'feat/issue-11-x', { state: 'closed', merged_at: 'x' })], extra: { [`${R}/issues/11/comments`]: [{ author_association: 'NONE', body: '<!-- ticketflow:summary pr=40 -->' }] } })
+    assert.match(line(stranger, 11), /^#11 merged /)
     const withProject = run(['11'], { issues: [issue(11)], pulls: [pr(40, 'feat/issue-11-x', { state: 'closed', merged_at: 'x' })] })
     assert.match(line(withProject, 11), /^#11 merged /)
 })
@@ -240,13 +244,13 @@ test('--ready: a ticket with more than 20 labels exits 2 (its Needs: label could
     assert.equal(r.status, 2); assert.equal(r.stdout, ''); assert.match(r.stderr, /labels/)
 })
 
-test('without a project a dependency whose PR merged is done too, listed or outside the list (chains continue)', () => {
+test('without a project a dependency with a completed handoff is done, listed or outside the list', () => {
     const merged = (n) => pr(40 + n, `feat/issue-${n}-x`, { state: 'closed', merged_at: 'x' })
     const chain = (body) => issue(12, { body })
-    let r = run(['11', '12'], { issues: [issue(11), chain('Depends on #11.')], project: null, pulls: [merged(11)] })
+    let r = run(['11', '12'], { issues: [issue(11), chain('Depends on #11.')], project: null, pulls: [merged(11)], extra: { [`${R}/issues/11/comments`]: [{ author_association: 'OWNER', body: '<!-- ticketflow:summary pr=51 -->' }] } })
     assert.match(line(r, 12), /^#12 ready T12$/)
     assert.match(r.stdout, /\nnext: #12\n/)
-    r = run(['12'], { issues: [issue(11), chain('Depends on #11.')], project: null, pulls: [merged(11)] })   // #11 is outside the list
+    r = run(['12'], { issues: [issue(11), chain('Depends on #11.')], project: null, pulls: [merged(11)], extra: { [`${R}/issues/11/comments`]: [{ author_association: 'OWNER', body: '<!-- ticketflow:summary pr=51 -->' }] } })   // #11 is outside the list
     assert.match(line(r, 12), /^#12 ready T12$/)
     r = run(['12'], { issues: [issue(11), chain('Depends on #11.')], pulls: [merged(11)] })   // with a project the handoff still has to happen
     assert.match(line(r, 12), /^#12 waiting T12 \[after: #11\]$/)
@@ -279,25 +283,25 @@ test('a PR link in Depends on fails closed like #N pointing at a PR (exit 2); an
 
 // ---- #38: PRs found through the ticket's cross-references, beyond the latest 100
 /** A cross-referenced event whose source is a pull request: its head branch and repositories (ids), like GraphQL answers. */
-const xref = (number, branch, o = {}) => ({ source: { number, state: o.state ?? 'OPEN', headRefName: branch, headRefOid: o.sha ?? 'abcdef1234567890', repository: { nameWithOwner: o.repo ?? 'o/r', databaseId: 1 }, headRepository: o.headRepository === undefined ? { databaseId: 1 } : o.headRepository } })
+const xref = (number, branch, o = {}) => ({ source: { number, state: o.state ?? 'OPEN', headRefName: branch, headRefOid: o.sha ?? 'abcdef1234567890', mergedAt: o.mergedAt, repository: { nameWithOwner: o.repo ?? 'o/r', databaseId: 1 }, headRepository: o.headRepository === undefined ? { databaseId: 1 } : o.headRepository } })
 /** The TicketPulls answer: one node per ticket, with its cross-reference events. */
 const pulls = (...lists) => ({ 'graphql TicketPulls': { nodes: lists.map((nodes) => ({ timelineItems: { totalCount: nodes.length, nodes } })) } })
 const pullIds = (r) => r.log.filter((c) => c.args.includes('graphql') && /TicketPulls/.test(c.stdin)).map((c) => JSON.parse(c.stdin).variables.ids)
 
-test('a ticket PR that the latest 100 do not show is found through the ticket\'s cross-references: open is in-progress, merged without a project is done', () => {
+test('a ticket PR that the latest 100 do not show is found through the ticket\'s cross-references: open is in-progress, merged without a project resumes handoff', () => {
     const open = run(['11', '12'], { issues: [issue(11), issue(12)], extra: pulls([xref(40, 'feat/issue-11-x')], []) })
     assert.equal(open.status, 0, open.stderr)
     assert.match(line(open, 11), /^#11 in-progress T11 \[pr: #40 open abcdef1\]$/)
     assert.match(open.stdout, /\nresume: #11\n/)
     assert.match(open.stdout, /\nnext: #12\n/)
     const merged = run(['11', '12'], { issues: [issue(11), issue(12)], project: null, extra: pulls([xref(40, 'feat/issue-11-x', { state: 'MERGED' })], []) })
-    assert.match(line(merged, 11), /^#11 done T11 \[pr: #40 merged abcdef1\] \[no project: handoff not visible\]$/)
+    assert.match(line(merged, 11), /^#11 merged T11 \[pr: #40 merged abcdef1\]$/)
     const withProject = run(['11'], { issues: [issue(11)], extra: pulls([xref(40, 'feat/issue-11-x', { state: 'MERGED' })]) })
     assert.match(line(withProject, 11), /^#11 merged /)
     const closed = run(['11'], { issues: [issue(11)], extra: pulls([xref(40, 'feat/issue-11-x', { state: 'CLOSED' })]) })
     assert.match(line(closed, 11), /^#11 ready T11 \[pr: #40 closed abcdef1\]$/)
     // a dependency finished long ago is seen too, so a chain continues
-    const chain = run(['12'], { issues: [issue(11), issue(12, { body: 'Depends on #11.' })], project: null, extra: pulls([xref(40, 'feat/issue-11-x', { state: 'MERGED' })], []) })
+    const chain = run(['12'], { issues: [issue(11), issue(12, { body: 'Depends on #11.' })], project: null, extra: { ...pulls([xref(40, 'feat/issue-11-x', { state: 'MERGED' })], []), [`${R}/issues/11/comments`]: [{ author_association: 'OWNER', body: '<!-- ticketflow:summary pr=40 -->' }] } })
     assert.match(line(chain, 12), /^#12 ready T12$/)
 })
 
@@ -363,4 +367,36 @@ test('the cross-reference read takes the node ids of the tickets and their depen
     assert.deepEqual(pullIds(many).map((ids) => ids.length), [50, 1])
     const none = run(['--ready'], { extra: { 'graphql ReadyItems': page([]) } })   // no ticket: no cross-reference call
     assert.deepEqual(pullIds(none), [])
+})
+
+test('project-free claim before the first PR is resumable; ignore strangers and closed PR history', () => {
+    const issues = [issue(11, { comments: 1 }), issue(12, { comments: 1 }), issue(13, { comments: 1 }), issue(14)]
+    const marker = { author_association: 'COLLABORATOR', body: '<!-- ticketflow:claim -->\nClaimed' }
+    const r = run(['11', '12', '13', '14'], { issues, project: null, pulls: [pr(60, 'feat/issue-13-old', { state: 'closed' })], extra: {
+        [`${R}/issues/11/comments`]: [marker], [`${R}/issues/12/comments`]: [{ ...marker, author_association: 'NONE' }], [`${R}/issues/13/comments`]: [marker]
+    } })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(line(r, 11), /^#11 in-progress /)
+    for (const n of [12, 13, 14]) assert.match(line(r, n), new RegExp('^#' + n + ' ready '))
+    assert.ok(lines(r).includes('resume: #11'))
+})
+test('handoff follows merge time, not PR number, including timeline PRs', () => {
+    const issues = [issue(11)]
+    const pulls = [pr(60, 'feat/issue-11-a', { state: 'closed', merged_at: '2026-01-01T00:00:00Z' }), pr(50, 'feat/issue-11-b', { state: 'closed', merged_at: '2026-01-02T00:00:00Z' })]
+    const marker = (n) => [{ author_association: 'OWNER', body: '<!-- ticketflow:summary pr=' + n + ' -->' }]
+    for (const [number, state] of [[60, 'merged'], [50, 'done']]) {
+        const r = run(['11'], { issues, pulls, project: null, extra: { [`${R}/issues/11/comments`]: marker(number) } })
+        assert.equal(r.status, 0, r.stderr); assert.match(line(r, 11), new RegExp('^#11 ' + state + ' '))
+    }
+    const r = run(['11'], { issues, pulls: pulls.slice(0, 1), project: null, extra: {
+        'graphql TicketPulls': { nodes: [{ timelineItems: { totalCount: 1, nodes: [xref(50, 'feat/issue-11-b', { state: 'MERGED', mergedAt: '2026-01-02T00:00:00Z' })] } }] },
+        [`${R}/issues/11/comments`]: marker(50)
+    } })
+    assert.equal(r.status, 0, r.stderr); assert.match(line(r, 11), /^#11 done /)
+})
+test('queue exposes only eligible ready XS batch candidates without full ticket reads', () => {
+    const labels = (...names) => names.map((name) => ({ name }))
+    const issues = [issue(11, { labels: labels('Effort: XS') }), issue(12, { labels: labels('Effort: XS', 'Tier: High') }), issue(13, { labels: labels('Effort: XS', 'Security') }), issue(14, { labels: labels('Effort: XS', 'Needs: Decision') }), issue(15)]
+    const r = run(['11', '12', '13', '14', '15'], { issues })
+    assert.equal(r.status, 0, r.stderr); assert.ok(lines(r).includes('batch candidates: #11'))
 })

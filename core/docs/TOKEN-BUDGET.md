@@ -24,12 +24,12 @@ Every word an agent loads costs time and money, and crowds out the code it shoul
 
 - One home per rule: the protocol lives in the skills and these docs, not repeated in AGENTS.md.
 - Briefs to sub-agents are compact: a ticket number, the files and the report wanted, never a transcript.
-- Model and effort sit in the generated stubs, so a role runs at its class and effort without being told.
+- Model and effort defaults sit in generated stubs; use the selected model and proportionate effort rather than raising it automatically.
 - Plan in proportion to the tier: the strong planner only on a trigger, otherwise a short inline plan ([WORKFLOW.md](WORKFLOW.md)).
 
 ## What a quick ticket loads
 
-The quick flow adds one on-demand file, `implement-ticket/quick.md` (read at step 1 when `mode` is `quick` or the ticket has a `Flow: Quick` label; about 2.7 KB). In return the ticket is read once, there is no `queue` call, the claim and handoff comments are short, the review is one pass on the diff with at most one fix round, and `claim --label` and `verify-route --ready` replace two separate GitHub calls in every flow.
+The quick flow adds one on-demand file, `implement-ticket/quick.md` (read at step 1 when the effective flow is quick; only the differences from the shared flow). In return the ticket is read once, there is no repeat `queue` call, current coordinator queue rows can be reused (the coordinator refreshes tracker state after handoff), the claim and handoff comments are short, an adequate external review is reused or the review is one pass on the diff, with a default one fix round, and `claim --label` and `verify-route --ready` replace two separate GitHub calls in every flow.
 
 ## What a ticket loads
 
@@ -51,7 +51,7 @@ Adding a tool (Cursor, Gemini CLI and so on) adds its own stubs for that tool on
 
 - The size of the always-loaded files: `wc -c` on the stubs, and `wc -l` between the AGENTS block markers.
 - In Claude Code, `/context` shows what a session loaded.
-- The **Run line** on every ticket's summary comment records tier, models, review rounds, CI runs and whether the fallback ran, so a
+- A useful **Run line** records known tier, models, review rounds, CI runs and fallback, so a
   trend (more rounds, more reruns, inline plans that grew) shows in the tickets themselves.
 - Usage per ticket comes from your agent's own usage tooling; TicketFlow ships no independent provider counter. With an existing Claude Code or Codex session capture, `node .ticketflow/scripts/efficiency.mjs <capture> [--wait-log <pr-wait.log>]` generates an optional post-merge `Efficiency:` line from observed duration, input/output/cache tokens and cost. Delegated-agent coverage remains unknown. Unknown values must not become estimates. Compare review rounds, CI reruns and time waited before adding more review passes.
 

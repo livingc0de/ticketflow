@@ -31,6 +31,8 @@ test('selectTests: anything undeterminable is not ok, so the full command runs',
     assert.equal(sel(['tests/helpers.js', 'src/cart.js']).ok, false)   // a shared test helper can affect every test
     assert.match(sel(['tests/helpers.js']).why, /helper or fixture/)
     assert.equal(sel(['README.md']).ok, false)                          // nothing selected
+    assert.match(sel(['py/test_gone.py', 'src/cart.js']).why, /test was deleted/)
+    assert.deepEqual(sel(['py/test_pricing.py'], ['py/test_pricing.py']).tests, ['py/test_pricing.py'])
     assert.equal(sel(['tests/gone.test.js']).ok, false)                 // a deleted test selects nothing
     assert.equal(sel(['src/cart.js'], []).ok, false)                    // nothing tracked
     const lone = sel(['src/cart.js', 'src/orphan.js'])
@@ -131,4 +133,10 @@ test('fullRunReasons: a test the pull request adds next to its own code is not c
     assert.match(fullRunReasons(files, [], c, s).join(), /code without a matching existing test: src\/cart\.js/)
     const old = [files[0], { ...files[1], status: 'modified' }]
     assert.deepEqual(fullRunReasons(old, [], c, s), [])
+})
+
+test('a deleted test forces full verification even when another test is selected', () => {
+    const result = sel(['tests/gone.test.js', 'src/cart.js'])
+    assert.equal(result.ok, false)
+    assert.match(result.why, /test was deleted/)
 })

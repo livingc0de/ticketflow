@@ -610,13 +610,14 @@ test('two reviewers: pending beats changes requested beats results; one result i
     assert.match(onlyLate.stdout, /^Review: none \(no result in time: rb\[bot\]\)$/m)
 })
 
-test('a changes-requested review of the head settles at once (exit 0); the last review of the account wins; dismissed and pending reviews are no answer', () => {
+test('a changes-requested review of the head settles at once (exit 0); the last approval or changes-requested decision wins; dismissed and pending reviews are no answer', () => {
     const r = wait({ ...green, 'pulls/7/reviews': [rev('CHANGES_REQUESTED')] })
     assert.equal(r.status, 0)
     assert.match(r.stdout, /^Review rb\[bot\]: changes requested \(aaaaaaa\) https:\/\/x\/r1$/m)
     assert.match(r.stdout, /^Review: changes requested \(rb\[bot\]\)$/m)
     assert.match(wait({ ...green, 'pulls/7/reviews': [rev('CHANGES_REQUESTED'), rev('APPROVED', { id: 2 })] }).stdout, /^Review: results \(rb\[bot\]\)$/m)
     assert.match(wait({ ...green, 'pulls/7/reviews': [rev('APPROVED'), rev('CHANGES_REQUESTED', { id: 2 })] }).stdout, /^Review: changes requested/m)
+    assert.match(wait({ ...green, 'pulls/7/reviews': [rev('CHANGES_REQUESTED'), rev('COMMENTED', { id: 2 })] }).stdout, /^Review: changes requested/m)
     // the reviewer is known from a review of the PR, whichever commit; a dismissed or pending one on the head starts nothing
     for (const state of ['DISMISSED', 'PENDING']) assert.match(wait({ ...green, 'pulls/7/reviews': [rev(state)] }).stdout, /^Review: none$/m, state)
     assert.match(wait({ ...green, 'pulls/7/reviews': [rev('APPROVED'), rev('DISMISSED', { id: 2 })] }).stdout, /^Review: results/m)
@@ -895,4 +896,12 @@ test('a green quick gate counts only while the flow is quick; the Flow line is p
     assert.notEqual(adv.status, 0)
     const unreadable = wait({ ...fix(), 'issues/7': FAIL }, ['7', '--once'], quick)
     assert.notEqual(unreadable.status, 0); assert.match(unreadable.stdout, /but the flow is unknown/)
+})
+
+test('notification-only bot opt-out never hides submitted reviews or inline findings', () => {
+    const over = { review: { ignore_bots: [RB] } }
+    const args = ['7', '--once']
+    assert.match(wait({ ...green, 'issues/7/reactions': [react(2)], 'issues/7/comments': [note(2)] }, args, over).stdout, /^Review: none$/m)
+    assert.match(wait({ ...green, 'pulls/7/reviews': [rev('CHANGES_REQUESTED')] }, args, over).stdout, /^Review: changes requested/m)
+    assert.match(wait({ ...green, 'pulls/7/comments': [inline(3)] }, args, over).stdout, /^Review: results/m)
 })

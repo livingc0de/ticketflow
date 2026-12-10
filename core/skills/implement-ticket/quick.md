@@ -1,22 +1,19 @@
 # The quick flow
 
-`.ticketflow/custom/quick.md` adds to and overrides this file when the step 1 call listed it. It replaces the parts of `SKILL.md` it names; every other step, gate and floor of `SKILL.md` stands (merge only through `merge.mjs`, no admin bypass, always-review paths get a real review, the exact-head gate).
+`.ticketflow/custom/quick.md` adds to and overrides this file when the step 1 call listed it. Only the changes below override `SKILL.md`; all other steps, gates and floors stand.
 
-**When it applies:** the `mode` printed by the step 1 call is `quick`, or the ticket has a `Flow: Quick` label; never for a `Tier: Critical` ticket or a `Flow: Advanced` label (`risk` prints `Flow:` for the pull request). The user saying "do this one quick" or "advanced" adds that label with the claim (`claim <N> --label 'Flow: Quick'`); the label is what CI, `local-verify` and `merge` read.
+**When it applies:** step 1's effective flow is quick; never for a `Tier: Critical` ticket or `Flow: Advanced`. Record a user-requested override with the claim as step 1 says; `risk` prints the PR's effective flow.
 
-## Replaces steps 1 and 2 (claim, plan)
-- Read the ticket once (the batched first call) and never again before the handoff. Claim with at most 4 lines: the tier, `Flow: quick`, one `Planning:` line (planner triggers are unchanged: a `high` ticket still gets the planner; a `normal` or `low` one a 3-8 line inline plan kept in your own context, not in the comment).
-- No `queue.mjs` call in step 5.2.
+## Changes to steps 1 and 2 (claim, plan)
+- Read the ticket once (reuse verified facts); refresh only when the facts change. Claim in about 4 lines: tier, `Flow: quick`, `Planning:`. Keep any inline plan in context, not the comment; planner triggers are unchanged.
+## Changes to step 5 (pull request and review)
+- No `queue.mjs` call in step 5.2. Create the PR as in step 5, with a short body instead of the template: `Ticket #<N>`, `Flow: quick`, `Planning:`, 2-4 summary bullets, `Verification:`. Step 4's verification route still applies; `verify.quick_command` selects tests by filename or falls back to full verification.
+- One `pr-wait`; if review activity or a gate error needs handling, use `review-wait.md`. Reuse an adequate external review (High needs risk coverage); otherwise `Lane: self-check` for Low/Normal, or dispatch `pr-reviewer` once at the suggested class. Brief it with the verified head, criteria and decisions; read more only as needed.
+- **Default budget: one fix round.** Batch every finding of the review and of any external result, fix, push once (draft first in `tiered` mode), answer each listed thread with `thread.mjs`. The fixed head's record: `merge --self-checked` when it accepts the delta, otherwise one `pr-reviewer` delta review.
+- A small actionable blocker may justify one extra round; report why. Stop if stalled or scope grows; never merge with a blocker. Defer useful non-blocking work to one follow-up issue, not speculative nits.
 
-## Replaces step 5 (pull request and review)
-1. Short PR body, not the template: `Ticket #<N>`, `Flow: quick`, the `Planning:` line, 2-4 summary bullets, `Verification:`.
-2. Verify as step 4 says; with `verify.quick_command` the gate runs only the tests that cover the change.
-3. One `pr-wait`; then **one review**, as the lane says: `Lane: self-check` (tier `low` or `normal`): post the self-check (step 6). Otherwise dispatch `pr-reviewer` once at the class of the `pr-reviewer class:` line (standard unless that line says strong), with a brief of facts: the ticket number, the head, the acceptance criteria pasted, the decisions; it reviews the diff only.
-4. **At most one fix round.** Batch every finding of the review and of any external result, fix, push once (draft first in `tiered` mode), answer each listed thread with `thread.mjs`. The fixed head's record: `merge --self-checked` when it accepts the delta, otherwise one `pr-reviewer` delta review.
-5. A blocker still open after that round: stop and report it to the owner. Should-fix findings and nits still open go into **one** follow-up issue (create-ticket), linked from the handoff; never a second fix round.
+## Step 6 (merge)
+Use `node .ticketflow/scripts/merge.mjs <PR>` as in step 6. Read its `Full run:` line: `started` needs nothing; `not started (...)`: run the printed command.
 
-## Replaces step 6 (merge)
-`node .ticketflow/scripts/merge.mjs <PR>` as soon as the gate is green and the review is done, without asking (the review flags of step 6 still say which record). Read its `Full run:` line: `started` needs nothing; `not started (...)`: run the printed command.
-
-## Replaces step 7 (handoff)
-One handoff comment of at most 8 lines plus the Run line (`flow quick`, `review rounds <n>/1`).
+## Step 7 (handoff)
+One handoff comment of about 8 lines; keep the rest of step 7.

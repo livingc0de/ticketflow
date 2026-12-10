@@ -4,7 +4,7 @@
 
 ## Exit 0
 
-Read its `Review:`, `Unresolved threads:` and `Flow:` lines (a quick pull request has one review and one fix round, `quick.md`; an advanced one at most 3 review rounds).
+Read its `Review:`, `Unresolved threads:` and `Flow:` lines; review budgets are in `quick.md` and step 5.
 - `results (<logins>)`: read each result (the link on its `Review <login>:` line) and fix or answer every finding (step 5.5), checking specification compliance (acceptance criteria, missing or extra work) and code quality in one pass. A bot's comment is not approval.
 - A result that says more is coming, or a `first comment` that is only a status note: wait again with `--more '<login>'`.
 - A first comment that is a **complete** review can be used at once by passing its exact link as `--review-result-url` in step 6, after reading it fully and addressing its findings; never for progress, quota or failure messages.
@@ -27,4 +27,4 @@ A `Local gate: none` note that does not mention Actions failing, or a `Draft:` n
 
 ## The `pr-reviewer` report
 
-It reports every finding to you: act on the report; its posted review is merge's record. Brief it with the previous reviewed head: it reviews the delta plus what it touches (class from `risk.mjs`, effort medium for a delta, strong when the finding was security or data). A review someone else dispatched (an orchestrator) is read from the PR.
+It reports every finding to you: act on the report; its posted review is merge's record. Brief it with the previous reviewed head: it reviews the delta plus what it touches (class from `risk.mjs`, proportional effort, higher for security or data findings). A review someone else dispatched (an orchestrator) is read from the PR.

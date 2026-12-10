@@ -1,9 +1,8 @@
 /**
  * The quick flow's test selection and its post-merge full-run decision. Pure functions, plus a small CLI for CI.
  *
- * `selectTests` picks, from the changed paths, the tracked test files that cover them (a test file by name or directory, a code file by the
- * test files that share its stem). Anything it cannot determine is `ok: false`, which means the full verify command runs: nothing is ever
- * silently skipped. `fullRunReasons` says whether a merged quick pull request still needs the full suite on the default branch.
+ * `selectTests` picks tracked tests by filename/stem; it is a heuristic, not a coverage proof. Unsafe or empty selections run full verification.
+ * `fullRunReasons` decides whether a merged quick PR still needs the full suite, including unmatched paths.
  *
  * CLI (CI scope step): `quick.mjs <PR> [--config f] < changed-names-NUL-separated`  prints the selected tests, space-separated, or nothing;
  *      any error exits 2 with nothing on stdout (a full run).
@@ -18,10 +17,9 @@ import { parseArgs } from 'node:util'
 import { configPath, DEFAULT_ALWAYS_REVIEW, loadConfig } from './config.mjs'
 import { docsOnly } from './docs-only.mjs'
 import { api } from './gh.mjs'
-import { alwaysReviewHit, flowOf, names, TEST, tierOf, ticketsOf } from './risk.mjs'
+import { alwaysReviewHit, codeFiles, flowOf, names, TEST, TEST_FILE, tierOf, ticketsOf } from './risk.mjs'
 
 // a test file proper: test_*, *.test.*, *_spec.*, ...; a path in a tests directory that is not one (a helper, a fixture) is shared support
-const TEST_FILE = /(^|\/)(test_[^/]+|[^/]*[._-](test|spec)\.[^/]+)$/
 const SAFE = /^[\w.@][\w./@+-]*$/   // no space, quote or glob character: the list is expanded unquoted in a shell command
 const MAX_TESTS = 200   // shortcut: a command line limit; a change that selects more runs the full suite
 const stem = (p) => p.split('/').at(-1).replace(/\..*$/, '').replace(/^test_/, '').replace(/[._-](test|spec)$/, '')
@@ -33,13 +31,20 @@ export function selectTests(changed, tracked, cfg) {
     const files = new Set(tracked)
     const tests = new Set(), unmatched = [], covers = {}
     let why = null
+    const byStem = new Map()
+    for (const t of files) if (TEST_FILE.test(t)) {
+        const key = stem(t)
+        if (!byStem.has(key)) byStem.set(key, [])
+        byStem.get(key).push(t)
+    }
     for (const p of changed) {
         if (docsOnly([p], cfg)) continue
         if (TEST.test(p)) {
             if (!TEST_FILE.test(p)) why ??= `a test helper or fixture changed (${p})`
             else if (files.has(p)) tests.add(p)
+            else why ??= `a test was deleted (${p})`
         } else {
-            const hit = [...files].filter((t) => TEST_FILE.test(t) && stem(t) === stem(p))
+            const hit = byStem.get(stem(p)) ?? []
             if (hit.length) { hit.forEach((t) => tests.add(t)); covers[p] = hit } else unmatched.push(p)
         }
     }
@@ -77,7 +82,7 @@ export function fullRunReasons(files, labels, cfg, selection) {
             if (n) out.push(`shared or verification file ${n}`)
         }
     }
-    const lines = files.filter((f) => names(f).some((n) => !TEST.test(n) && !docsOnly([n], cfg))).reduce((n, f) => n + f.additions + f.deletions, 0)
+    const lines = codeFiles(files, cfg).reduce((n, f) => n + f.additions + f.deletions, 0)
     if (lines > cfg.review.self_check_max_lines) out.push(`${lines} changed code lines (limit ${cfg.review.self_check_max_lines})`)
     if (!selection.ok) out.push(`test selection undeterminable (${selection.why})`)
     // a test this pull request adds next to its own code is no evidence that the code was already covered

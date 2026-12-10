@@ -2,6 +2,17 @@
 
 ## 0.9.0
 
+### Reliability and workflow refinements
+
+- Simplify Quick guidance to only the differences from the shared workflow; reuse current coordinator queue rows and avoid redundant tracker reads after handoff. Batch setup/sync generation commands and configuration decisions, and share code-path classification across risk and Quick verification without changing verification policy.
+
+- Recover trusted pre-PR claims without Projects; use actual merge chronology for handoffs. Share test-name recognition (including standalone Python tests), and expose eligible XS batch candidates in queue output to avoid reading entire tickets for triage. Align flow precedence, review reuse and soft reporting budgets without changing Quick verification policy.
+
+- Keep the cooperative review model and exact-head checks; explicit changes-requested decisions survive neutral comments. Quick reuses sufficient external reviews and retains owner confirmation for inline-only reviews. Optional notification-only bot exclusions never hide structured reviews or inline findings.
+- Keep local verification logs private, publish concise failure summaries and avoid concurrent same-head worktree conflicts. Deleted tests trigger full verification; index test paths once. Project-free queues recover handoff state from existing trusted summary comments.
+- Prefer impact over file count when classifying risk, selected models and proportional reasoning effort, useful optional metadata, and evidence appropriate to UI behavior. One/three review rounds are default budgets, with a justified extra round for a small actionable blocker; preserve verification and review floors. Raise the default no-test-change self-check limit from 20 to 40 lines, keeping custom limits.
+- Reuse verified briefs and facts, reduce duplicate reads, and keep reporting formats concise and flexible. Updated documentation and regression coverage; no new mode, dependency or required setup step. Version remains 0.9.0; no new token-savings claim.
+
 ### Highlights
 
 - **Genuinely optional workflow.** Quick is the recommended starting mode for new installations; existing configurations keep their meaning. Off mode takes precedence over ticket orchestration, review, merge, practice and domain rules. Explicitly requested standalone techniques remain available.

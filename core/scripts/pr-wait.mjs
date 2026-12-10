@@ -339,6 +339,8 @@ function pollReviewers(S) {
     S.reviewers = [...known].sort().map((login) => {
         const mine = (x) => x.user?.login === login
         const onHead = reviews.filter((x) => mine(x) && x.commit_id === S.head)
+        // Opt out of notification-only bot activity, never structured reviews or inline findings.
+        if (cfg.review.ignore_bots.includes(login) && !onHead.length && !onHeadInline.some(mine)) return null
         const own = [...comments.filter(mine), ...onHeadInline.filter(mine)]
         const signs0 = [...onHead.map((x) => ms(x.submitted_at)), ...[...own.map(at), ...reactions.filter(mine).map((x) => ms(x.created_at))].filter((t) => t > since)]   // a review of the head counts whatever its time
         if (!signs0.length) return null
@@ -349,7 +351,7 @@ function pollReviewers(S) {
         const key = `${cfg.repo}#${target} ${S.head} ${since} ${login}`   // per repo and PR: the cache is shared by every run in the checkout
         const start = Math.min((firstSeen.get(key) ?? Infinity) + clockOffset, ...signs)
         firstSeen.set(key, start - clockOffset)
-        const last = onHead.at(-1)
+        const last = onHead.filter((x) => ['APPROVED', 'CHANGES_REQUESTED'].includes(x.state)).at(-1)
         if (last?.state === 'CHANGES_REQUESTED') return { login, state: 'changes', text: `changes requested (${S.head.slice(0, 7)}) ${last.html_url}` }
         // a review of the head is the result; else its latest comment with visible text, at its last edit (the start above keeps the first
         // sign). Its first comment, unedited, is shown at once (it can hold the findings) but marked `first comment` while the window runs:

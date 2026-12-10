@@ -15,8 +15,11 @@ export const tierOf = (labels) => {
     return TIERS[ranks.length ? Math.max(...ranks) : 1]
 }
 
-export const TEST = /(^|\/)(tests?|__tests__|spec)\/|[._-](test|spec)\.[^/]+$/
+export const TEST_FILE = /(^|\/)(test_[^/]+|[^/]*[._-](test|spec)\.[^/]+)$/
+export const TEST = new RegExp(String.raw`(^|\/)(tests?|__tests__|spec)\/` + '|' + TEST_FILE.source)
 export const names = (f) => [f.filename, f.previous_filename].filter((n) => typeof n === 'string')
+// Renamed code still counts when either path is code.
+export const codeFiles = (files, cfg) => files.filter((f) => names(f).some((n) => !TEST.test(n) && !docsOnly([n], cfg)))
 
 /** A change with no readable line count (binary, mode-only, empty): its size is unknown, so it is never trusted. A pure rename is the exception. */
 export const noLines = (f) => f.additions + f.deletions === 0 && f.status !== 'renamed'
@@ -42,8 +45,7 @@ export function minimumLane(files, labels, cfg) {
             const hit = alwaysReviewHit(f, cfg)
             if (hit) { reasons.push(`path ${hit} always needs a review`); strong.push(`path ${hit}`) }
         }
-        // a renamed file is test or docs only when both its names are: code renamed into tests keeps counting
-        const code = files.filter((f) => names(f).some((n) => !TEST.test(n) && !docsOnly([n], cfg)))
+        const code = codeFiles(files, cfg)
         const lines = code.reduce((n, f) => n + f.additions + f.deletions, 0)
         for (const f of code) if (noLines(f)) { reasons.push(`${f.filename} changed without a readable line count (binary?)`); strong.push(`${f.filename} has no readable size`) }
         // shortcut: 4 x the self-check limit is the "very large" line for a strong reviewer; give it its own review key if the Run lines show it misfires
@@ -70,7 +72,7 @@ export const flowOf = (cfg, perTicket) => {
     return perTicket.length > 0 && perTicket.every((labels) => one(labels) === 'quick') ? 'quick' : 'advanced'
 }
 
-const FLOW_TEXT = { quick: 'quick (at most 1 fix round)', advanced: 'advanced (at most 3 review rounds)', off: 'off' }
+const FLOW_TEXT = { quick: 'quick (default 1 fix round)', advanced: 'advanced (default 3 review rounds)', off: 'off' }
 /** The printed form of laneOfPull: `Flow:`, `Lane:`, one `Reason:` per rule, then `pr-reviewer class:`. Shared by risk.mjs and pr-wait.mjs. */
 export const laneLines = ({ lane, reasons, reviewer, flow }) => [...(flow ? [`Flow: ${FLOW_TEXT[flow]}`] : []), `Lane: ${lane}`, ...reasons.map((r) => `Reason: ${r}`),
     reviewer.cls === 'strong' ? `pr-reviewer class: strong (${reviewer.why.join('; ')})` : 'pr-reviewer class: standard']
@@ -89,6 +91,6 @@ export function laneOfPull(cfg, pull, pr) {
     const extra = [...(tickets.length ? [] : ['no "Ticket #N" in the PR title or body']), ...issues.filter(([, i]) => i.pull_request).map(([n]) => `#${n} is a pull request, not a ticket`), ...(files.length === pull.changed_files ? [] : ['the file list is incomplete'])]
     const partial = files.length !== pull.changed_files   // an incomplete list hides the size and the paths: the class goes up
     const reviewer = { cls: partial || lane.reviewer.cls === 'strong' ? 'strong' : 'standard', why: [...lane.reviewer.why, ...(partial ? ['the file list is incomplete'] : [])] }
-    const flow = tickets.length ? flowOf(cfg, issues.map(([, i]) => i.labels.map((l) => l.name ?? l))) : cfg.mode === 'off' ? 'off' : 'advanced'   // a pull request that names no ticket runs the advanced flow
+    const flow = flowOf(cfg, issues.map(([, i]) => i.labels.map((l) => l.name ?? l)))   // a pull request that names no ticket runs the advanced flow
     return { lane: extra.length ? 'review' : lane.lane, reasons: [...extra, ...lane.reasons], size: extra.length === 0 && lane.size, ticket: tickets[0] ?? null, reviewer, flow, files, labels }
 }
