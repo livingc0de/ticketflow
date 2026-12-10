@@ -23,7 +23,7 @@ const standardRuleset = (over = {}) => ({ ...old(), rules: [{ type: 'deletion' }
 function run(args, map, over) {
     const dir = tempDir('protect-')
     const gh = fakeGh(dir, {
-        [R]: repo(), [`${R}/branches/main`]: { name: 'main' }, [`${R}/branches/main/protection`]: NOT_PROTECTED, [`${R}/rulesets`]: [],
+        [R]: repo(), [`${R}/branches/main`]: { name: 'main' }, [`${R}/branches/main/protection`]: NOT_PROTECTED, [`${R}/rulesets`]: [], [`${R}/rules/branches/main`]: [],
         ...map,
     })
     const r = spawnSync(process.execPath, [script, ...args, '--config', writeConfig(dir, over)], { encoding: 'utf8', env: gh.env })
@@ -92,7 +92,7 @@ test('--apply: current ruleset printed, then ruleset, read-back, with this exact
     const before = old({ rules: [{ type: 'deletion' }, { type: 'pull_request', parameters: standardPr }, standardChecks('lint')] })
     const r = run(['--apply'], { ...listed(before), [`PUT ${R}/rulesets/11`]: { id: 11 }, [`${R}/rulesets/11`]: seq(before, old({ rules: [{ type: 'deletion' }, { type: 'pull_request', parameters: standardPr }, standardChecks('lint', 'CI / Gate'), { type: 'non_fast_forward' }] })) })
     assert.equal(r.status, 0, r.stderr)
-    assert.deepEqual(r.sequence, ['GET repo', 'GET branches/main', 'GET rulesets?per_page=100', 'GET rulesets/11', 'GET branches/main/protection', 'PUT rulesets/11', 'GET rulesets/11'])
+    assert.deepEqual(r.sequence, ['GET repo', 'GET branches/main', 'GET rulesets?per_page=100', 'GET rulesets/11', 'GET branches/main/protection', 'PUT rulesets/11', 'GET rulesets/11', 'GET rules/branches/main'])
     assert.ok(r.stdout.indexOf('current ruleset (rollback') > r.stdout.indexOf('ruleset.rules'))
     assert.match(r.stdout, /"name": "main"/)
     const create = run(['--apply'], { [`POST ${R}/rulesets`]: { id: 30 }, [`${R}/rulesets/30`]: standardRuleset({ id: 30, rules: [{ type: 'deletion' }, { type: 'non_fast_forward' }, { type: 'pull_request', parameters: { ...standardPr, allowed_merge_methods: undefined } }, standardChecks('CI / Gate')] }) })
@@ -372,4 +372,11 @@ test('--release-gate: two rulesets or a broad one exit 2; after a release the pl
     assert.equal(back.status, 1); assert.match(back.stdout, /required_status_checks/)
     const again = releasedRuleset(released(old()), config())
     assert.deepEqual(again.lines, [])
+})
+
+ test('--release-gate refuses to claim off when an inherited effective rule remains', () => {
+    const r = run(['--apply', '--release-gate'], { [`${R}/rules/branches/main`]: [standardChecks('CI / Gate')] }, OFF)
+    assert.equal(r.status, 1, r.stderr)
+    assert.match(r.stderr, /effective branch protection still requires/)
+    assert.deepEqual(r.writes, [])
 })
