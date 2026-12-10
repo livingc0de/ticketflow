@@ -11,7 +11,7 @@ Start from `<TF>/core/templates/config.json` and write the result to `.ticketflo
 | `verify.command` | in order: the `verify` script, the `test` script, a Makefile target, `pytest`, `cargo test`, `go test ./...` |
 | `mode` | Recommend `quick` for routine delivery, `advanced` for teams needing the full workflow, `off` only for explicit standalone techniques. Keep existing repository choices. |
 | `verify.mode` | `tiered` by default for new repos: Low/Normal verified locally, High/Critical and sensitive paths in CI; `ci` for GitHub-only, `local` for one local verification |
-| `gate` | `CI / Gate` and `Verify`, or the context already required (`gh api repos/<R>/rules/branches/<b>` and `gh api repos/<R>/branches/<b> --jq .protection.required_status_checks.contexts`). `inherit` false |
+| `gate` | `CI / Gate` and `Verify`, or the context already required (`gh api repos/<R>/rules/branches/<b>` and classic protection); an explicit plan restriction means no native setup, not no verification. `inherit` false |
 | `docs_only` | docs = `^docs/` and `^[^/]+\.md$`; ask which of those are really code |
 | `areas` | existing `Area:` labels, else the top-level source directories. Labels in use outside the core set go to `custom/labels.json`; issue forms do not duplicate label choices in the body |
 | `environments` | detect the repository's documented deployment environments or existing `Environment:` labels; ask the owner to confirm the names. Keep `[]` when environments do not matter. Values become repository-specific `Environment:` labels; issue forms do not duplicate them in the body |
