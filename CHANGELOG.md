@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify effective inherited gate requirements, refuse mixed guard-command removal, and close off-mode project/review-thread mutation gaps. Local adaptive evidence rolls forward without resets and conservatively preserves resumed contradictions. Capture supports standard Windows npm/npx entrypoints and reports abandoned log markers without deleting uncertain live output. Preserve detailed engineering knowledge in an optional, section-scoped reference.
+
 - Mode off takes precedence over lifecycle and practice routing; the full transition includes releasing only TicketFlow's gate. Legacy unowned permissions require review. Backup-first uninstall preserves unrelated integration and historical work.
 - ICM-inspired context architecture adopts existing repository structures by default; optional migration requires separate approval. No compulsory numbered or underscore-prefixed folders.
 - Leaner command output, compact handoffs and observed efficiency reports; opt-in adaptive-efficiency adds approved capture import/refresh, limited deterministic command-repair learning, advisory loop warnings and reversible Claude tool-pruning suggestions. No automatic host settings changes or extra model calls.
