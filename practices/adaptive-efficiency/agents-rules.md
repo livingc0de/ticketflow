@@ -1,0 +1,1 @@
+- Adaptive efficiency (opt-in): once per engineering session read the compact local report; use bounded loop warnings for repeated checks, never skip required evidence. See `.ticketflow/docs/TOKEN-BUDGET.md`.
