@@ -13,12 +13,14 @@ Read mode before routing. In `off`, use this method only when explicitly request
 
 ## 1. Understand and plan
 
-- Read the code and docs the request touches first, and never ask what they already answer.
+- Read the code and scoped docs the request touches first. Never ask what they answer or reopen a settled decision. When the intended outcome is genuinely unknown, ask why before proposing a solution. Do not ask procedural questions that change no product outcome.
 - A clear request: just do it. A vague or risky one: play it back in two sentences, then ask the one question that changes the most and say why. Offer 2-3 approaches with a recommendation only when a real choice is open. "Go" or "your call" proceeds on the defaults you stated.
 - **Plan in proportion.** Dispatch the `ticket-planner` role with a plain brief (the request, what you read, decisions made; no ticket is needed) when any planner trigger holds, judged from the code you read: (1) the work is `high` or `critical` (access, money, data migrations, concurrency, legal, production config, three or more subsystems); (2) a real design choice is still open (two or more defensible approaches with different consequences); (3) the change is cross-cutting: a second subsystem, or about 6 or more files; (4) a bug whose root cause is unclear after one reproduction and one trace; (5) two failed attempts at the same failure; (6) the user asks. Its Open decisions go to the user. Without a trigger, write a 3-8 line inline plan (files, approach, tests, risks) and build it; if the diff outgrows it, dispatch the planner for the rest. The length of the request does not decide. When torn on a `normal` change, plan inline and escalate if the diff outgrows it.
 - Record decisions where they last: the ticket's Decisions and acceptance criteria, else the final report.
 
 ## 2. The smallest complete change
+
+For architecture, new subsystems or context-structure changes, read `.ticketflow/docs/ARCHITECTURE.md`; preserve clear responsibilities, canonical contracts and scoped guidance. Use its walk test only when the structure changes.
 
 Stop at the first rung that holds: it does not need to exist (a speculative need is skipped, in one line) -> the codebase already has it (reuse) -> the standard library -> a native platform feature -> an installed dependency -> one line -> only then the least new code. Judge the cost of owning the change (code, options, dependencies, config, docs to maintain), not lines alone.
 
@@ -42,11 +44,11 @@ Work in one context. Delegate only when it pays:
 | Independent failures (different files, no shared state) | one helper each; inside a ticket one at a time (a lead has one specialist slot), several at once only on a plain request and within any limit the user set |
 | A plan task marked `review: task` (only `high` and `critical` plans mark any) | dispatch the `pr-reviewer` role in diff mode on that task's commits; fix its blockers before the next task |
 
-Never delegate a deterministic command, a lookup, or one small task.
+Never delegate a deterministic command, a lookup, or one small task. Batch same-shaped independent small edits in one context; collect all review findings into one fix pass before requesting a delta review. Pass file paths and verified SHAs, not copied transcripts or entire diffs.
 
 ## 4. Verify
 
-- Every claim ("fixed", "passes", "reviewed", "deployed") names the command run after the last change and what it printed. No such command, no claim. A helper's report is checked against the diff, not trusted.
+- For noisy deterministic checks use `node .ticketflow/scripts/capture.mjs -- <command> [args...]` when suitable; preserve complete logs and investigate failures in full as needed. Every claim ("fixed", "passes", "reviewed", "deployed") names the command run after the last change and what it printed. No such command, no claim. A helper's report is checked against the diff, not trusted.
 - Turn each rule of the request and the guides into an invariant question ("can any unit exceed its budget?") and sweep the whole diff for it.
 - What could not run is listed under "Not checked", never claimed.
 
