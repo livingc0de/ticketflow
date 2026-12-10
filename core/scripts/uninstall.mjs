@@ -10,6 +10,7 @@ import { readManifest, runtimeState, relPath } from '../lib/manifest.mjs'
 import { FILES, parseBlocks, mergeClaudeSettings } from '../lib/render.mjs'
 import { askPatterns } from '../lib/guard.mjs'
 import { MARKER } from '../lib/stubs.mjs'
+import { statePath } from '../lib/adaptive-efficiency.mjs'
 
 const fail = (m) => { throw new Error(m) }
 const within = (root, path) => { const r = relative(root, path); return r === '' || (r !== '..' && !r.startsWith('..' + sep) && !isAbsolute(r)) }
@@ -38,6 +39,8 @@ main('uninstall', () => {
     const state = runtimeState(root, manifest)
     for (const p of [...state.edited, ...state.untracked, ...state.held]) console.log('review/backup: ' + p)
     const changes = new Map(), blockers = [], dirs = []
+    const learned = statePath(root)
+    if (lstatSync(learned, { throwIfNoEntry: false }) || lstatSync(learned + '.lock', { throwIfNoEntry: false })) blockers.push('local adaptive-efficiency state remains in Git metadata; stop active sessions, archive if desired, then run adaptive-efficiency.mjs clear --standalone --yes before uninstall (inspect a stale lock manually)')
     const stage = (p, before, after = null) => changes.set(p, { before, after })
     const archive = (p) => {
         const abs = file(p), st = lstatSync(abs)
