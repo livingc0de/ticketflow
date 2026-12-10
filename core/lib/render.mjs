@@ -234,7 +234,7 @@ export function mergeClaudeSettings(existing, { allow, ask }, owned = {}) {
  * template: its `hooks` has one event, whose first entry is ours (its command runs scripts/guard.mjs); other top-level keys of the
  * template (a `version`) are added only when the file lacks them. Ours is matched by command, as a flat entry or inside a group's `hooks`.
  */
-export function mergeHooks(existing, template, runtimeRel) {
+export function mergeHooks(existing, template, runtimeRel, enabled = true) {
     const event = Object.keys(template.hooks)[0], entry = template.hooks[event][0]
     const obj = existing === null ? {} : parseJson(existing)
     if (obj === undefined) return { conflict: 'the hooks file is not valid JSON' }
@@ -251,7 +251,7 @@ export function mergeHooks(existing, template, runtimeRel) {
             if (kept.length) rest.push({ ...item, hooks: kept })
         } else rest.push(item)
     }
-    rest.splice(at < 0 ? rest.length : at, 0, entry)
+    if (enabled) rest.splice(at < 0 ? rest.length : at, 0, entry)
     const extra = Object.fromEntries(Object.entries(template).filter(([k]) => k !== 'hooks' && !Object.hasOwn(obj, k)))
     const next = { ...extra, ...obj, hooks: { ...obj.hooks, [event]: rest } }
     return { text: existing !== null && JSON.stringify(next) === JSON.stringify(obj) ? existing : json(next), notes: [] }
@@ -261,10 +261,11 @@ export function mergeHooks(existing, template, runtimeRel) {
 export const mergeCodexHooks = (existing, entry, runtimeRel) => mergeHooks(existing, { hooks: { PreToolUse: [entry] } }, runtimeRel)
 
 /** A JSON file of named entries (Antigravity `hooks.json`): the template's top-level keys replace the same keys, every other key is kept. */
-export function mergeKeys(existing, template) {
+export function mergeKeys(existing, template, enabled = true) {
     const obj = existing === null ? {} : parseJson(existing)
     if (!isObject(obj)) return { conflict: obj === undefined ? 'the file is not valid JSON' : 'the file is not a JSON object' }
-    const next = { ...obj, ...template }
+    const next = { ...obj, ...(enabled ? template : {}) }
+    if (!enabled) for (const key of Object.keys(template)) if (JSON.stringify(obj[key]) === JSON.stringify(template[key])) delete next[key]
     return { text: existing !== null && JSON.stringify(next) === JSON.stringify(obj) ? existing : json(next), notes: [] }
 }
 
@@ -396,7 +397,7 @@ export function renderFile(file, tpl, existing, { cfg, vars, runtimeRel, owned =
         }
         case 'hooks': case 'keys': case 'opencode': {
             const template = JSON.parse(rendered)
-            const merge = (text) => file.kind === 'hooks' ? mergeHooks(text, template, runtimeRel) : file.kind === 'keys' ? mergeKeys(text, template)
+            const merge = (text) => file.kind === 'hooks' ? mergeHooks(text, template, runtimeRel, cfg.mode !== 'off') : file.kind === 'keys' ? mergeKeys(text, template, cfg.mode !== 'off')
                 : mergeOpencodeAsk(text, askPatterns(cfg, { scriptsDir: `${runtimeRel}/scripts` }), template)
             const r = merge(existing)
             if (alt !== null) return { conflict: `${file.alt} exists and has comments or trailing commas ticketflow cannot merge: add the proposed ask rules to it by hand and hold ${file.dest} (render --keep ${file.dest})`, proposal: r.conflict ? { ...merge(null), note: "only ticketflow's entries: merge them into your file by hand; your other settings are not in it" } : r }   // OpenCode reads both files
