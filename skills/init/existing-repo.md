@@ -2,6 +2,18 @@
 
 Work on the branch `chore/ticketflow-init`. Nothing is overwritten that ticketflow does not own: show the difference, then ask.
 
+## Adopt the existing context architecture (before the interview)
+
+The default is **adapt TicketFlow to the repository, not the repository to TicketFlow**. Do a bounded, read-only survey: list tracked top-level paths and workspace/package manifests; inspect the root and relevant nested agent instructions, existing context maps, architecture/ADR and domain docs, and build/test/deploy entry points. Exclude generated, dependency and vendor trees. Reuse existing maps and authoritative contracts; do not inventory every source file at install time.
+
+Present one concise recommendation with the setup interview:
+
+- **Keep (default):** an existing coherent structure is authoritative. Add a minimal managed entry that routes to existing docs and respect framework and monorepo boundaries. Do not copy rules into a second directory merely for TicketFlow.
+- **Improve context only:** where the survey finds duplicated instructions, missing routing or unclear module contracts, propose specific links or short scoped guides. Reuse existing `CONTEXT.md`, nested `AGENTS.md`, architecture docs and ADRs. Enable domain-guides only if its path-glob format fits or the owner approves adapting it; no forced relocation.
+- **Restructure (separate opt-in):** if a structural problem materially obstructs work, offer a dedicated architecture audit and migration PR. Use the procedure in `<TF>/core/docs/ARCHITECTURE.md`; no file movement, deletion, consolidation of unowned instructions or application reorganization as a side effect of setup.
+
+If a current guide or instruction already answers the question, link to it. Do not overwrite or replace an existing vendor-specific instruction file just to create a pointer: preserve its unique rules. Run a cold-start walk for one typical task using the existing/approved routes; report any unresolved gap in the setup PR. Installation need not wait for an optional migration.
+
 ## Conflicts
 
 **gen-stubs exits 1** (a skill or agent file with the same name exists and has no generated marker):
