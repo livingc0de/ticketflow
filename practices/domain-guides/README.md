@@ -7,7 +7,7 @@ detect: An existing docs/agents/ or .claude/rules/ folder, or an AGENTS.md longe
 
 # Practice: domain-guides
 
-A long AGENTS.md hides the rule that matters. Domain guides keep rules next to the area they govern and load only when relevant.
+A long AGENTS.md hides the rule that matters. Aim for a root entry map of about 60 lines when practical; link to canonical contracts rather than repeating them. Domain guides keep rules next to the area they govern and load only when relevant.
 
 ## What enabling it adds
 
@@ -26,13 +26,14 @@ paths:
 ---
 # Billing
 
-Invariants first, then the how-to.
+Purpose and boundary; canonical inputs and callers; outputs and invariants; relevant implementation paths; checks and expected evidence.
 ```
 
 - Frontmatter is a `paths:` list of globs, nothing else; it is required.
 - File name: lowercase letters, digits and dashes.
 - Size: about 100 lines. Split a guide that grows past it.
-- Order: invariants (what must always hold, who pays whom, what may never be done), then flows, then where the code lives.
+- Keep one canonical home for each fact. Name purpose, inputs, outputs, invariants, paths and checks. Link shared contracts instead of copying them.
+- When the structure changes, perform a cold-start walk: starting from AGENTS.md, locate the relevant guide, code and check within two further reads. Fix missing routing, not every directory.
 - A change in the area updates its guide in the same PR. A repo may keep its own guide table outside the managed AGENTS block.
 
 ## Extend it
@@ -41,4 +42,4 @@ List the guides and their owners in `.ticketflow/custom/domain-guides.md`. It ad
 
 ## Origin
 
-Distilled from two production monorepos.
+Distilled from two production monorepos; contract and walk-test ideas inspired by [ICM Architect](https://github.com/RinDig/icm-architect).
