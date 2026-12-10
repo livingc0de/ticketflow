@@ -31,6 +31,8 @@ With the **installed** runtime run `node .ticketflow/scripts/doctor.mjs --local`
 
 ## 4. Migrate the config
 
+A sync does not reorganize a repository or replace its existing context architecture. If this upgrade changes context routing, check the affected existing guides/entry points using the read-only adoption survey in `<TF>/skills/init/existing-repo.md`; otherwise reuse the previous decisions and skip the survey. Recommend any material restructure separately and do not implement it without the owner's approval.
+
 `node <TF>/core/lib/config.mjs migrate .ticketflow/config.json --write`. A question the notes added goes through `<TF>/skills/init/interview.md`. To enable a practice later, edit `practices` in the config here (for `live-verify` also set `live_verify_skill` to `live-verify`).
 
 ## 5. Update
