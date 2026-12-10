@@ -14,8 +14,8 @@
  * A ticket's PRs are the latest 100 of the repository plus the pull requests its timeline shows as cross-referencing it (a quiet older
  * ticket is found that way); both are matched by a branch named `issue-<N>-...` (after an optional prefix/). More than 100 cross-references of an issue, or an unreadable
  * answer, is an error (exit 2), never a guessed state.
- * Only PRs whose head is in this repository count (a fork's branch name is not trusted). Without a project the handoff cannot be seen,
- * so a merged PR with no open one is `done` (the line says so). A tracker child of another repository is an error (exit 2); a
+ * Only PRs whose head is in this repository count (a fork's branch name is not trusted). Without a project, a trusted handoff
+ * marker for the latest merged PR counts as In Review; otherwise resume the handoff. A tracker child of another repository is an error (exit 2); a
  * `Depends on owner/other#N` ref of another repository keeps the ticket `waiting` (fail closed).
  * --ready: the open issues of this repo whose Project Status is Ready, by `Priority: P0..P3` label (none last), then number.
  * Tracker mode: `next` is the first not-done ordered child if it is ready, otherwise the first ready "any time" child.
@@ -137,15 +137,28 @@ main('queue', () => {
     const prsOf = (n) => pulls.filter((p) => new RegExp(`(^|/)issue-${n}-`).test(p.ref ?? '')).sort((a, b) => (b.state === 'open') - (a.state === 'open'))
         .map((p) => ({ number: p.number, sha: String(p.sha).slice(0, 7), state: p.state }))
 
-    // one definition of done for a listed ticket and for a dependency
-    const isDone = (t) => ticketState({ closed: t.state === 'closed', status: statusOf(t), prs: prsOf(t.number), project: !!P }) === 'done'
+    // Only fetch comments for open, merged tickets without a board; never load their bodies into agent context.
+    const handoffs = new Map()
+    const handedOff = (t, prs) => {
+        if (P || t.state === 'closed' || prs.some((p) => p.state === 'open')) return false
+        const latest = prs.filter((p) => p.state === 'merged').sort((a, b) => b.number - a.number)[0]
+        if (!latest) return false
+        if (!handoffs.has(t.number)) {
+            const marker = `<!-- ticketflow:summary pr=${latest.number} -->`
+            handoffs.set(t.number, api(`${R}/issues/${t.number}/comments`, { paginate: true }).some((c) =>
+                ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(c.author_association) && String(c.body ?? '').startsWith(marker)))
+        }
+        return handoffs.get(t.number)
+    }
+    const stateOf = (t, prs, extra = {}) => ticketState({ closed: t.state === 'closed', status: statusOf(t), prs, handedOff: handedOff(t, prs), ...extra })
+    const isDone = (t) => stateOf(t, prsOf(t.number)) === 'done'
 
     const rows = tickets.map((t) => {
         const labels = t.labels.map((l) => l.name), prs = prsOf(t.number)
         const pending = deps.get(t.number).filter((m) => typeof m === 'string' || !isDone(all.get(m)))   // a ref of another repository is never known done
-        const state = ticketState({ closed: t.state === 'closed', status: statusOf(t), labels, prs, pending, project: !!P })
+        const state = stateOf(t, prs, { labels, pending })
         const needs = labels.filter((l) => l.startsWith('Needs:'))
-        const text = [`#${t.number} ${state} ${oneLine(t.title)}`, statusOf(t) && `[status: ${statusOf(t)}]`, ...prs.slice(0, 3).map((p) => `[pr: #${p.number} ${p.state} ${p.sha}]`), needs.length && `[needs: ${needs.join(', ')}]`, pending.length && `[after: ${pending.map((m) => (typeof m === 'string' ? m : `#${m}`)).join(', ')}]`, isAny(t) && '[any time]', state === 'done' && !P && t.state !== 'closed' && '[no project: handoff not visible]']
+        const text = [`#${t.number} ${state} ${oneLine(t.title)}`, statusOf(t) && `[status: ${statusOf(t)}]`, ...prs.slice(0, 3).map((p) => `[pr: #${p.number} ${p.state} ${p.sha}]`), needs.length && `[needs: ${needs.join(', ')}]`, pending.length && `[after: ${pending.map((m) => (typeof m === 'string' ? m : `#${m}`)).join(', ')}]`, isAny(t) && '[any time]', state === 'done' && !P && t.state !== 'closed' && '[handoff recorded]']
         return { t, state, text: text.filter(Boolean).join(' ') }
     })
 
