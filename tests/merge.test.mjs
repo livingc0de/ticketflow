@@ -509,7 +509,7 @@ test('merge: a second named ticket with Flow: Quick cannot make an advanced pull
     assert.match(r.stderr, /native branch rules unavailable on this GitHub plan/)
     refused(run({ extra, gate: status('failure') }), /CI \/ Gate is failure/)
     refused(run({ extra, reviews: [] }), /no submitted review/)
-    refused(run({ extra, threads: [thread('PRRT_free')] }), /unresolved review threads/)
+    refused(run({ extra, threads: [thread('PRRT_free')] }), /1 unresolved review thread\(s\)/)
     for (const [code, message] of [[403, 'Resource not accessible by integration'], [404, 'Not Found'], [429, 'rate limit exceeded'], [502, 'Upgrade to GitHub Pro']]) {
         refused(run({ extra: { [path]: { __status: code, __stderr: message } } }), /cannot read/)
     }
