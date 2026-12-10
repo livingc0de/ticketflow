@@ -915,3 +915,12 @@ test('the rendered quick scope and report job run as written: the scope sets qui
     const plain = '{"other":1}'
     assert.equal(mergeHooks(plain, template, '.ticketflow', false).text, plain)
 })
+
+test('off rendering removes draft gating and uses full Actions verification after the off transition', () => {
+    for (const mode of ['ci', 'local', 'tiered']) {
+        const ci = renderAll({ mode: 'off', verify: { mode }, gate: { inherit: true } }).get('.github/workflows/ci.yml')
+        assert.doesNotMatch(ci, /!github\.event\.pull_request\.draft/)
+        assert.match(ci, /HEAD\^1:\.ticketflow\/config\.json[^\n]* = off \]; then exit 0; fi/)
+        assert.ok(ci.indexOf('= off ]; then exit 0; fi') < ci.indexOf('docs-only.mjs'))
+    }
+})

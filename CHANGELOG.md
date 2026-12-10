@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify remote off and gate release before uninstall; run ordinary full CI after off is published, refuse PR-ready mutations in off, support bounded history rescans and allow justified isolated reviewer reproduction. Remove obsolete published benchmark results; retain the harness.
+
 - Support GitHub Free private and intentionally unprotected repositories without skipping verification or reviews. Explicit plan restrictions allow merge-method discovery from repository settings; off handles unavailable native protection without writes, and doctor warns about absent rulesets. Document Free-compatible CI, Projects, reviewers and deployment gating.
 
 - Verify effective inherited gate requirements, refuse mixed guard-command removal, and close off-mode project/review-thread mutation gaps. Local adaptive evidence rolls forward without resets and conservatively preserves resumed contradictions. Capture supports standard Windows npm/npx entrypoints and reports abandoned log markers without deleting uncertain live output. Preserve detailed engineering knowledge in an optional, section-scoped reference.

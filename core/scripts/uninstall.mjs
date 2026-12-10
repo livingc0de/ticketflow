@@ -5,7 +5,9 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSy
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { main } from '../lib/cli.mjs'
-import { loadConfig } from '../lib/config.mjs'
+import { api } from '../lib/gh.mjs'
+import { fileURLToPath } from 'node:url'
+import { loadConfig, validate } from '../lib/config.mjs'
 import { readManifest, runtimeState, relPath } from '../lib/manifest.mjs'
 import { FILES, parseBlocks, mergeClaudeSettings, mergeHooks, mergeKeys } from '../lib/render.mjs'
 import { askPatterns } from '../lib/guard.mjs'
@@ -118,6 +120,16 @@ main('uninstall', () => {
     const backup = resolve(values.backup)
     const parent = realpathSync(dirname(backup))
     if (within(root, join(parent, backup.split(sep).at(-1))) || existsSync(backup)) fail('--backup must be a new directory outside the repository')
+    // Check the published configuration and gate without changing GitHub. Local off alone is insufficient.
+    const remote = api(`repos/${cfg.repo}/contents/.ticketflow/config.json?ref=${encodeURIComponent(cfg.default_branch)}`)
+    if (remote?.encoding !== 'base64' || typeof remote.content !== 'string') fail('cannot verify published TicketFlow config')
+    const published = validate(JSON.parse(Buffer.from(remote.content, 'base64').toString('utf8')))
+    if (published.mode !== 'off' || published.repo !== cfg.repo || published.default_branch !== cfg.default_branch || published.gate.context !== cfg.gate.context) fail('published configuration must match the off repository, default branch and gate context before uninstall')
+    try {
+        execFileSync(process.execPath, [fileURLToPath(new URL('./protect.mjs', import.meta.url)), '--release-gate', '--config', file('.ticketflow/config.json')], { cwd: root, stdio: 'pipe' })
+    } catch (e) {
+        fail('cannot verify remote gate release; resolve protection before uninstall: ' + (e.stderr?.toString() || e.message).trim())
+    }
     // Copy and verify all affected bytes before any write/removal. Keep even custom files in the backup.
     mkdirSync(backup, { mode: 0o700 })
     for (const [p, change] of changes) {

@@ -15,7 +15,7 @@ export function cli(meta, name, usage, options, valid) {
         if (!valid(positionals, values)) throw new Error(`usage: ${name} ${usage}`)
         const configFile = values.config ?? configPath(dirname(fileURLToPath(meta)))
         const cfg = loadConfig(configFile)
-        if (cfg.mode === 'off' && (['ticket', 'workspace', 'merge', 'sub-issue', 'thread'].includes(name) || (name === 'project' && !values['dry-run']))) {
+        if (cfg.mode === 'off' && (['ticket', 'workspace', 'merge', 'sub-issue', 'thread'].includes(name) || (name === 'project' && !values['dry-run']) || (name === 'verify-route' && values.ready))) {
             throw new Error('TicketFlow is off; use normal repository workflow (no TicketFlow lifecycle or gates)')
         }
         return { values, positionals, cfg, configFile }

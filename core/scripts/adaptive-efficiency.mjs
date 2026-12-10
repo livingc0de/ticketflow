@@ -9,11 +9,12 @@ import { repoRoot, commonDir, statePath, readState, changeState, environmentKey,
 main('adaptive-efficiency', () => {
     const { values, positionals } = parseArgs({ options: {
         'confirm-repo': { type: 'boolean' }, 'confirm-complete': { type: 'boolean' }, standalone: { type: 'boolean' }, yes: { type: 'boolean' },
-        candidate: { type: 'string', multiple: true },
+        candidate: { type: 'string', multiple: true }, rescan: { type: 'boolean' },
     }, allowPositionals: true })
     const [action, ...files] = positionals
+    if (values.rescan && (action !== 'report' || values.standalone)) throw Error('--rescan requires an enabled report')
     if (!['import', 'report', 'clear', 'history-source'].includes(action) || (action === 'import' ? !files.length || files.length > 100 : action === 'history-source' ? files.length !== 1 : files.length)) {
-        throw Error('usage: adaptive-efficiency.mjs import <capture>... [--confirm-repo] [--confirm-complete] | report [--candidate mcp__...] | history-source <absolute-directory|none> --yes [--confirm-repo] | clear --yes [--standalone]')
+        throw Error('usage: adaptive-efficiency.mjs import <capture>... [--confirm-repo] [--confirm-complete] | report [--candidate mcp__...] [--rescan] | history-source <absolute-directory|none> --yes [--confirm-repo] | clear --yes [--standalone]')
     }
     const root = repoRoot(), path = statePath()
     if (!values.standalone) {
@@ -64,7 +65,7 @@ main('adaptive-efficiency', () => {
     }
     if (!values.standalone) {
         try {
-            const result = refreshSource(path, commonDir())
+            const result = refreshSource(path, commonDir(), Date.now(), { rescan: values.rescan })
             if (result) console.log('History refresh: ' + result.checked + ' checked, ' + result.added + ' new sessions, ' + result.skipped + ' skipped.')
         } catch { console.log('History refresh unavailable; using existing evidence if readable.') }
     }

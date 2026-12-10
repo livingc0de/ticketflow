@@ -221,12 +221,12 @@ export function checkLoop(cwd, turn, args, evidence, success) {
 
 // An owner may nominate a directory of completed captures. Refresh is foreground, bounded and only on an enabled report.
 // Names, mtimes and sizes are hashed to skip unchanged captures without reading their content.
-export function refreshSource(path, repo, now = Date.now()) {
+export function refreshSource(path, repo, now = Date.now(), { rescan = false } = {}) {
     const source = readState(path).source
     if (!source) return null
     if (!stat(source.directory)?.isDirectory()) throw Error('approved capture directory unavailable')
-    const seen = new Set(source.seen ?? [])
-    const cursor = source.cursor
+    const seen = new Set(rescan ? [] : source.seen ?? [])
+    const cursor = rescan ? null : source.cursor
     const order = (a, b) => a.modified - b.modified || a.id.localeCompare(b.id)
     const candidates = readdirSync(source.directory, { withFileTypes: true })
         .filter((e) => e.isFile() && /\.jsonl?$/i.test(e.name))
@@ -261,9 +261,10 @@ export function refreshSource(path, repo, now = Date.now()) {
         const added = addSessions(data, sessions)
         const last = processed.at(-1)
         const next = { modified: last.modified, id: last.id }
-        if (!data.source.cursor || order(next, data.source.cursor) > 0) data.source.cursor = next
+        if (rescan || !data.source.cursor || order(next, data.source.cursor) > 0) data.source.cursor = next
         // Older versions stored up to 5000 fingerprints. Keep them during migration only.
-        if (data.source.seen?.length) data.source.seen = data.source.seen.slice(-5000)
+        if (rescan) data.source.seen = []
+        else if (data.source.seen?.length) data.source.seen = data.source.seen.slice(-5000)
         return { added, checked: processed.length, skipped }
     })
 }

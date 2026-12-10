@@ -13,7 +13,7 @@ Review one PR, diff or audit. Never edit, commit or push. Use the stub's action 
 ## Gather
 
 - The PR: use the caller's verified head, file list, ticket snapshot or review-package path if supplied; otherwise `gh pr view <PR> --json title,body,files,headRefOid` and `gh pr diff <PR>`. Note the head sha. When the brief names the previous reviewed head, read the delta since it and what it touches, not the whole PR again; the verdict still covers the PR at the head.
-- Do not check out the PR or run the test suite: the gate's success on the head is the test evidence. Run a command only when a claim cannot be decided by reading, and only if it needs no checkout or install.
+- Use the head's green gate as test evidence; do not routinely repeat CI. If a material suspected defect needs reproduction, run a targeted check in an isolated checkout of that exact head only when authorized and safe; otherwise ask the lead for evidence. Never alter the PR or execute untrusted code with credentials.
 - A `quick` brief (it says the flow is quick): review `gh pr diff <PR>` and the brief's facts only; read the ticket, AGENTS.md and callers only to settle a suspected blocker; post at most 10 lines.
 - While enabled, the ticket from `Ticket #N`, once: `node .ticketflow/scripts/issue.mjs <N>`; batch these first reads into one call. The brief carries what the caller verified (config values, `custom/` files, the previous reviewed head): do not read again what it states.
 - The touched files in full where the diff hides context, and the callers of every changed function.

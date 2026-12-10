@@ -162,6 +162,13 @@ test('approved history source refresh is bounded, deduplicated and ignores fresh
         assert.deepEqual(refreshSource(path, commonDir(dir)), { added: 1, checked: 3, skipped: 2 })
         assert.equal(refreshSource(path, commonDir(dir)), null)
         assert.equal(readState(path).sessions.length, 1)
+        const late = join(source, 'late.jsonl')
+        writeFileSync(late, fixture('late', repair, ['Bash'], true, dir))
+        const backdated = new Date(older.getTime() - 60000)
+        utimesSync(late, backdated, backdated)
+        assert.equal(refreshSource(path, commonDir(dir)), null)
+        assert.equal(refreshSource(path, commonDir(dir), Date.now(), { rescan: true }).added, 1)
+        assert.equal(readState(path).sessions.length, 2)
     } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
