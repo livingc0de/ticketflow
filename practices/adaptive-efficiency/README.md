@@ -12,7 +12,7 @@ A small deterministic adaptation of TokenEconomizer, independent of tickets and 
 ## What enabling it adds
 
 - One AGENTS line. Read the compact local report once per active engineering session, not per ticket or tool call.
-- Learn from completed, explicitly selected Claude Code native JSONL / stream-json and Codex exec JSONL captures using the core script. A narrow allowlist of command repairs avoids injecting instructions from untrusted logs. Three completed sessions in the same worktree are needed; dated contradictions reset evidence and undated contradictions withhold advice. Native logs need explicit completion confirmation. Optionally authorize a directory of completed captures for bounded foreground refresh on later reports.
+- Learn from completed, explicitly selected Claude Code native JSONL / stream-json and Codex exec JSONL captures using the core script. A narrow allowlist of command repairs avoids injecting instructions from untrusted logs. Three completed sessions in the same worktree are needed; dated contradictions reset evidence and undated contradictions withhold advice. Native logs need explicit completion confirmation. Optionally authorize a directory of completed captures for bounded foreground refresh on later reports. Recent evidence rolls forward (up to 1000 sessions); contradictions from resumed logs are preserved. Backdated captures can be imported explicitly.
 - Optional repeated-failure warning for captured checks; pruning is a recommendation, not automatic denial.
 - Instructions, commands, limitations and cleanup: [TOKEN-BUDGET.md](../../core/docs/TOKEN-BUDGET.md) in the source; installed at `.ticketflow/docs/TOKEN-BUDGET.md`.
 
