@@ -67,7 +67,7 @@ export function parseGuide(text, path) {
     return { name, frontmatter: m[1], body: m[2].replace(/^\n+/, '').replace(/\s+$/, '') + '\n' }
 }
 
-export const OFF = 'If `.ticketflow/config.json` has `"mode": "off"`, TicketFlow is off: ignore this file and do the task as you would without TicketFlow.\n\n'
+export const OFF = 'If `.ticketflow/config.json` has `"mode": "off"`, TicketFlow is off: do not activate automatically. Only an explicitly requested standalone technique or role may run, without tickets, forced review or merge rules; never run the ticket lifecycle.\n\n'
 const note = (runtimeRel) => OFF + (runtimeRel === '.ticketflow' ? ''
     : `In this repository the runtime lives in \`${runtimeRel}/\`: read every \`.ticketflow/<path>\` as \`${runtimeRel}/<path>\`, except \`.ticketflow/config.json\` and \`.ticketflow/custom/\`.\n\n`)
 
