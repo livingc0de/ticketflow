@@ -58,7 +58,7 @@ repository entry / generated stub
   Git / gh REST & GraphQL / local files
 ```
 
-The engineering method can run without a ticket; mode off disables automatic orchestration. Keep pure computations in libraries and I/O at the boundary when practical. One deterministic script should replace a repeated mechanical multi-call procedure, not create another orchestrator. Never duplicate rules between generated files and canonical files.
+The engineering method can run without a ticket; mode off disables automatic orchestration. Its [optional engineering reference](../skills/engineering-method/engineering-reference.md) preserves nuanced guidance without enlarging the routine context. Keep pure computations in libraries and I/O at the boundary when practical. One deterministic script should replace a repeated mechanical multi-call procedure, not create another orchestrator. Never duplicate rules between generated files and canonical files.
 
 ### Module API map
 
@@ -83,7 +83,7 @@ Paths are `core/lib/<module>.mjs` in source or `.ticketflow/lib/<module>.mjs` wh
 | `quick` | `selectTests`, `quickTests`, `fullRunReasons`: conservative test selection and post-merge full-run reasons; CLI for CI. |
 | `wait` | `nextSleepSec`: deadline-bounded polling delay. |
 | `file-transaction` | `snapshotFiles`; snapshots bounded affected paths and restores original file bytes/modes on management failures. Mode uses internal read-only `--preview-mode` calls to render and gen-stubs; they emit affected paths without writes. |
-| `adaptive-efficiency` | `repoRoot`, `commonDir`, `statePath`, `environmentKey`, `readState`, `changeState`, `parseCapture`, `addSessions`, `recommendations`, `noteCheck`, `checkLoop`, `refreshSource`; FORMS. Optional local evidence parser, learning, lock-protected state, pruning and loop warning. |
+| `adaptive-efficiency` | `repoRoot`, `commonDir`, `statePath`, `environmentKey`, `readState`, `changeState`, `parseCapture`, `addSessions`, `recommendations`, `noteCheck`, `checkLoop`, `refreshSource`; FORMS. Optional local evidence parser, learning, bounded rolling retention, lock-protected state, pruning and loop warning. |
 
 All shipped executables and their side effects are cataloged in [Command reference](COMMANDS.md).
 
