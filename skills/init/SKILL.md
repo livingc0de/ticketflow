@@ -22,6 +22,8 @@ Rules: read START.md's rules first. Run every command from the target repo's roo
 
 ## 2. Interview
 
+For an existing repository, first do the bounded read-only adoption survey in `existing-repo.md` (Adopt the existing context architecture). Include its recommendation in the same interview, never restructure automatically.
+
 Follow `interview.md`. It ends with a confirmed `.ticketflow/config.json`; then run `node <TF>/core/lib/config.mjs validate .ticketflow/config.json`.
 
 ## 3. Write the files
