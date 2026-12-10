@@ -27,7 +27,7 @@ With the **installed** runtime run `node .ticketflow/scripts/doctor.mjs --local`
 
 - An empty diff on a template means only the config changed: continue.
 - Otherwise offer (a) move the edit to `.ticketflow/custom/` or outside the managed block, then restore the file (recommended); or (b) keep the file with `--keep <path>` (not for stubs; runtime.mjs takes every kept path, render.mjs only the rendered files among them).
-- Held files from the last run are asked about again.
+- Present all held/edited files in one decision table, including previously held files. Confirm only changes or unresolved choices.
 
 ## 4. Migrate the config
 
@@ -37,11 +37,13 @@ A sync does not reorganize a repository or replace its existing context architec
 
 ## 5. Update
 
+Run in one shell call, in order with `&&` (stop on failure):
+
 1. `node <TF>/core/scripts/runtime.mjs <TF> . [--keep <path>]...` (pass every kept path)
 2. `node .ticketflow/scripts/gen-stubs.mjs .ticketflow .`
 3. `node .ticketflow/scripts/render.mjs .ticketflow/templates . [--keep <path>]...` (only the kept rendered files, such as `.github/workflows/ci.yml`)
 
-Exit 1: resolve as `<TF>/skills/init/existing-repo.md` section Conflicts says, then run the step again. Exit 2: stop.
+Exit 1: resolve as `<TF>/skills/init/existing-repo.md` section Conflicts says, then rerun the failed step and continue. Exit 2: stop.
 
 ## 6. Check
 

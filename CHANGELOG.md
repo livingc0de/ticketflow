@@ -4,6 +4,8 @@
 
 ### Reliability and workflow refinements
 
+- Simplify Quick guidance to only the differences from the shared workflow; reuse current coordinator queue rows and avoid redundant tracker reads after handoff. Batch setup/sync generation commands and configuration decisions, and share code-path classification across risk and Quick verification without changing verification policy.
+
 - Recover trusted pre-PR claims without Projects; use actual merge chronology for handoffs. Share test-name recognition (including standalone Python tests), and expose eligible XS batch candidates in queue output to avoid reading entire tickets for triage. Align flow precedence, review reuse and soft reporting budgets without changing Quick verification policy.
 
 - Keep the cooperative review model and exact-head checks; explicit changes-requested decisions survive neutral comments. Quick reuses sufficient external reviews and retains owner confirmation for inline-only reviews. Optional notification-only bot exclusions never hide structured reviews or inline findings.

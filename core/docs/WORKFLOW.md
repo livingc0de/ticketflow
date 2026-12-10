@@ -212,7 +212,7 @@ Plain requests are enough:
 
 The orchestrator is a coordinator only. It never edits files, merges or reads code. For each ticket it dispatches a **fresh ticket
 lead**, a helper that starts with an empty head (never a copy of the orchestrator's conversation) and follows `implement-ticket`
-unchanged: claim, plan, build, verify, review, merge, hand off. The lead answers with one line, `Result #N: ...`.
+unchanged: claim, plan, build, verify, review, merge, hand off. The lead receives the current queue row and answers with `Result #N: ...` plus material evidence. The coordinator refreshes the queue, so the lead need not separately query the tracker after handoff.
 
 In a list or the ready backlog (never a tracker's children, whose order and stop conditions matter), tickets labelled `Effort: XS` without a `Security`, `Needs:`, `Tier: High` or `Tier: Critical` label may share a lead: at most 3 that are `ready`, worked one after another with one pull request each, and the lead returns one `Result` line per ticket. A batch uses one lead slot, the lead goes on to the next ticket only after the previous one merged (or needed a decision without a pull request), and on anything else it stops there and reports the rest as `not started`. Anything larger, and every ticket already started, keeps its own fresh lead, which stays the default.
 

@@ -1,6 +1,6 @@
 # Interview
 
-Start from `<TF>/core/templates/config.json` and write the result to `.ticketflow/config.json` (the schema is `<TF>/core/docs/CONFIG.md`). Detect first, then show every detected value in one table with your recommendation first, and get it confirmed. Ask only what is left, one question at a time. Never invent a value you could not detect: leave the default and say so.
+Start from `<TF>/core/templates/config.json` and write the result to `.ticketflow/config.json` (the schema is `<TF>/core/docs/CONFIG.md`). Detect first; show one table of detected values and recommended defaults, highlighting choices that need the owner. Confirm the configuration once, grouping unresolved independent choices rather than asking about each default. Never invent a value you could not detect: leave the default and say so.
 
 | Config row | How to detect or recommend |
 |---|---|

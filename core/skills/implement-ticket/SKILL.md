@@ -7,18 +7,18 @@ description: Use when asked to implement, continue or fix a GitHub ticket ("impl
 
 **Mode gate:** read `.ticketflow/config.json` first. In `off`, stop; no ticket workflow or side effects. Explicit standalone engineering/planning remains available.
 
-- This skill is the whole flow for ticket work. Actions (dispatch a role, ask the user, wait for a script) are done as the action map your stub names says (`.ticketflow/agents-map/generic.md` without one). How the work is done (planner triggers, test first, debugging, the smallest change, delegation, evidence before claims, no other plugin's flow on top) is `.ticketflow/skills/engineering-method/SKILL.md`; read it before step 2.
+- Follow the action map in your stub (`.ticketflow/agents-map/generic.md` without one). Read `.ticketflow/skills/engineering-method/SKILL.md` before step 2; it owns the engineering method and planner triggers.
 - `.ticketflow/custom/implement-ticket.md` adds to and overrides this skill, and `.ticketflow/custom/<name>.md` the part, role or doc of that name; read one only when the step 1 call listed it.
 
 ## 1. Read and claim
 
 - **Ticket:** the one named, or the first ordered unfinished child from `node .ticketflow/scripts/tracker-next.mjs <T>` (without a Project it prints the queue; use the ordered rows and resume state). "The next" is one ticket; "all" or a list goes to `orchestrate-tickets`; if unclear, ask.
-- **First read:** batch missing ticket (`node .ticketflow/scripts/issue.mjs <N>`), queue (`node .ticketflow/scripts/queue.mjs <N>`), config and custom-file inventory; reuse verified inputs from this session or caller, including a current queue row; refresh after material changes only. Read linked plans and relevant docs only. Later comments override the description. A statement about behaviour is checked in the code, never reinterpreted.
+- **First read:** batch missing ticket (`node .ticketflow/scripts/issue.mjs <N>`), queue (`node .ticketflow/scripts/queue.mjs <N>`) and custom-file inventory; reuse verified inputs from this session or caller, including a current queue row; refresh after material changes only. Read linked plans and relevant docs only; an already completed resume needs no planning or implementation reads. Later comments override the description. A statement about behaviour is checked in the code, never reinterpreted.
 - **Flow:** `off` stops. Critical or `Flow: Advanced` wins over `Flow: Quick`; otherwise the ticket override wins over the configured mode. For quick, read `.ticketflow/skills/implement-ticket/quick.md` now.
 - **Readiness gate:** scope, acceptance criteria and verification must be coherent and checkable against the code. A material gap (a decision, a criterion you cannot verify, an unmerged dependency): ask one targeted question; with a recommended default, set `Needs: Decision`, say so on the ticket and continue other unblocked work. A non-material gap: state your assumption in the claim comment.
-- **Already started:** `queue` shows an open PR (a closed one is history), `merged`, `done`, or `in-progress` with no PR (a crash after the claim): read `.ticketflow/skills/implement-ticket/resume.md`, which replaces Claim and Workspace. Never a second claim comment, worktree add or PR.
+- **Already started:** `queue` shows an open PR (a closed one is history), `merged`, `done`, or `in-progress` with no PR (a crash after the claim): read `.ticketflow/skills/implement-ticket/resume.md`, which routes the remaining work and replaces Claim and Workspace.
 - **Claim:** `node .ticketflow/scripts/ticket.mjs claim <N> [--label 'Tier: High']` (and `--label 'Flow: Quick|Advanced'` only when the user asked for that flow for this ticket) with the comment on stdin (heredoc, about 10 lines): the tier, material assumptions and a brief `Planning:` line (step 2). It assigns you, sets "In Progress" when `project` is set and posts once (a repeat keeps the existing comment and says when your text differs).
-- **Workspace:** `node .ticketflow/scripts/workspace.mjs <type>/issue-<N>-<slug>` (one call: fetch, ignore the worktrees dir, `git worktree add --no-track` from `origin/<default_branch>`, `verify.install`; it refuses a branch or directory that exists; a layout it cannot handle: the same steps by hand). Edit and test in the worktree; run `pr-wait`, `merge` and `local-verify` from the up-to-date primary checkout (`git -C <primary> pull --ff-only` first), so a branch never gates itself.
+- **Workspace:** `node .ticketflow/scripts/workspace.mjs <type>/issue-<N>-<slug>` (fetch, ignore the worktrees dir, create the worktree from `origin/<default_branch>` and install; for an unsupported layout use the same steps by hand without replacing an existing branch or directory). Edit and test in the worktree; run `pr-wait`, `merge` and `local-verify` from the up-to-date primary checkout (`git -C <primary> pull --ff-only` first), so a branch never gates itself.
 
 ## 2. Route
 
@@ -34,15 +34,13 @@ description: Use when asked to implement, continue or fix a GitHub ticket ("impl
 
 **Record a concise `Planning:` line** in the claim comment: `planner (strong class, effort X)` plus the plan's path once saved; `planned earlier: <path>, re-verified because ... by <planner | main session: files unchanged since <sha>>`; `inline: <the plan>` (`normal`, no trigger); `none (low)`. "Plan ready", model or effort text and a detailed description never count as planned.
 
-**Implementer:** use the selected model and normal effort for routine work. Escalate reasoning or delegate only genuinely hard pieces; do not re-plan the whole ticket.
+Use normal effort for routine implementation; escalate or delegate only difficult pieces, not the whole plan.
 
 ## 3. Implement, in this session
 
-Batch small edits and review fixes. Claim and handoff once; update only for material changes. Verify worktree and HEAD before writes. One conventional commit per task, `Refs #<N>` in the body, never a closing keyword. Work as the engineering-method skill says. A deviation from the plan gets one line in the PR's Review Notes.
+Batch edits and fixes; claim and handoff once, updating only for material changes. Verify worktree and HEAD before writes. One conventional commit per task, `Refs #<N>` in the body, never a closing keyword. Work as the engineering-method skill says. A deviation from the plan gets one line in the PR's Review Notes.
 
 **Scope discipline:** a related small problem (caused or exposed by the ticket, same flow or files) is fixed in this PR, tested and listed as "Also fixed"; so is every finding of a reviewer, CI, a smoke check or a delegated agent, or it is rejected with the reason; never leave an unticketed gap. Only a big (its own plan or tier, another subsystem, needs a decision) or unrelated problem gets its own issue (create-ticket), linked from this one; if fixing is cheaper than writing the issue, fix. Partial delivery: the rest gets its own issue. Never commit secrets or env files. Put this rule in every brief.
-
-**Several tickets** in one run: `orchestrate-tickets`.
 
 ## 4. Verify
 
@@ -56,7 +54,7 @@ Batch small edits and review fixes. Claim and handoff once; update only for mate
 
 1. Stage explicit paths (never everything), push.
 2. In one call run `node .ticketflow/scripts/queue.mjs <N>` and `gh pr create` from the template, starting `Ticket #<N>` (an open PR on another branch means another session got there first: stop and report). `ci` mode: ready. `tiered` and `local` mode: `--draft`, then the route of step 4. A new push repeats the route and the verification decision.
-3. Read `.ticketflow/skills/implement-ticket/review-cycle.md` at advanced review time for the wait, lane and fix procedure (Quick replaces this step).
+3. Advanced: read `.ticketflow/skills/implement-ticket/review-cycle.md` for the wait, lane and fix procedure. Quick: follow `quick.md`.
 4. Act on external results, review findings and unresolved threads; check the current head.
 5. Batch fixes; **Default budget: 3 review rounds** in advanced. Allow a justified extra round for a small, actionable blocker; stop on stalled or materially expanded work. Never merge unverified work or unresolved blockers.
 
@@ -70,7 +68,7 @@ From the primary checkout: `node .ticketflow/scripts/merge.mjs <PR>` when a `pr-
 ## 7. After the merge
 
 From the primary checkout (`git -C <primary> pull --ff-only`):
-- **Handoff:** `node .ticketflow/scripts/ticket.mjs handoff <N> --pr <PR>` with the summary on stdin (heredoc, about 15 lines plus the Run line): what merged (PR and merge commit), the evidence, the decisions applied, the assumptions, "Also fixed", the follow-ups (each with its issue number), what was not verified. It sets "In Review" when `project` is set and posts once per PR (a repeat says when your text differs). The issue stays open; Done (`project.mjs status <N> Done` if set, then `gh issue close <N>`) only when the owner asks; Blocked only with a comment naming the blocker and the next action. A tracker child: after the summary run `tracker-next.mjs <T>` for your report.
+- **Handoff:** `node .ticketflow/scripts/ticket.mjs handoff <N> --pr <PR>` with the summary on stdin (about 15 lines, fewer for simple work): what merged (PR and merge commit), the evidence, the decisions applied, the assumptions, "Also fixed", the follow-ups (each with its issue number), what was not verified. It sets "In Review" when `project` is set and posts once per PR (a repeat says when your text differs). The issue stays open; Done (`project.mjs status <N> Done` if set, then `gh issue close <N>`) only when the owner asks; Blocked only with a comment naming the blocker and the next action. For a tracker child, run `tracker-next.mjs <T>` only if the caller is not already refreshing the tracker queue.
 - **Suggested Run line** when useful for later diagnosis (omit unknown or inapplicable fields; report extra rounds): `Run: tier <t> · main <model>/<effort> · planner <matches the Planning line> · reviewer <names | pr-reviewer/class/effort | self-check | none> · flow <quick|advanced> · review rounds <n>/<budget> · CI runs <n> · fallback <yes|no>`.
 - **Cleanup:** remove the ticket worktree, delete the local branch and your scratch files, stop every shell and loop you started.
 - Read `.ticketflow/skills/implement-ticket/post-merge.md` only when `deploy_branch` is set, a check was deferred, or `custom/post-merge.md` was listed.

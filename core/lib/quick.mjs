@@ -1,9 +1,8 @@
 /**
  * The quick flow's test selection and its post-merge full-run decision. Pure functions, plus a small CLI for CI.
  *
- * `selectTests` picks, from the changed paths, the tracked test files that cover them (a test file by name or directory, a code file by the
- * test files that share its stem). Anything it cannot determine is `ok: false`, which means the full verify command runs: nothing is ever
- * silently skipped. `fullRunReasons` says whether a merged quick pull request still needs the full suite on the default branch.
+ * `selectTests` picks tracked tests by filename/stem; it is a heuristic, not a coverage proof. Unsafe or empty selections run full verification.
+ * `fullRunReasons` decides whether a merged quick PR still needs the full suite, including unmatched paths.
  *
  * CLI (CI scope step): `quick.mjs <PR> [--config f] < changed-names-NUL-separated`  prints the selected tests, space-separated, or nothing;
  *      any error exits 2 with nothing on stdout (a full run).
@@ -18,7 +17,7 @@ import { parseArgs } from 'node:util'
 import { configPath, DEFAULT_ALWAYS_REVIEW, loadConfig } from './config.mjs'
 import { docsOnly } from './docs-only.mjs'
 import { api } from './gh.mjs'
-import { alwaysReviewHit, flowOf, names, TEST, TEST_FILE, tierOf, ticketsOf } from './risk.mjs'
+import { alwaysReviewHit, codeFiles, flowOf, names, TEST, TEST_FILE, tierOf, ticketsOf } from './risk.mjs'
 
 // a test file proper: test_*, *.test.*, *_spec.*, ...; a path in a tests directory that is not one (a helper, a fixture) is shared support
 const SAFE = /^[\w.@][\w./@+-]*$/   // no space, quote or glob character: the list is expanded unquoted in a shell command
@@ -83,7 +82,7 @@ export function fullRunReasons(files, labels, cfg, selection) {
             if (n) out.push(`shared or verification file ${n}`)
         }
     }
-    const lines = files.filter((f) => names(f).some((n) => !TEST.test(n) && !docsOnly([n], cfg))).reduce((n, f) => n + f.additions + f.deletions, 0)
+    const lines = codeFiles(files, cfg).reduce((n, f) => n + f.additions + f.deletions, 0)
     if (lines > cfg.review.self_check_max_lines) out.push(`${lines} changed code lines (limit ${cfg.review.self_check_max_lines})`)
     if (!selection.ok) out.push(`test selection undeterminable (${selection.why})`)
     // a test this pull request adds next to its own code is no evidence that the code was already covered

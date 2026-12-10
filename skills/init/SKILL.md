@@ -28,11 +28,13 @@ Follow `interview.md`. It ends with a confirmed `.ticketflow/config.json`; then 
 
 ## 3. Write the files
 
+Run in one shell call, in order with `&&` (stop on failure):
+
 1. `node <TF>/core/scripts/runtime.mjs <TF> .` copies the runtime to `.ticketflow/` and writes the manifest.
 2. `node .ticketflow/scripts/gen-stubs.mjs .ticketflow .` writes the agent stubs.
 3. `node .ticketflow/scripts/render.mjs .ticketflow/templates .` writes CI, issue forms, PR template, AGENTS block, agent settings.
 
-Exit 1 from a step: resolve the conflicts as `existing-repo.md` section Conflicts says, then run the same step again. Exit 2: stop and report.
+Exit 1 from a step: resolve the conflicts as `existing-repo.md` section Conflicts says, then rerun that step and continue with the remaining steps. Exit 2: stop and report.
 
 When enabled, add `<worktrees_dir>/` to `.gitignore`; and write the `custom/` drafts the owner confirmed in the interview.
 

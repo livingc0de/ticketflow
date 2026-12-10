@@ -5,7 +5,7 @@
  * and again at merge, so changing labels without changing the head cannot weaken a green gate.
  */
 import { api } from './gh.mjs'
-import { ticketsOf } from './risk.mjs'
+import { names, ticketsOf } from './risk.mjs'
 import { NEVER_DOCS } from './config.mjs'
 
 export const localGate = (description = '') =>
@@ -45,7 +45,7 @@ export function verificationRoute(cfg, pull, files, issues) {
         return { route: 'ci', reason: 'high risk or unresolved decision' }
     // Repo/application-specific review paths must not silently change where full verification runs.
     // Only the universal verification configuration/workflow paths override the ticket tier.
-    if (files.some((f) => [f.filename, f.previous_filename].filter((n) => typeof n === 'string').some((n) => NEVER_DOCS.some((re) => re.test(n)))))
+    if (files.some((f) => names(f).some((n) => NEVER_DOCS.some((re) => re.test(n)))))
         return { route: 'ci', reason: 'verification configuration or workflow changed' }
     return { route: 'local', reason: 'Low/Normal ticket with no CI-only paths' }
 }

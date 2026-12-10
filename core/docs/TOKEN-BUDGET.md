@@ -29,7 +29,7 @@ Every word an agent loads costs time and money, and crowds out the code it shoul
 
 ## What a quick ticket loads
 
-The quick flow adds one on-demand file, `implement-ticket/quick.md` (read at step 1 when the effective flow is quick; about 2.7 KB). In return the ticket is read once, there is no repeat `queue` call, the claim and handoff comments are short, an adequate external review is reused or the review is one pass on the diff, with a default one fix round, and `claim --label` and `verify-route --ready` replace two separate GitHub calls in every flow.
+The quick flow adds one on-demand file, `implement-ticket/quick.md` (read at step 1 when the effective flow is quick; only the differences from the shared flow). In return the ticket is read once, there is no repeat `queue` call, current coordinator queue rows can be reused (the coordinator refreshes tracker state after handoff), the claim and handoff comments are short, an adequate external review is reused or the review is one pass on the diff, with a default one fix round, and `claim --label` and `verify-route --ready` replace two separate GitHub calls in every flow.
 
 ## What a ticket loads
 
