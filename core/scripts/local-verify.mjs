@@ -40,6 +40,7 @@ try {
     if (positionals.length !== 1 || !/^(\d+|[0-9a-f]{40})$/.test(target)) throw new Error('usage: local-verify.mjs <pr | 40-hex sha>')
     const path = configPath(here)   // always the checked-out config: it is verified below to equal origin's
     cfg = loadConfig(path)
+    if (cfg.mode === 'off') throw Error('TicketFlow is off; run ordinary repository checks instead')
     root = dirname(dirname(path))
 } catch (e) {
     console.error(`local-verify: ${e.message}`)
@@ -137,7 +138,7 @@ function main() {
 
     // 4. Guard.
     const method = allowed()
-    const fallbackWording = method === 'fallback' && (cfg.verify.mode === 'tiered' || cfg.mode === 'off')   // the Actions route (tiered High, or mode off) accepts only the fallback wording
+    const fallbackWording = method === 'fallback' && cfg.verify.mode === 'tiered'   // the tiered Actions route accepts only fallback wording
     if (!method) stop(3, `neither tiered local verification nor the refused-Actions fallback is allowed; nothing posted`)
 
     // 5. The target is runnable and up to date.

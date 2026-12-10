@@ -123,17 +123,17 @@ test('no allow rule lets an agent run mode.mjs set without a prompt', () => {
     for (const rule of t.permissions.allow) assert.ok(!re(rule).test('node {{runtime}}/scripts/mode.mjs set off'), rule)
 })
 
-test('mode.mjs set: a render conflict exits 1 with the new mode written; a config outside <repo>/.ticketflow exits 2', () => {
+test('mode.mjs set: a render conflict exits 1 without changing the mode; a config outside <repo>/.ticketflow exits 2', () => {
     const { dir, file } = repoWith({})
     mkdirSync(join(dir, '.github', 'workflows'), { recursive: true })
     writeFileSync(join(dir, '.github', 'workflows', 'ci.yml'), 'name: mine\n')   // a file without markers is a render conflict
     const r = run('set', 'quick', '--config', file)
     assert.equal(r.status, 1, r.stderr + r.stdout)
-    assert.equal(JSON.parse(readFileSync(file, 'utf8')).mode, 'quick')
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).mode, 'advanced')
     const stray = join(dir, 'x.json')
     writeFileSync(stray, readFileSync(file))
     assert.equal(run('set', 'off', '--config', stray).status, 2)
-    assert.equal(JSON.parse(readFileSync(stray, 'utf8')).mode, 'quick')
+    assert.equal(JSON.parse(readFileSync(stray, 'utf8')).mode, 'advanced')
 })
 
 test('the CI scope reads the mode of the pull request base (HEAD^1), not of the test merge commit', () => {

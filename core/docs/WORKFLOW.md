@@ -29,7 +29,7 @@ move the issue on merge.
 ## Modes
 
 `mode` in `.ticketflow/config.json` is `advanced` (the flow on this page; the default when the key is missing), `quick` or `off`. Switch it by editing the file or by asking the agent
-("switch ticketflow off"), which runs `node .ticketflow/scripts/mode.mjs set <mode>`: it validates, writes the key and renders what follows from it. Commit the result and merge it like any pull request; CI and
+("switch ticketflow off"), which runs `node .ticketflow/scripts/mode.mjs set <mode>`: it previews the managed render and stub changes, then applies them together with the config; on failure it restores the prior files. Commit the result and merge it like any pull request; CI and
 `local-verify` read the default branch's config, so the mode takes effect there when it merges.
 
 - **Off means off.** No automatic tickets, TicketFlow worktrees, project updates, mandatory review, merge script, or practice instructions. Explicit standalone planning, debugging, architecture and review techniques may still be requested; they never start a ticket. Normal repository rules and GitHub protections still apply. The generated entry block is reduced to an off notice and owned Claude permissions and Codex ask rules are removed. Generated guard hooks are removed; lifecycle stubs and automatic domain rules are removed, while remaining stubs advertise explicit-only use. Older OpenCode ask rules lack ownership metadata: render flags them for manual review rather than silently deleting user permissions.
