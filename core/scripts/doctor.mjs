@@ -17,6 +17,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { loadConfig } from '../lib/config.mjs'
+import { protectionPlanUnavailable } from '../lib/gh.mjs'
 import { readManifest, runtimeState } from '../lib/manifest.mjs'
 import { FILES, verifyRuns } from '../lib/render.mjs'
 
@@ -185,9 +186,9 @@ if (!values.preflight) {
             child('project', 'project.mjs', ['setup', '--dry-run'], plain('in sync', 'project setup pending: run project setup'), true)
         })
         gh('protection', () => child('protection', 'protect.mjs', cfg.mode === 'off' ? ['--release-gate'] : [], (code, r) => {
-            if (code === 0) return ['ok', cfg.mode === 'off' ? 'no repo ruleset gate to release' : 'the default branch is protected as standard']
+            if (code === 0) return /native (?:branch rules|protection) unavailable on this GitHub plan/i.test(r.stderr ?? '') ? ['warn', 'native protection unavailable on this plan; no native gate release possible'] : ['ok', cfg.mode === 'off' ? 'no repo ruleset gate to release' : 'the default branch is protected as standard']
             if (code === 1) return [cfg.mode === 'off' ? 'warn' : 'fail', cfg.mode === 'off' ? 'mode off: a TicketFlow gate remains or needs manual review (protect.mjs --release-gate)' : 'protection differs: run protect (plan), then --apply']
-            return /upgrade to github pro/i.test(r.stderr ?? '') ? ['warn', 'rulesets unavailable on this plan; merge.mjs and the guard remain'] : plain('', 'protection differs')(code)
+            return protectionPlanUnavailable(r.stderr ?? '') ? ['warn', 'rulesets unavailable on this plan; merge.mjs and the guard remain'] : plain('', 'protection differs')(code)
         }, true))
     }
 }
