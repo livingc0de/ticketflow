@@ -4,10 +4,10 @@ This is the heart of TicketFlow: how a piece of work travels from an idea to mer
 the same rules step by step through the `implement-ticket`, `create-ticket` and `engineering-method` skills; this page explains them for people, in one
 place. For what the board statuses and labels mean, see [PROJECT.md](PROJECT.md).
 
-**The short version:** every change that ships starts as a ticket, is planned in proportion to its risk tier, is built on its own branch,
+**The short version:** when TicketFlow is enabled, a change that ships normally starts as a ticket, is planned in proportion to its risk tier, is built on its own branch,
 proves itself with a green gate, gets the review its tier needs (a script-checked self-check for small, low-risk changes), merges only through a script that checks all of that, and comes back
 to you as In Review with a summary. You decide when it is Done.
-Asking an agent to fix a bug or build something starts (or finds) a ticket. Work that ships nothing (an investigation, a review, an audit, a local experiment) gets the same engineering
+When enabled, asking an agent to fix a bug or build something starts (or finds) a ticket unless you explicitly request otherwise. Work that ships nothing (an investigation, a review, an audit, a local experiment) gets the same engineering
 method without the ticket ceremony: [Without a ticket](#without-a-ticket).
 
 ## Lifecycle
@@ -37,7 +37,7 @@ move the issue on merge.
 
 ## The quick flow
 
-`mode: quick` (or a `Flow: Quick` label on one ticket; a user's "do this one quick" adds it) runs Low, Normal and High tickets with less ceremony; a Critical ticket, a `Flow: Advanced` label or `mode: advanced` runs the flow of this page. `implement-ticket/quick.md` is what the agent follows:
+`mode: quick` (or a `Flow: Quick` label on one ticket; a user's "do this one quick" adds it) runs Low, Normal and High tickets with less ceremony; a Critical ticket or a `Flow: Advanced` label runs the advanced flow; `mode: advanced` is the default when no per-ticket override applies. `implement-ticket/quick.md` is what the agent follows:
 
 - The ticket is read once, at the start. One claim call with a 4-line comment (the tier, the flow, one `Planning:` line; a `high` ticket still gets the strong planner), no `queue` call, a short pull request body, one handoff comment of at most 8 lines at the end.
 - One review, as the lane says: a self-check for a small Low or Normal change, otherwise one `pr-reviewer` at standard class (strong only where `risk` says so) on the diff alone; at most one fix round (the fixed head is a self-check when `merge` accepts the delta, else one delta review). A blocker still open after it goes to the owner; should-fix findings and nits go into one follow-up issue.
@@ -133,14 +133,13 @@ ticket it is how steps 3 and 4 of `implement-ticket` are done; without one it is
 
 ## Without a ticket
 
-Asking for a change that ships ("fix this bug", "build X") is ticket work: the agent finds or creates the ticket (`create-ticket`
+While enabled, asking for a change that ships ("fix this bug", "build X") is ticket work unless explicitly requested otherwise: the agent finds or creates the ticket (`create-ticket`
 searches for a duplicate first), then follows `implement-ticket`. A small ticket stays small: a `low`-tier ticket has only a Goal
 and acceptance criteria; labels carry the execution model and effort. Requests that ship nothing, or that you explicitly want local, get the `engineering-method`
 skill's method without the ticket ceremony:
 
 - **No ticket, branch, commit, PR or merge unless you ask.** Finishing is a short report: what changed, the evidence, what was not
-  checked, the shortcuts added. A commit or PR is made when you ask. A PR opened that way is reviewed and merged like any other
-  (below), with the rules of [SECURITY.md](SECURITY.md) unchanged. Asking the agent to merge is not a review.
+  checked, the shortcuts added. A commit or PR is made when you ask. While enabled, a PR opened that way follows the review and merge policy below. In off mode, ordinary repository protections apply; no TicketFlow policy is imposed. Asking the agent to merge is not a review.
 - **A change that hits a planner trigger gets a plan** from the `ticket-planner` role on a plain brief; no ticket is needed, and its open
   decisions come to you. Anything smaller gets an inline plan in the report.
 - **A review without a PR:** the `pr-reviewer` role in *diff mode* reviews a diff, range, branch or one task of a plan (a plan task
@@ -152,7 +151,7 @@ skill's method without the ticket ceremony:
 - **Shortcut debt:** `node .ticketflow/scripts/debt.mjs [path]` lists every `shortcut:` comment with its limit and trigger. A row
   marked `[no-trigger]` needs one. It reads the tracked files and changes nothing.
 - **"Why did that run go wrong, or cost so much?"** The agent reads the ticket's Run line, the PR timeline and commits, and whatever usage or
-  transcript record your tool keeps (TicketFlow ships no counter), cites what was repeated, ignored or skipped, and changes nothing.
+  transcript record your tool keeps (TicketFlow reports observed capture usage through `efficiency.mjs`, not an independent provider counter), cites what was repeated, ignored or skipped, and changes nothing.
 
 Work that should be tracked is `create-ticket` and `implement-ticket`; say so and the full journey starts.
 
