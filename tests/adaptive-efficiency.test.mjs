@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { parseCapture, addSessions, recommendations, noteCheck, changeState, readState, statePath } from '../core/lib/adaptive-efficiency.mjs'
+import { parseCapture, addSessions, recommendations, noteCheck, changeState, readState, statePath, commonDir, refreshSource } from '../core/lib/adaptive-efficiency.mjs'
 import { fileURLToPath } from 'node:url'
 
 const cli = fileURLToPath(new URL('../core/scripts/adaptive-efficiency.mjs', import.meta.url))
@@ -133,5 +133,33 @@ test('standalone CLI imports explicit captures and clear removes repo-local stat
         assert.equal(run(cli, 'clear', '--standalone').status, 2)
         assert.equal(run(cli, 'clear', '--standalone', '--yes').status, 0)
         assert.equal(existsSync(statePath(dir)), false)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('approved history source refresh is bounded, deduplicated and ignores fresh or foreign files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tf-adaptive-source-'))
+    try {
+        execFileSync('git', ['init', '-q', dir])
+        const foreign = join(dir, 'foreign')
+        mkdirSync(foreign)
+        execFileSync('git', ['init', '-q', foreign])
+        const source = join(dir, 'captures')
+        mkdirSync(source)
+        const older = new Date(Date.now() - 180000)
+        for (const [name, text] of [
+            ['old.jsonl', fixture('old', repair, ['Bash'], true, dir)],
+            ['foreign.jsonl', fixture('foreign', repair, ['Bash'], true, foreign)],
+            ['no-cwd.jsonl', fixture('no-cwd', repair)],
+        ]) {
+            const file = join(source, name)
+            writeFileSync(file, text)
+            utimesSync(file, older, older)
+        }
+        writeFileSync(join(source, 'fresh.jsonl'), fixture('fresh', repair, ['Bash'], true, dir))
+        const path = statePath(dir)
+        changeState(path, (d) => { d.source = { directory: source, confirmRepo: false, seen: [] } })
+        assert.deepEqual(refreshSource(path, commonDir(dir)), { added: 1, checked: 3, skipped: 2 })
+        assert.equal(refreshSource(path, commonDir(dir)), null)
+        assert.equal(readState(path).sessions.length, 1)
     } finally { rmSync(dir, { recursive: true, force: true }) }
 })
