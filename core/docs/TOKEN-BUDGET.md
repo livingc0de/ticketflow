@@ -54,7 +54,7 @@ Adding a tool (Cursor, Gemini CLI and so on) adds its own stubs for that tool on
 - In Claude Code, `/context` shows what a session loaded.
 - The **Run line** on every ticket's summary comment records tier, models, review rounds, CI runs and whether the fallback ran, so a
   trend (more rounds, more reruns, inline plans that grew) shows in the tickets themselves.
-- Usage per ticket comes from your agent's own usage tooling; TicketFlow ships no counter. With an existing Claude Code or Codex session capture, `node .ticketflow/scripts/efficiency.mjs <capture> [--wait-log <pr-wait.log>]` generates an optional post-merge `Efficiency:` line from observed duration, input/output/cache tokens and cost. Delegated-agent coverage remains unknown. Unknown values must not become estimates. Compare review rounds, CI reruns and time waited before adding more review passes.
+- Usage per ticket comes from your agent's own usage tooling; TicketFlow ships no independent provider counter. With an existing Claude Code or Codex session capture, `node .ticketflow/scripts/efficiency.mjs <capture> [--wait-log <pr-wait.log>]` generates an optional post-merge `Efficiency:` line from observed duration, input/output/cache tokens and cost. Delegated-agent coverage remains unknown. Unknown values must not become estimates. Compare review rounds, CI reruns and time waited before adding more review passes.
 
 ## Optional adaptive efficiency (no added model calls)
 
