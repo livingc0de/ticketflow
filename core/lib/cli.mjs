@@ -14,7 +14,11 @@ export function cli(meta, name, usage, options, valid) {
         const { values, positionals } = parseArgs({ options: { ...options, config: { type: 'string' } }, allowPositionals: true })
         if (!valid(positionals, values)) throw new Error(`usage: ${name} ${usage}`)
         const configFile = values.config ?? configPath(dirname(fileURLToPath(meta)))
-        return { values, positionals, cfg: loadConfig(configFile), configFile }
+        const cfg = loadConfig(configFile)
+        if (cfg.mode === 'off' && ['ticket', 'workspace', 'merge', 'sub-issue', 'local-verify'].includes(name)) {
+            throw new Error('TicketFlow is off; use normal repository workflow (no TicketFlow lifecycle or gates)')
+        }
+        return { values, positionals, cfg, configFile }
     } catch (e) {
         console.error(`${name}: ${e.message}`)
         process.exit(2)
