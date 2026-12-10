@@ -25,6 +25,10 @@ You need a shell, `git`, `gh` 2.48 or newer logged in with the `repo`, `project`
 - GitHub Copilot: `copilot plugin install livingc0de/ticketflow`, or add the repo to `chat.plugins.marketplaces` in VS Code. Antigravity: `agy plugin install https://github.com/livingc0de/ticketflow`.
 - OpenCode has no plugin: ask it to read this file (its skills folder is `.agents/skills`). Any other tool: the same, through `AGENTS.md`.
 
+## Version-matched reference
+
+For installation or usage explanations, the [documentation hub](core/docs/README.md) organizes user, agent and developer guides. After installation read the corresponding pages under `.ticketflow/docs/` only when needed. The canonical skill for the installed version is the procedure, not the whole README or docs collection. For a disabled installation, read mode first and do not start a lifecycle workflow; standalone techniques remain explicit-only.
+
 ## Rules for any agent
 
 - Write only inside the target repo (and the temporary clone). Suggest user-level configuration changes, never make them.
