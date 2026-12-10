@@ -16,7 +16,11 @@ files ([CONFIG.md](CONFIG.md)). Your extensions are never touched ([EXTENDING.md
 
 `node .ticketflow/scripts/mode.mjs set <advanced|quick|off>` validates the config, writes `mode` and renders the files that depend on it (the Claude and Codex ask rules). Commit both on a branch and merge the pull request: The scripts and `local-verify` use the default branch's config, and the CI scope step the base side of the pull request. No sync is needed. A config without `mode` is `advanced`.
 
-Fully off is a separate step on GitHub, on your request: `protect.mjs --apply --release-gate` ([CI-GATE.md](CI-GATE.md#releasing-the-gate-ticketflow-fully-off)).
+An explicit request to switch off includes the required GitHub gate-release step after the mode PR merges: plan with `protect.mjs --release-gate`, then `protect.mjs --apply --release-gate` ([CI-GATE.md](CI-GATE.md#releasing-the-gate-ticketflow-fully-off)).
+
+## Uninstalling
+
+Use the [uninstall procedure](UNINSTALL.md) to remove a repository installation while preserving repository-owned instructions, CI and historical tickets.
 
 ## Quick verification
 
