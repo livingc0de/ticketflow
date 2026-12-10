@@ -72,6 +72,7 @@ const BYTES = {
     'skills/implement-ticket/quick.md': 2850,
     'skills/implement-ticket/post-merge.md': 2300,
     'skills/implement-ticket/review-wait.md': 3500,
+    'skills/implement-ticket/review-cycle.md': 4300,
     'skills/implement-ticket/planner.md': 1300,
     'skills/implement-ticket/resume.md': 1200,
     'skills/engineering-method/SKILL.md': 7500,

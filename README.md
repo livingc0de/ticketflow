@@ -73,7 +73,7 @@ Choose how much TicketFlow you want in each repository.
 | TicketFlow merge policy | Yes | Yes | No after full off transition |
 | Standalone techniques | Available | Available | Explicit request only |
 
-Critical work always uses the advanced lane. Quick mode does not lower mandatory safety floors. You can also choose a flow for an individual ticket while TicketFlow is enabled.
+For new installations, start with Quick for routine delivery; keep Projects and practices disabled unless they solve a real need. Existing configurations retain their mode. Critical work always uses the advanced lane. Quick mode does not lower mandatory safety floors. You can also choose a flow for an individual ticket while TicketFlow is enabled.
 
 **Off means off:** no automatic ticket creation, orchestration, TicketFlow worktrees, review or merge procedure. It keeps standalone techniques available when you explicitly ask. The full off transition includes removing only the TicketFlow status requirement from GitHub after landing the mode change; existing protections stay.
 

@@ -13,8 +13,7 @@ Every word an agent loads costs time and money, and crowds out the code it shoul
 
 ## What is loaded on demand
 
-- The body of a skill or role, when it runs (the stub only points at it). `implement-ticket` is the largest; its after-merge steps,
-  the reading of `pr-wait` results, resuming a started ticket and dispatching the planner each sit in a separate file read only when that case comes up.
+- The body of a skill or role, when it runs (the stub only points at it). `implement-ticket` routes to focused parts: advanced review cycle, `pr-wait` results, post-merge, resume and planner details. Read only the part needed at that stage; Quick never loads the advanced review cycle.
 - `engineering-method`: the method for any code change, review or audit, with or without a ticket. It is read when code is written or reviewed, so a ticket loads it once, at step 3; a plain request loads only it.
 - `orchestrate-tickets` (optional, [WORKFLOW.md](WORKFLOW.md)): its stub description is one more always-loaded line per agent; its body is read only when you ask for several tickets. The orchestrator holds only the
   queue output and each lead's `Result` line; every ticket's context lives in its own fresh lead, not in the orchestrator.

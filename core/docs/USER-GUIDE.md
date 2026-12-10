@@ -37,7 +37,7 @@ node .ticketflow/scripts/mode.mjs get
 node .ticketflow/scripts/mode.mjs set quick
 ```
 
-The command updates the working tree; land the config and generated changes through the existing protections. For full off, there is a second step after landing: plan and explicitly apply release of only the TicketFlow status requirement. Review any legacy OpenCode ask rules and stale custom instructions. Ordinary GitHub rules and checks stay. See [full off procedure](WORKFLOW.md#modes) and [gate release](CI-GATE.md#releasing-the-gate-ticketflow-fully-off). Restart existing agent sessions so they do not act on old loaded instructions. Off does not delete the installation or old tickets.
+For new setup, prefer Quick for routine delivery and leave Projects/practices disabled unless useful. Advanced is the compatibility default when no mode is specified; off is for standalone techniques. The mode command previews conflicts and restores files after an apply failure. Land the config and generated changes through existing protections. For full off, there is a second step after landing: plan and explicitly apply release of only the TicketFlow status requirement. Review any legacy OpenCode ask rules and stale custom instructions. Ordinary GitHub rules and checks stay. See [full off procedure](WORKFLOW.md#modes) and [gate release](CI-GATE.md#releasing-the-gate-ticketflow-fully-off). Restart existing agent sessions so they do not act on old loaded instructions. Off does not delete the installation or old tickets.
 
 ## 3. Everyday requests
 

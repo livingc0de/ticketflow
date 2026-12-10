@@ -37,7 +37,7 @@ move the issue on merge.
 
 ## The quick flow
 
-`mode: quick` (or a `Flow: Quick` label on one ticket; a user's "do this one quick" adds it) runs Low, Normal and High tickets with less ceremony; a Critical ticket or a `Flow: Advanced` label runs the advanced flow; `mode: advanced` is the default when no per-ticket override applies. `implement-ticket/quick.md` is what the agent follows:
+For a new adoption, Quick is the recommended starting point for routine work; Advanced remains the compatibility default. Project boards and practices are optional. `mode: quick` (or a `Flow: Quick` label on one ticket; a user's "do this one quick" adds it) runs Low, Normal and High tickets with less ceremony; a Critical ticket or a `Flow: Advanced` label runs the advanced flow; `mode: advanced` is the default when no per-ticket override applies. `implement-ticket/quick.md` is what the agent follows:
 
 - The ticket is read once, at the start. One claim call with a 4-line comment (the tier, the flow, one `Planning:` line; a `high` ticket still gets the strong planner), no `queue` call, a short pull request body, one handoff comment of at most 8 lines at the end.
 - One review, as the lane says: a self-check for a small Low or Normal change, otherwise one `pr-reviewer` at standard class (strong only where `risk` says so) on the diff alone; at most one fix round (the fixed head is a self-check when `merge` accepts the delta, else one delta review). A blocker still open after it goes to the owner; should-fix findings and nits go into one follow-up issue.

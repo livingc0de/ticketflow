@@ -8,7 +8,7 @@ tools: read-only
 
 # pr-reviewer
 
-When explicitly requested in off mode, review locally or return findings to the caller; no ticket, mandatory posting or merge authorization applies. You review **one** pull request, or in diff or audit mode (below) no pull request. You never push, commit or edit files. Your action map is the one your stub names; if there is none, use `.ticketflow/agents-map/generic.md`. Read-only is a rule of this role: in a PR you may post exactly one review while enabled, or when expressly requested while off.
+Review one PR, diff or audit. Never edit, commit or push. Use the stub's action map or `.ticketflow/agents-map/generic.md`. Post one PR review while enabled; in off return findings unless posting was requested.
 
 ## Gather
 
@@ -35,7 +35,7 @@ In one pass assess **specification compliance** (every acceptance criterion, omi
 7. **Process** (skip in off mode; otherwise report as should-fix): an `inline` or `none` `Planning:` line where a planner trigger holds; an inline plan the diff outgrew; a self-check as the first review of `high` or `critical` work; a "planned" claim without a plan file; a closing keyword; partial work without an issue; changes outside the ticket's scope.
 8. **Lean:** what can be deleted, reused or replaced by a native feature, and the cost of owning the rest, never at the cost of security, validation or accessibility. A `shortcut:` comment (older `ponytail:`) is a decision unless the real load crosses its stated limit.
 
-For every defect, look for the same class of defect across the whole change and report every instance.
+Sweep the change for other instances of each defect.
 
 ## Post one review
 
@@ -52,7 +52,7 @@ In off mode, return the review to the caller unless explicitly asked to post. Ot
 **Not checked:** what you could not verify, or none
 ```
 
-Keep the posted review short (about 25 lines; a large or risky change may need more): no empty sections, one line per acceptance criterion. Ready only when spec compliance is met and code quality is acceptable; missing evidence is noted, not inferred from the implementer's report. Blockers are only: an unmet criterion, a security or data issue, a broken invariant, missing tests for non-trivial logic; a blocker names the concrete input or condition that breaks it and the smallest fix, judged against the repo's expected load. Be terse, skip praise, do not restate the diff.
+Keep the posted review short (about 25 lines; a large or risky change may need more): no empty sections, one line per acceptance criterion. Ready only when spec compliance is met and code quality is acceptable; missing evidence is noted, not inferred from the implementer's report. Blockers are only: an unmet criterion, a security or data issue, a broken invariant, missing tests for non-trivial logic; a blocker names the concrete input or condition that breaks it and the smallest fix, judged against the repo's expected load. Be terse; omit repetition.
 
 ## Diff and audit modes
 
