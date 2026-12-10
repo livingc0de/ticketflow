@@ -8,7 +8,7 @@ Every word an agent loads costs time and money, and crowds out the code it shoul
   enabled practice. Keep it at about 25 lines or fewer.
 - The **name and description** of every skill and role stub. A description is a "Use when..." trigger of at most 300 characters
   (`gen-stubs` rejects a longer one), never a workflow summary.
-- With `mode: off` a session still loads the AGENTS block and every stub's name and description, but reads no skill, role or script: each stub's first line says to ignore it.
+- With `mode: off`, the entry block is a short notice. Stub names and descriptions remain discoverable for explicit standalone use; no lifecycle skill should run automatically.
 - Your own AGENTS.md, CLAUDE.md and rules: yours to keep short ([EXTENDING.md](EXTENDING.md)).
 
 ## What is loaded on demand
@@ -38,6 +38,15 @@ A stub's description is loaded at the start of every session; the rest of the st
 `implement-ticket` and, at step 3, the method as a second file, in return for the same method being available to every plain request.
 Adding a tool (Cursor, Gemini CLI and so on) adds its own stubs for that tool only. No skill, role or action map is above the
 20,000-byte ceiling a test enforces.
+
+## Reduce real context cost, not just tool count
+
+- A command's returned text and repeated conversation context consume input tokens; command execution itself is not model tokens. Batch independent short reads and use deterministic scripts to combine calls. Never replace a complete error, security evidence, user comment or diff with a misleading truncation.
+- Read file paths and relevant ranges before full files; do not echo a plan or patch back into the parent prompt. Pass immutable paths, head/base SHAs, known decisions and the checkable result to helpers. Same-shaped small tasks share one implementation/fix context.
+- Use `node .ticketflow/scripts/capture.mjs -- <command> [args...]` for noisy deterministic checks: retain the full log outside the repo, report exit status and bounded failure output. Read the log on demand if the excerpt is insufficient. Never capture secrets intentionally.
+- Keep the one durable claim and one final handoff; avoid intermediary GitHub comments unless a decision/blocker, changed scope, dependency or recovery state genuinely requires it. Record fix-round details in the PR and final handoff, not in repeated copies.
+- Context cache reuse depends on provider/harness; avoid changing models or large static instructions mid-run for minor tasks. Prefer one session for routine work, and isolate genuinely high-risk reviews.
+- After repeated identical failures, stop blind retries, inspect the full error, compare evidence and escalate diagnosis. Borrowed ideas: [Anthropic's session guidance](https://claude.com/resources/articles/maximizing-the-value-of-your-claude-code-sessions) and [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) (bounded output, narrow tool selection, reusable task knowledge, failure-loop intervention). Do not install a second orchestrator or silently prune evidence.
 
 ## Measuring
 
