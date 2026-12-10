@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Support GitHub Free private and intentionally unprotected repositories without skipping verification or reviews. Explicit plan restrictions allow merge-method discovery from repository settings; off handles unavailable native protection without writes, and doctor warns about absent rulesets. Document Free-compatible CI, Projects, reviewers and deployment gating.
+
 - Verify effective inherited gate requirements, refuse mixed guard-command removal, and close off-mode project/review-thread mutation gaps. Local adaptive evidence rolls forward without resets and conservatively preserves resumed contradictions. Capture supports standard Windows npm/npx entrypoints and reports abandoned log markers without deleting uncertain live output. Preserve detailed engineering knowledge in an optional, section-scoped reference.
 
 - Mode off takes precedence over lifecycle and practice routing; the full transition includes releasing only TicketFlow's gate. Legacy unowned permissions require review. Backup-first uninstall preserves unrelated integration and historical work.
