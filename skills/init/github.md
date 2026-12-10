@@ -21,7 +21,7 @@ When the config has a `project`:
 
 ## Deferred-checks issue
 
-When the interview chose one: `gh issue create --title "Deferred live verification checklist" --body-file -` (a short description on stdin), then `node .ticketflow/scripts/project.mjs add <number>` and put the number in `deferred_checks_issue`.
+When the interview chose one: `gh issue create --title "Deferred live verification checklist" --body-file -` (a short description on stdin), then put the number in `deferred_checks_issue`; run `node .ticketflow/scripts/project.mjs add <number>` only for a configured Project.
 
 ## Protection
 
@@ -43,4 +43,4 @@ Only once the CI step that posts the gate is on the default branch (after the se
    past a missing gate (strictest; an emergency needs the ruleset disabled first). To change it, the owner edits the ruleset's bypass
    list in the repo's Settings > Rules; record the choice in the report.
 4. `node .ticketflow/scripts/protect.mjs --apply --migrate-classic` (this exact order) only on a separate yes.
-5. GitHub says the plan needs Pro, or you have no admin rights: offer to skip it and record a manual step in the report. Never use a bypass.
+5. Native protection is optional. On explicit Free-plan restrictions or an owner decision to leave the branch unprotected, continue with TicketFlow merge checks and explain advisory enforcement; report permission errors separately. Never use a bypass.
