@@ -12,12 +12,12 @@ description: Use when asked to implement, continue or fix a GitHub ticket ("impl
 
 ## 1. Read and claim
 
-- **Ticket:** the one named, or the first open child from `node .ticketflow/scripts/tracker-next.mjs <T>`. "The next" is one ticket; "all" or a list goes to `orchestrate-tickets`; if unclear, ask.
+- **Ticket:** the one named, or the first ordered unfinished child from `node .ticketflow/scripts/tracker-next.mjs <T>` (without a Project it prints the queue; use the ordered rows and resume state). "The next" is one ticket; "all" or a list goes to `orchestrate-tickets`; if unclear, ask.
 - **First read:** batch missing ticket (`node .ticketflow/scripts/issue.mjs <N>`), queue (`node .ticketflow/scripts/queue.mjs <N>`), config and custom-file inventory; reuse verified inputs from this session or caller. Read linked plans and relevant docs only. Later comments override the description. A statement about behaviour is checked in the code, never reinterpreted.
 - **Flow:** `mode` in that config (`advanced`, `quick`, `off`) and the ticket's `Flow:` labels. `quick` (or a `Flow: Quick` label, never on a Critical ticket): read `.ticketflow/skills/implement-ticket/quick.md` now; it replaces the steps it names. `off`: this skill does not apply.
 - **Readiness gate:** scope, acceptance criteria and verification must be coherent and checkable against the code. A material gap (a decision, a criterion you cannot verify, an unmerged dependency): ask one targeted question; with a recommended default, set `Needs: Decision`, say so on the ticket and continue other unblocked work. A non-material gap: state your assumption in the claim comment.
 - **Already started:** `queue` shows an open PR (a closed one is history), `merged`, `done`, or `in-progress` with no PR (a crash after the claim): read `.ticketflow/skills/implement-ticket/resume.md`, which replaces Claim and Workspace. Never a second claim comment, worktree add or PR.
-- **Claim:** `node .ticketflow/scripts/ticket.mjs claim <N> [--label 'Tier: High']` (and `--label 'Flow: Quick|Advanced'` only when the user asked for that flow for this ticket) with the comment on stdin (heredoc, about 10 lines): the tier, the assumptions and exactly one `Planning:` line (step 2). It assigns you, sets "In Progress" when `project` is set and posts once (a repeat keeps the existing comment and says when your text differs).
+- **Claim:** `node .ticketflow/scripts/ticket.mjs claim <N> [--label 'Tier: High']` (and `--label 'Flow: Quick|Advanced'` only when the user asked for that flow for this ticket) with the comment on stdin (heredoc, about 10 lines): the tier, material assumptions and a brief `Planning:` line (step 2). It assigns you, sets "In Progress" when `project` is set and posts once (a repeat keeps the existing comment and says when your text differs).
 - **Workspace:** `node .ticketflow/scripts/workspace.mjs <type>/issue-<N>-<slug>` (one call: fetch, ignore the worktrees dir, `git worktree add --no-track` from `origin/<default_branch>`, `verify.install`; it refuses a branch or directory that exists; a layout it cannot handle: the same steps by hand). Edit and test in the worktree; run `pr-wait`, `merge` and `local-verify` from the up-to-date primary checkout (`git -C <primary> pull --ff-only` first), so a branch never gates itself.
 
 ## 2. Route
@@ -34,7 +34,7 @@ description: Use when asked to implement, continue or fix a GitHub ticket ("impl
 
 **Record a concise `Planning:` line** in the claim comment: `planner (strong class, effort X)` plus the plan's path once saved; `planned earlier: <path>, re-verified because ... by <planner | main session: files unchanged since <sha>>`; `inline: <the plan>` (`normal`, no trigger); `none (low)`. "Plan ready", model or effort text and a detailed description never count as planned.
 
-**Implementer:** you, in this session, use the selected model and normal effort for routine work, including after a planner plan; raise effort only when complexity warrants it. A strong helper only for an isolated hard piece; the strong class or xhigh only for genuinely hard reasoning, never because of the tier. Hidden complexity later: escalate that problem alone, do not re-plan the ticket.
+**Implementer:** use the selected model and normal effort for routine work. Escalate reasoning or delegate only genuinely hard pieces; do not re-plan the whole ticket.
 
 ## 3. Implement, in this session
 

@@ -341,6 +341,8 @@ test('review: every key is validated, always_review adds to the defaults, defaul
     bad({ review: { self_check_max_lines: 2001 } }, /review\.self_check_max_lines/)
     bad({ review: { self_check_untested_lines: 0 } }, /review\.self_check_untested_lines/)
     bad({ review: { fix_check_max_lines: 1.5 } }, /review\.fix_check_max_lines/)
+    assert.deepEqual(validate(rawConfig({ review: { ignore_bots: ['deployment[bot]'] } })).review.ignore_bots, ['deployment[bot]'])
+    bad({ review: { ignore_bots: 'x' } }, /review\.ignore_bots must be a list/)
     bad({ review: { always_review: 'x' } }, /review\.always_review must be a list/)
     bad({ review: { always_review: ['['] } }, /review\.always_review\[0\] is not a valid regex/)
     bad({ review: { nope: 1 } }, /unknown key review\.nope/)

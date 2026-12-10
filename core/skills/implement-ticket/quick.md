@@ -11,7 +11,7 @@
 ## Replaces step 5 (pull request and review)
 1. Short PR body, not the template: `Ticket #<N>`, `Flow: quick`, the `Planning:` line, 2-4 summary bullets, `Verification:`.
 2. Verify as step 4 says; with `verify.quick_command` the gate runs only the tests that cover the change.
-3. One `pr-wait`; apply the results and threads as `review-wait.md` says. Reuse an adequate external review (High needs risk coverage); otherwise `Lane: self-check` for Low/Normal, or dispatch `pr-reviewer` once at the suggested class. Brief it with the verified head, criteria and decisions; read more only as needed.
+3. One `pr-wait`; if review activity or a gate error needs handling, use `review-wait.md`. Reuse an adequate external review (High needs risk coverage); otherwise `Lane: self-check` for Low/Normal, or dispatch `pr-reviewer` once at the suggested class. Brief it with the verified head, criteria and decisions; read more only as needed.
 4. **Default budget: one fix round.** Batch every finding of the review and of any external result, fix, push once (draft first in `tiered` mode), answer each listed thread with `thread.mjs`. The fixed head's record: `merge --self-checked` when it accepts the delta, otherwise one `pr-reviewer` delta review.
 5. A small actionable blocker may justify one extra round; report why. Stop if stalled or scope grows; never merge with a blocker. Defer useful non-blocking work to one follow-up issue, not speculative nits.
 

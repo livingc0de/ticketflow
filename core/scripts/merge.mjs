@@ -122,6 +122,8 @@ function merge() {
     if (early !== 0) return stale(early)
 
     const configFile = values.config ?? configPath(here)
+    // Configuration overrides are useful for tests and owners; do not add another merge gate.
+    // A caller should use the up-to-date primary checkout, never a PR's changed policy.
     const wait = spawnSync(process.execPath, [join(here, 'pr-wait.mjs'), pr, '--once', '--config', configFile], { encoding: 'utf8' })
     const summary = (wait.stdout ?? '').trim()
     if (wait.status !== 0) return stop(`pr-wait exited ${wait.status}\n${summary}${wait.stderr?.trim() ? `\n${wait.stderr.trim()}` : ''}`)

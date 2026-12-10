@@ -42,7 +42,7 @@ See [Upgrading](UPGRADING.md) and [Uninstall](UNINSTALL.md) for the complete ins
 | `project.mjs` | `add <issue>` / `status <issue> <Status>` / `setup [--dry-run]`; all accept `[--config f]` | Projects v2 only. Adds issue, sets status, or creates/tops up standard project. Setup dry-run is read-only; actual setup prints/read-backs changes. Exit 1 unknown status/drift. No project configured: refuses. |
 | `labels.mjs` | `sync <labels.json> [--restyle] [--prune] [--dry-run] [--config f]` | Creates missing core/custom/area/environment labels. Existing labels preserved except repo-custom definitions or explicit restyle. Prune only unused labels, with owner approval. Dry-run lists changes. |
 | `sub-issue.mjs` | `add <tracker> <issue> [--after <issue>] [--config f]` | Adds ordered child without replacing another parent. Exit 1 on parent conflict/invalid sibling. |
-| `tracker-next.mjs` | `<tracker> [--config f]` | Read-only next ordered unfinished child; any-time children listed separately. |
+| `tracker-next.mjs` | `<tracker> [--config f]` | Read-only next ordered unfinished child; any-time children listed separately. Without a Project, prints the existing tracker queue (including resume state). |
 | `queue.mjs` | `(<N>... \| --tracker <T> \| --ready [--limit n]) [--config f]` | Read-only; up to 50 tickets, Ready default 10. Rebuilds status, dependencies, open/merged PRs; prints next/resume or errors, never guesses. |
 
 The ticket claim/handoff are intentionally idempotent by hidden comment markers, not permission to change arbitrary project states. Only the owner asks for Done/close. See [Project](PROJECT.md).

@@ -60,8 +60,15 @@ test('a GraphQL error exits 2 and prints no next', () => {
     assert.match(r.stderr, /boom/)
 })
 
-test('a missing project config or a bad argument exits 2 before any call', () => {
+test('an uninitialized project or a bad argument exits 2 before any call', () => {
     assert.equal(run([], {}, { project: { owner: 'octo', number: 0, title: 't' } }).status, 2)
     const bad = run([], {}, { args: ['5;x'] })
     assert.equal(bad.status, 2); assert.deepEqual(bad.calls, [])
+})
+
+test('project-free tracker-next reuses the tracker queue', () => {
+    const dir = tempDir('next-no-project-')
+    const gh = fakeGh(dir, { [`${R}/issues/5`]: { body: '', number: 5 }, [`${R}/issues/5/sub_issues`]: [{ ...child(11), labels: [], body: '' }], [`${R}/pulls?state=all&per_page=100&sort=updated&direction=desc`]: [], 'graphql TicketPulls': { nodes: [] } })
+    const r = spawnSync(process.execPath, [script, '5', '--config', writeConfig(dir, { project: null })], { encoding: 'utf8', env: gh.env })
+    assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /next: #11/)
 })

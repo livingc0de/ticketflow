@@ -897,3 +897,11 @@ test('a green quick gate counts only while the flow is quick; the Flow line is p
     const unreadable = wait({ ...fix(), 'issues/7': FAIL }, ['7', '--once'], quick)
     assert.notEqual(unreadable.status, 0); assert.match(unreadable.stdout, /but the flow is unknown/)
 })
+
+test('notification-only bot opt-out never hides submitted reviews or inline findings', () => {
+    const over = { review: { ignore_bots: [RB] } }
+    const args = ['7', '--once']
+    assert.match(wait({ ...green, 'issues/7/reactions': [react(2)], 'issues/7/comments': [note(2)] }, args, over).stdout, /^Review: none$/m)
+    assert.match(wait({ ...green, 'pulls/7/reviews': [rev('CHANGES_REQUESTED')] }, args, over).stdout, /^Review: changes requested/m)
+    assert.match(wait({ ...green, 'pulls/7/comments': [inline(3)] }, args, over).stdout, /^Review: results/m)
+})
