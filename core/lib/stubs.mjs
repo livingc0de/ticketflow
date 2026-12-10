@@ -132,6 +132,9 @@ export function relinkGuide(body, rulePath) {
  */
 export function renderStubs({ skills, roles, adapters, cfg, runtimeRel, version, guides = [], plugins = [] }) {
     const out = new Map()
+    const off = cfg.mode === 'off'
+    const lifecycle = new Set(['create-ticket', 'implement-ticket', 'orchestrate-tickets'])
+    const description = (item) => off ? 'Use only when the user explicitly requests this standalone technique or role; never activate automatically or start a ticket.' : item.description
     const by = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
     const put = (path, content) => { if (out.has(path)) fail(`two stubs for ${path}`); out.set(path, content) }
     for (const a of [...adapters, ...plugins]) checkAdapter(a)
@@ -145,12 +148,13 @@ export function renderStubs({ skills, roles, adapters, cfg, runtimeRel, version,
         const map = names.length === 1 ? `Your action map: \`${runtimeRel}/agents-map/${names[0]}.md\`.`
             : `Your action map: \`${runtimeRel}/agents-map/<agent>.md\` for the agent you are (${names.join(', ')}); any other agent: \`${runtimeRel}/agents-map/generic.md\`.`
         for (const s of [...skills].sort(by)) {
+            if (off && lifecycle.has(s.name)) continue
             const text = note(runtimeRel) + (first.skill.body === 'inline' ? `${s.body}\n${map}\n` : `Read \`${runtimeRel}/${s.src}\` and follow it; it is the whole skill. ${map}\n`)
-            put(target(first.skill.target, s.name), md([['name', s.name], ['description', s.description]], s.src, text))
+            put(target(first.skill.target, s.name), md([['name', s.name], ['description', description(s)]], s.src, text))
         }
     }
     for (const a of adapters) {
-        if (a.rule) for (const g of [...guides].sort(by)) put(target(a.rule, g.name), `---\n${g.frontmatter}\n---\n<!-- ${MARKER} from docs/agents/${g.name}.md. Do not edit: change the source, run gen-stubs. -->\n\n${relinkGuide(g.body, target(a.rule, g.name))}`)
+        if (a.rule && !off) for (const g of [...guides].sort(by)) put(target(a.rule, g.name), `---\n${g.frontmatter}\n---\n<!-- ${MARKER} from docs/agents/${g.name}.md. Do not edit: change the source, run gen-stubs. -->\n\n${relinkGuide(g.body, target(a.rule, g.name))}`)
         if (!a.role) continue
         for (const r of [...roles].sort(by)) {
             if (r.needs_config && (!Object.hasOwn(cfg, r.needs_config) ? fail(`${r.src}: needs_config ${r.needs_config} is not a config key`) : cfg[r.needs_config] == null)) continue
@@ -158,8 +162,8 @@ export function renderStubs({ skills, roles, adapters, cfg, runtimeRel, version,
             const map = `Your action map: \`${runtimeRel}/agents-map/${a.name}.md\`.`
             const text = note(runtimeRel) + (a.role.body === 'inline' ? `${r.body}\n${map}\n` : `You are the \`${r.name}\` role. Read \`${runtimeRel}/agents/${r.name}.md\` and follow it; it is your full instruction. ${map}\n`)
             put(target(a.role.target, r.name), a.role.format === 'toml'
-                ? `# ${MARKER} from ${r.src}. Do not edit: change the source, run gen-stubs.\nname = ${JSON.stringify(r.name)}\ndescription = ${JSON.stringify(r.description)}\n${model === null ? '' : `model = ${JSON.stringify(model)}\n`}model_reasoning_effort = ${JSON.stringify(r.effort)}\ndeveloper_instructions = ${JSON.stringify(text)}\n`
-                : md(Object.entries(a.role.fields).map(([from, to]) => [to, { name: r.name, description: r.description, model, effort: r.effort }[from]]).filter(([, v]) => v !== null), r.src, text,
+                ? `# ${MARKER} from ${r.src}. Do not edit: change the source, run gen-stubs.\nname = ${JSON.stringify(r.name)}\ndescription = ${JSON.stringify(description(r))}\n${model === null ? '' : `model = ${JSON.stringify(model)}\n`}model_reasoning_effort = ${JSON.stringify(r.effort)}\ndeveloper_instructions = ${JSON.stringify(text)}\n`
+                : md(Object.entries(a.role.fields).map(([from, to]) => [to, { name: r.name, description: description(r), model, effort: r.effort }[from]]).filter(([, v]) => v !== null), r.src, text,
                     [...(a.role.const ?? []), ...(a.role.tools?.[r.tools] ? [a.role.tools[r.tools]] : [])]))
         }
     }
