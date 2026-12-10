@@ -264,7 +264,7 @@ Nothing TicketFlow owns is ever hand-edited: you change it in `.ticketflow/custo
 The manifest lets updates distinguish TicketFlow-owned files from yours, and a held generated file can stay untouched until you are
 ready to revisit it.
 
-The TicketFlow repository itself also holds two small maintainer tools: one checks Superpowers and Ponytail for new releases each
+The TicketFlow repository itself also holds two small maintainer tools: one checks Superpowers, Ponytail, ICM Architect and TokenEconomizer for releases, commit changes and licenses each
 month ([upstream review](skills/upstream/SKILL.md)), the other runs agent evals ([benchmarks](benchmarks/README.md)).
 They live in that repo only and are never installed in yours.
 
@@ -298,6 +298,8 @@ Three small things are left for you after the setup merges: trust the guard hook
 `/hooks`, again whenever an update changes it; Cursor, Gemini CLI, Copilot and Antigravity ask in their own way, and the setup
 lists each); restart open agent sessions so they load the new skills; and turn on the Project's built-in workflows that the
 setup lists (GitHub's API can't). What each tool needs is in [TOOLS.md](core/docs/TOOLS.md).
+
+Already have an architecture, monorepo or context map? TicketFlow adopts the existing structure by default. Setup inspects routing and contracts, suggests only useful changes, and never restructures code without a separate approved migration. See [context architecture](core/docs/ARCHITECTURE.md).
 
 Already have a CI workflow, a Project or branch protection? The setup adopts them: your own CI steps move into the repo section of
 the workflow, an existing Project is topped up, and existing protection is never weakened.
@@ -414,6 +416,9 @@ These docs are also copied into every repo as `.ticketflow/docs/`, so your agent
 
 ## 🙌 Credits
 
+Context architecture draws on [ICM Architect](https://github.com/RinDig/icm-architect) by RinDig and [Interpretable Context Methodology](https://arxiv.org/abs/2603.16021) by Van Clief and McDermott. Efficiency techniques draw on [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) by Aaron J. Li and coauthors at UC Berkeley, Microsoft Research and Microsoft Security ([paper](https://arxiv.org/abs/2610.22732)). These are inspirations, not installed dependencies. All four projects' reviewed versions, commit SHAs and licenses are tracked in [upstream.json](skills/upstream/upstream.json).
+
+
 TicketFlow's engineering method (understand first, plan, test first where it pays, debug by cause, verify before claiming) was inspired by
 [Superpowers](https://github.com/obra/superpowers), and its lean, minimal-change rules, lean audit and shortcut-debt list by
 [Ponytail](https://github.com/dietrichgebert/ponytail). TicketFlow re-expresses those practices itself, with or without a ticket;
@@ -421,4 +426,3 @@ neither needs to be installed.
 
 Contributing: [AGENTS.md](AGENTS.md). Maintainers: [`skills/upstream/SKILL.md`](skills/upstream/SKILL.md). Release notes: [CHANGELOG.md](CHANGELOG.md). License: MIT.
 
-Context architecture inspiration: [icm-architect](https://github.com/RinDig/icm-architect). Efficiency techniques also draw on [TokenEconomizer](https://github.com/microsoft/TokenEconomizer).
