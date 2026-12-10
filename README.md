@@ -114,6 +114,8 @@ TicketFlow uses your existing build and test commands, regardless of programming
 | CI | GitHub Actions |
 | Local | A clean local worktree on the exact commit; forks use Actions |
 
+**GitHub Free works, including private repositories.** Native branch protection/rulesets are optional; without them TicketFlow still checks the exact head, CI status and reviews before merging, but GitHub cannot independently enforce the policy. No paid review bot or Project is required. See [free-plan setup and limitations](core/docs/USER-GUIDE.md#github-free-and-unprotected-repositories).
+
 A single exact-head status, normally `CI / Gate`, acts as the delivery gate. Docs-only changes, safe inheritance and optional quick-test selection can avoid duplicate work. If Actions refuses to run for an eligible reason, a controlled local fallback can provide the gate. A real failed CI run must be fixed, not bypassed.
 
 [Verification and CI gate](core/docs/CI-GATE.md) · [Configuration](core/docs/CONFIG.md)
