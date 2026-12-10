@@ -59,7 +59,7 @@ const form = (command) => {
 }
 const toolName = (s) => typeof s === 'string' && /^[a-zA-Z][a-zA-Z0-9_.:-]{0,119}$/.test(s)
 const strings = (x) => typeof x === 'string' ? x : Array.isArray(x) ? x.map((p) => typeof p?.text === 'string' ? p.text : '').join('\n') : ''
-const missing = (s) => /command not found|not recognized as an internal or external command|no such file or directory|not found: (?:pytest|tsc|eslint|ruff)/i.test(s)
+const missing = (s) => /(?:pytest|tsc|eslint|ruff)(?:['"])?\s*:\s*(?:command not found|not found)|(?:command not found|not found)\s*:\s*(?:pytest|tsc|eslint|ruff)\b|['"](?:pytest|tsc|eslint|ruff)['"] is not recognized as an internal or external command/i.test(s)
 export function parseCapture(text, { repo, confirmRepo = false, belongs = (cwd) => commonDir(cwd) === repo } = {}) {
     let events
     try { const whole = JSON.parse(text); events = Array.isArray(whole) ? whole : [whole] }
@@ -91,7 +91,7 @@ export function parseCapture(text, { repo, confirmRepo = false, belongs = (cwd) 
             }
             continue
         }
-        if (e.type === 'system' && e.subtype === 'init' && Array.isArray(e.tools) && e.tools.every(toolName)) catalog = [...new Set(e.tools)].slice(0, 500)
+        if (e.type === 'system' && e.subtype === 'init' && Array.isArray(e.tools) && e.tools.length <= 500 && e.tools.every(toolName)) catalog = [...new Set(e.tools)]
         const content = e.message?.content
         if (!Array.isArray(content)) continue
         for (const p of content) {
@@ -107,16 +107,26 @@ export function parseCapture(text, { repo, confirmRepo = false, belongs = (cwd) 
     }
     // A native Claude transcript can provide command evidence, but only a complete stream with an explicit loaded catalog supports pruning.
     const complete = !codex && events.some((e) => e.type === 'result' && e.is_error === false && e.subtype === 'success')
-    return { id: hash(agent + ':' + ids[0]), agent, ok: [...ok], failed: [...failed], repairs: [...repairs],
-        catalog: complete ? catalog : null, used: complete && catalog ? [...used].filter((n) => catalog.includes(n)) : [] }
+    if (used.size > 1000) throw Error('too many tool names in one capture')
+    return { id: hash(agent + ':' + ids[0]), agent, eventCount: events.length, ok: [...ok], failed: [...failed], repairs: [...repairs],
+        catalog: complete ? catalog : null, used: [...used] }
 }
 export function addSessions(data, sessions) {
     let added = 0
-    const ids = new Set(data.sessions.map((s) => s.id))
     for (const s of sessions) {
-        if (ids.has(s.id)) continue
+        const index = data.sessions.findIndex((previous) => previous.id === s.id)
+        if (index >= 0) {
+            // A resumed session can grow; replace its evidence without counting it as another session.
+            const previous = data.sessions[index]
+            if (s.eventCount > previous.eventCount) {
+                s.used = [...new Set([...previous.used, ...s.used])]
+                data.sessions.splice(index, 1)
+                data.sessions.push(s)
+            }
+            continue
+        }
         if (data.sessions.length >= 1000) throw Error('1000-session local limit reached; clear or archive state explicitly before importing more')
-        data.sessions.push(s); ids.add(s.id); added++
+        data.sessions.push(s); added++
     }
     return added
 }
@@ -136,7 +146,7 @@ export function recommendations(data, candidates = []) {
     const claude = data.sessions.filter((s) => s.agent === 'claude' && s.catalog)
     // Only optional notebook editing, plus explicitly nominated MCP tools. Never disable a tool, core capability or whole server.
     for (const tool of new Set(['NotebookEdit', ...candidates.filter((n) => toolName(n) && n.startsWith('mcp__'))])) {
-        if (claude.some((s) => s.used.includes(tool))) continue
+        if (data.sessions.some((s) => s.agent === 'claude' && s.used.includes(tool))) continue
         const recent = claude.slice(-5)
         if (recent.length === 5 && recent.every((s) => s.catalog.includes(tool))) pruning.push({ agent: 'claude', tool, count: 5 })
     }
