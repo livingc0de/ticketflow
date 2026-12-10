@@ -17,6 +17,7 @@ A file here adds to and overrides the TicketFlow file of the same name; each can
 | `review-wait.md`, `resume.md`, `planner.md` | the detail files of implement-ticket: how pr-wait results are read, resuming a started ticket, dispatching the planner |
 | `create-ticket.md` | the create-ticket skill: your label and tracker conventions |
 | `engineering-method.md` | the engineering-method skill, ticket or not: your test, review and lean-code conventions |
+| `engineering-reference.md` | deeper engineering guidance, loaded only when the relevant section is needed |
 | `orchestrate-tickets.md` | the optional multi-ticket skill: your budget and parallelism defaults, tickets that must never run together |
 | `ticket-planner.md`, `pr-reviewer.md`, `e2e-verifier.md` | that role: the guides to read, your lenses, your accounts and viewports |
 | `<practice>.md` | one enabled practice (its README says what to record) |
