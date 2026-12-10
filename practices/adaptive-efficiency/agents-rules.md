@@ -1,1 +1,1 @@
-- Adaptive efficiency (opt-in): once per engineering session read the compact local report; use bounded loop warnings for repeated checks, never skip required evidence. See `.ticketflow/docs/TOKEN-BUDGET.md`.
+- Adaptive efficiency (opt-in): once per engineering session run `node .ticketflow/scripts/adaptive-efficiency.mjs report`; for repeated noisy checks use `capture.mjs --turn <unique-id> -- ...`; never skip required evidence. Import closed captures only when explicitly selected; see `.ticketflow/docs/TOKEN-BUDGET.md`.
