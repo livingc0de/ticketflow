@@ -14,13 +14,17 @@ files ([CONFIG.md](CONFIG.md)). Your extensions are never touched ([EXTENDING.md
 
 ## Switching the mode
 
-`node .ticketflow/scripts/mode.mjs set <advanced|quick|off>` validates the config, writes `mode` and renders the files that depend on it (the Claude and Codex ask rules). Commit both on a branch and merge the pull request: The scripts and `local-verify` use the default branch's config, and the CI scope step the base side of the pull request. No sync is needed. A config without `mode` is `advanced`.
+`node .ticketflow/scripts/mode.mjs set <advanced|quick|off>` validates the config, writes `mode` and renders the managed integration and regenerates installed stubs when canonical files exist. A conflict can leave the mode written; inspect and resolve it before landing. Commit both on a branch and merge the pull request: The scripts and `local-verify` use the default branch's config, and the CI scope step the base side of the pull request. No sync is needed. A config without `mode` is `advanced`.
 
 An explicit request to switch off includes the required GitHub gate-release step after the mode PR merges: plan with `protect.mjs --release-gate`, then `protect.mjs --apply --release-gate` ([CI-GATE.md](CI-GATE.md#releasing-the-gate-ticketflow-fully-off)).
 
 ## Uninstalling
 
 Use the [uninstall procedure](UNINSTALL.md) to remove a repository installation while preserving repository-owned instructions, CI and historical tickets.
+
+## Optional adaptive efficiency
+
+The new adaptive-efficiency practice is not enabled by an upgrade. Opt in separately through config and sync. Local observations are shared by linked worktrees and not part of the installed runtime manifest; disabling the practice stops automatic use without deleting them. For explicit cleanup or uninstall, follow [Token budget](TOKEN-BUDGET.md) and [Uninstall](UNINSTALL.md).
 
 ## Quick verification
 
