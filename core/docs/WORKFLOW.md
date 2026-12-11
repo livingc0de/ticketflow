@@ -35,7 +35,7 @@ move the issue on merge.
 - **Off means off.** No automatic tickets, TicketFlow worktrees, project updates, mandatory review, merge script, or practice instructions. Explicit standalone planning, debugging, architecture and review techniques may still be requested; they never start a ticket. Normal repository rules and GitHub protections still apply. The generated entry block is reduced to an off notice and owned Claude permissions and Codex ask rules are removed. Recognized generated guard hooks are removed; combined or customized guard commands need manual review; lifecycle stubs and automatic domain rules are removed, while remaining stubs advertise explicit-only use. Older OpenCode ask rules lack ownership metadata: render flags them for manual review rather than silently deleting user permissions.
 - A request to switch off authorizes the following two-phase transition: set mode off and merge the configuration/rendered files using existing protection; then run `node .ticketflow/scripts/protect.mjs --release-gate` (plan), then `node .ticketflow/scripts/protect.mjs --apply --release-gate`. Remove only the TicketFlow status requirement, not unrelated required checks or branch protections. Release reads effective branch rules including inherited requirements. Report an admin, classic or organization protection blocker (including unreadable effective rules) explicitly; do not claim fully off while blocked. After off is published, existing managed CI runs the full configured verification without TicketFlow draft, inheritance, local-route or quick-test shortcuts. The transition PR still honors the enabled base where needed; existing repository-owned CI and deployment steps stay. A fresh off installation leaves independent CI and issue forms untouched and skips remote TicketFlow setup. To enable again, set mode and restore the gate using protect plan/apply.
 
-## The quick flow
+## The Quick Flow
 
 For a new adoption, Quick is the recommended starting point for routine work; Advanced remains the compatibility default. Project boards and practices are optional. `mode: quick` (or a `Flow: Quick` label on one ticket; a user's "do this one quick" adds it) runs Low, Normal and High tickets with less ceremony; a Critical ticket or a `Flow: Advanced` label runs the advanced flow; `mode: advanced` is the default when no per-ticket override applies. `implement-ticket/quick.md` is what the agent follows:
 
@@ -46,7 +46,7 @@ For a new adoption, Quick is the recommended starting point for routine work; Ad
 
 The advanced flow has a default budget of 3 review rounds (one round is a review whose findings get a fix push). A small actionable blocker may justify an additional round; stop and report if stalled or scope grows. Never merge with a blocker. Record the actual rounds and reason for exceeding the budget.
 
-## Risk tiers
+## Risk Tiers
 
 The tier sets the whole process: planning, who reviews and at which class, and what a fix round needs. Classify up when unsure, by what a wrong change could break rather than where the code lives; a
 ticket's recommendation can raise a tier, never lower it. The `implement-ticket` skill holds the full definitions; in short:
@@ -97,7 +97,7 @@ The plan ends with `Verified against <sha> on <date>`; its open decisions go to 
 
 Exactly one `Planning:` line, in the claim comment and the ticket (formats in the skill): the planner, `planned earlier`, `inline: <plan>`, or `none (low)`.
 
-## Building: tests, bugs and small changes
+## Building: Tests, Bugs and Small Changes
 
 TicketFlow carries its own engineering method in the `engineering-method` skill and the two roles; no other plugin is needed. In a
 ticket it is how steps 3 and 4 of `implement-ticket` are done; without one it is the whole method (next section).
@@ -129,7 +129,7 @@ ticket it is how steps 3 and 4 of `implement-ticket` are done; without one it is
 - **Deviations are recorded.** A departure from the plan gets one line in the PR's Review Notes; an inline plan whose diff grows gets
   the planner for the rest.
 
-## Without a ticket
+## Without a Ticket
 
 While enabled, asking for a change that ships ("fix this bug", "build X") is ticket work unless explicitly requested otherwise: the agent finds or creates the ticket (`create-ticket`
 searches for a duplicate first), then follows `implement-ticket`. A small ticket stays small: a `low`-tier ticket has only a Goal
@@ -195,12 +195,12 @@ merge commit, as the repo allows) with `--match-head-commit`. When the gates pas
 was an inline `pr-reviewer` (no sub-agents): ask the owner. The setup and update pull requests of `init` and `sync` are reviewed and merged
 the same way, but only after you say so in chat, because they change the gate itself. Never `--admin`, never `--auto`; see [SECURITY.md](SECURITY.md).
 
-## Several tickets (optional)
+## Several Tickets (Optional)
 
 Most of the time you work one ticket: "implement #42". When you have a handful, the `orchestrate-tickets` skill can work through
 them in one run. It is optional, and one ticket never needs it.
 
-### Asking for it
+### Asking for It
 
 Plain requests are enough:
 
@@ -208,7 +208,7 @@ Plain requests are enough:
 - *"Do all the children of #10."* A tracker: its sub-issues, in the tracker's order.
 - *"Work the ready backlog."* No list, no tracker: see "The Ready-backlog warning" below.
 
-### What happens
+### What Happens
 
 The orchestrator is a coordinator only. It never edits files, merges or reads code. For each ticket it dispatches a **fresh ticket
 lead**, a helper that starts with an empty head (never a copy of the orchestrator's conversation) and follows `implement-ticket`
@@ -220,7 +220,7 @@ After every result the orchestrator runs `queue.mjs`, which rebuilds each ticket
 `Depends on` lines and pull requests): `ready`, `in-progress`, `merged`, `blocked`, `waiting`, `conflict` or `done`. GitHub wins
 over any report, so nothing depends on the orchestrator's memory. There is no ledger, lock or daemon.
 
-### What you will see
+### What You Will See
 
 - At the start: one announcement of the budget, how many tickets run at once, when it will stop and the line to resume with.
 - A lead cannot ask you questions. When a ticket needs a real decision, the lead labels it `Needs: Decision` with a recommended
@@ -242,7 +242,7 @@ ticket whose pull request merged gets its handoff finished, one with an open pul
 fresh. Nothing is done twice and no second pull request is opened. Paste the `Resume:` line, or restate the tickets or the tracker; the
 orchestrator does not remember them. A single ticket resumes the same way: *"continue #42"*.
 
-### The Ready-backlog warning
+### The Ready-Backlog Warning
 
 With no list or tracker, the orchestrator works the **Ready** column of your Project. Because that is a bigger step than naming
 tickets, it **warns you first**: it says it will work the Ready backlog, states the bound (at most the 10 highest-priority Ready
@@ -262,7 +262,7 @@ Three separate controls, all with safe defaults, and each can be changed by aski
 
 What each tool allows (installing and enabling them: [TOOLS.md](TOOLS.md)):
 
-| Agent | Lead can dispatch roles | Concurrency cap (suggested, never written) | Fresh context | Checked on |
+| Agent | Lead Can Dispatch Roles | Concurrency Cap (Suggested, Never Written) | Fresh Context | Checked On |
 |---|---|---|---|---|
 | Claude Code | yes, since 2.1.219 (read-only role agents cannot) | `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=2`, `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=B-1` | yes, never a fork | 2026-10-27 |
 | Codex | V1: only with `agents.max_depth = 2`; V2 ignores it | `agents.max_depth = 2`, `agents.max_concurrent_threads_per_session = B-1` | yes (`fork_context` false, V2 `fork_turns: "none"`) | 2026-10-27 |
@@ -290,7 +290,7 @@ Limits:
 - Follow-up work on a ticket after its merge needs its own ticket: the old merged pull request keeps the ticket `merged`.
 - A `Depends on owner/other#N` ref to another repository keeps the ticket `waiting` until the owner edits it out of the ticket.
 
-## Handoff and the Run line
+## Handoff and the Run Line
 
 After the merge: status In Review, a summary comment (what merged, the evidence, decisions, assumptions, "Also fixed",
 follow-ups, anything not verified), then clean up the worktree. The comment ends with:

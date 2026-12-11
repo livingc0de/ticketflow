@@ -1,0 +1,1 @@
+- [ ] Supported embed modes, host context, accessibility and trust boundary verified (or not applicable).

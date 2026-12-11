@@ -1,8 +1,8 @@
-# Token budget
+# Token Budget
 
 Every word an agent loads costs time and money, and crowds out the code it should be thinking about. So TicketFlow keeps the always-loaded text small and puts detail in files read on demand.
 
-## What is always loaded
+## What Is Always Loaded
 
 - The **AGENTS block** between `ticketflow:begin agents` and `ticketflow:end agents`: about a dozen lines, plus one or two lines per
   enabled practice. Keep it at about 25 lines or fewer.
@@ -11,7 +11,7 @@ Every word an agent loads costs time and money, and crowds out the code it shoul
 - With `mode: off`, the entry block is a short notice. Stub names and descriptions remain discoverable for explicit standalone use; no lifecycle skill should run automatically.
 - Your own AGENTS.md, CLAUDE.md and rules: yours to keep short ([EXTENDING.md](EXTENDING.md)).
 
-## What is loaded on demand
+## What Is Loaded on Demand
 
 - The body of a skill or role, when it runs (the stub only points at it). `implement-ticket` routes to focused parts: advanced review cycle, `pr-wait` results, post-merge, resume and planner details. Read only the part needed at that stage; Quick never loads the advanced review cycle.
 - `engineering-method`: the method for any code change, review or audit, with or without a ticket. It is read when code is written or reviewed, so a ticket loads it once, at step 3; a plain request loads only it.
@@ -20,25 +20,25 @@ Every word an agent loads costs time and money, and crowds out the code it shoul
 - `custom/<name>.md`, only with its skill or role.
 - `.ticketflow/docs/` (these files) is reference: never auto-loaded, read only when someone opens it.
 
-## Rules that keep it small
+## Rules That Keep It Small
 
 - One home per rule: the protocol lives in the skills and these docs, not repeated in AGENTS.md.
 - Briefs to sub-agents are compact: a ticket number, the files and the report wanted, never a transcript.
 - Model and effort defaults sit in generated stubs; use the selected model and proportionate effort rather than raising it automatically.
 - Plan in proportion to the tier: the strong planner only on a trigger, otherwise a short inline plan ([WORKFLOW.md](WORKFLOW.md)).
 
-## What a quick ticket loads
+## What a Quick Ticket Loads
 
 The quick flow adds one on-demand file, `implement-ticket/quick.md` (read at step 1 when the effective flow is quick; only the differences from the shared flow). In return the ticket is read once, there is no repeat `queue` call, current coordinator queue rows can be reused (the coordinator refreshes tracker state after handoff), the claim and handoff comments are short, an adequate external review is reused or the review is one pass on the diff, with a default one fix round, and `claim --label` and `verify-route --ready` replace two separate GitHub calls in every flow.
 
-## What a ticket loads
+## What a Ticket Loads
 
 A stub's description is loaded at the start of every session; the rest of the stub and the skill only when it runs. A ticket loads
 `implement-ticket` and, at step 3, the method as a second file, in return for the same method being available to every plain request.
 Adding a tool (Cursor, Gemini CLI and so on) adds its own stubs for that tool only. No skill, role or action map is above the
 20,000-byte ceiling a test enforces.
 
-## Reduce real context cost, not just tool count
+## Reduce Real Context Cost, Not Just Tool Count
 
 - A command's returned text and repeated conversation context consume input tokens; command execution itself is not model tokens. Batch independent short reads and use deterministic scripts to combine calls. Never replace a complete error, security evidence, user comment or diff with a misleading truncation.
 - Read file paths and relevant ranges before full files; do not echo a plan or patch back into the parent prompt. Pass immutable paths, head/base SHAs, known decisions and the checkable result to helpers. Same-shaped small tasks share one implementation/fix context.
@@ -55,7 +55,7 @@ Adding a tool (Cursor, Gemini CLI and so on) adds its own stubs for that tool on
   trend (more rounds, more reruns, inline plans that grew) shows in the tickets themselves.
 - Usage per ticket comes from your agent's own usage tooling; TicketFlow ships no independent provider counter. With an existing Claude Code or Codex session capture, `node .ticketflow/scripts/efficiency.mjs <capture> [--wait-log <pr-wait.log>]` generates an optional post-merge `Efficiency:` line from observed duration, input/output/cache tokens and cost. Delegated-agent coverage remains unknown. Unknown values must not become estimates. Compare review rounds, CI reruns and time waited before adding more review passes.
 
-## Optional adaptive efficiency (no added model calls)
+## Optional Adaptive Efficiency (No Added Model Calls)
 
 Enable the `adaptive-efficiency` practice through init or sync with owner consent. It is off by default. From the repository root:
 

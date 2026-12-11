@@ -1,0 +1,1 @@
+- [ ] Affected consumers, contract compatibility, trust boundary and rollout verified (or not applicable).

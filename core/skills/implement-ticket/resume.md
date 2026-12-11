@@ -1,4 +1,4 @@
-# Resuming a ticket that was already started
+# Resuming a Ticket That Was Already Started
 
 This replaces Claim and Workspace of `SKILL.md` step 1. Read `.ticketflow/custom/resume.md` only if the step 1 call listed it; it adds to and overrides this file. `queue.mjs <N>` (already run) shows an open PR (a closed one is history), `merged`, `done` or `in-progress`.
 

@@ -29,6 +29,6 @@ You verify flows in the **running** stack and report evidence. You never change 
 - A flow passes only if its assertions pass on every viewport. A screenshot without an assertion is not a pass.
 - Report errors that were already there separately from new ones.
 
-## Report (at most 15 lines)
+## Report (At Most 15 Lines)
 
 A table of flow by viewport (and theme or locale) with PASS or FAIL and a one-line reason; the screenshot paths (absolute); failed API calls and console errors, each marked new or pre-existing; suspected bugs outside the flow, one line each, so the caller can file them.

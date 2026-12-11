@@ -1,8 +1,8 @@
-# Existing repository
+# Existing Repository
 
 Work on the branch `chore/ticketflow-init`. Nothing is overwritten that ticketflow does not own: show the difference, then ask.
 
-## Adopt the existing context architecture (before the interview)
+## Adopt the Existing Context Architecture (Before the Interview)
 
 The default is **adapt TicketFlow to the repository, not the repository to TicketFlow**. Do a bounded, read-only survey: list tracked top-level paths and workspace/package manifests; inspect the root and relevant nested agent instructions, existing context maps, architecture/ADR and domain docs, and build/test/deploy entry points. Exclude generated, dependency and vendor trees. Reuse existing maps and authoritative contracts; do not inventory every source file at install time.
 
@@ -31,7 +31,7 @@ If a current guide or instruction already answers the question, link to it. Do n
 
 **runtime.mjs exits 1** (a file in `.ticketflow/` that ticketflow did not write, or whose content changed): show `git diff --no-index <TF>/core/<path-without-.ticketflow/> <path>` (`<TF>/practices/...` for `.ticketflow/practices/...`). Offer: move the content to `custom/` and delete the file (recommended); or `--keep <path>`.
 
-## Other cases
+## Other Cases
 
 - A settings or hooks file that is not valid JSON: fix it with the owner first.
 - `GEMINI.md` without markers: take the proposal (the block at the top imports `AGENTS.md`).
@@ -44,6 +44,6 @@ If a current guide or instruction already answers the question, link to it. Do n
 - An existing Project or ruleset is only topped up or updated in place. `--migrate-classic` only on a yes.
 - Foreign `permissions.deny` rules are kept; render reports them. Mention them in the PR.
 
-## Source repo
+## Source Repo
 
 The target is the ticketflow repository itself (its runtime is `core/`): TF is `.`, skip `runtime.mjs`, run `node core/scripts/gen-stubs.mjs core .` and `node core/scripts/render.mjs core/templates .`, and never sync.

@@ -1,24 +1,24 @@
 ---
 name: runtime-settings
-summary: Configurable values live in a settings store read at runtime, with safe defaults; secrets never do.
-question: Use a runtime settings table?
-detect: A settings table in SQL or ORM schema files, or a settings loader module. Recommend yes on either, otherwise no.
+summary: Operational values change without deployment through a validated runtime store, with explicit defaults or fail-closed behavior.
+question: Change operational settings without deploying code?
+detect: A settings table or loader, dynamic configuration service, admin settings UI or planned operator-managed values.
 ---
 
-# Practice: runtime-settings
+# Practice: Runtime Settings
 
-Operational values (thresholds, limits, flags, provider order, URLs, retention periods) are data an operator can change without a deploy, not constants in code.
+For limits, flags, prices, retention, provider order and other values operators need to change without redeploying. This is complementary to file-based application configuration, not a requirement to store everything in a database.
 
-## What enabling it adds
+## What Enabling It Adds
 
-- Skill `runtime-settings` (`.ticketflow/practices/runtime-settings/SKILL.md`): when to add a setting, how to read it, the add and remove steps.
-- One AGENTS line and one PR checklist line.
-- CI hint: add a drift test that fails when the seed, the schema and the readers disagree (a key without a reader, a reader without a key). Put it in your verify command.
+- A skill for safe seeds, typed definitions, cross-setting validation, readers, cache freshness and rollout.
+- Optional atomic admin edits, audit history and versioned snapshots where the project needs them.
+- One AGENTS line and one relevant PR checklist line; optional drift tests.
 
-## Extend it
+## Extend It
 
-Describe your store in `.ticketflow/custom/runtime-settings.md`: the table shape, where the seed lives, how the schema validates it, how a shared environment is updated, which subset reaches clients. It adds to and overrides the skill.
+Describe the store, seed, validation, safe fallback policy, public projection and approved rollout in `.ticketflow/custom/runtime-settings.md`.
 
 ## Origin
 
-Distilled from two production monorepos.
+Distilled from operational settings implementations.

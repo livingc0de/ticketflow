@@ -1,20 +1,21 @@
-# Command reference
+# Command Reference
 
 All runtime commands use Node.js and the installed copy of TicketFlow. Run from the repository root unless noted. Prefix the command names below with `node .ticketflow/scripts/`; in the source checkout use `node core/scripts/`. The internal helpers in the last section live in `lib/` instead of `scripts/`. Placeholders such as `<PR>` must be replaced with actual values. Shell examples use POSIX syntax.
 
 **Do not run commands simply because they are listed here.** Prefer the relevant skill for multi-step operations; write operations require the authority described by that skill. Read the current mode first. Off disables automatic TicketFlow use, not the ability to explicitly inspect or remove an installation.
 
-## Reading the result
+## Reading the Result
 
 Most commands use exit 0 for success or a completed read, 1 for a refused action, pending changes, drift or failed verification, and 2 for invalid input/configuration or an API error. Some commands use 3 for a specific fallback/refusal. Read the command's output before deciding what happened; a dry-run exit 1 can be the expected result. The capture wrapper returns the child command's exit status. The host guard has its own protocol.
 
 Several scripts accept `--config <file>`; this is listed only where supported. It is not a way to override the trusted default-branch policy of verification or merge. Do not pass an arbitrary config or run a branch's verifier to bypass a gate. For required configuration see [Configuration](CONFIG.md).
 
-## Installation, health and mode
+## Installation, Health and Mode
 
-| Command | Arguments | Behavior and side effects |
+| Command | Arguments | Behavior and Side Effects |
 |---|---|---|
 | `doctor.mjs` | `[--preflight \| --local] [--config f]` | Read-only. Preflight checks tools and repository; local checks installation, generated files, CI, guard and ignores without GitHub API calls; default also inspects GitHub setup. Prints ok/warn/fail/skip. Exit 1 for failed checks, 2 for usage. |
+| `practices.mjs` | `list`, `recommend [--preset minimal\|modular\|web\|saas\|platform]`, `status`; all accept `--root DIR` and `--json` | Read-only catalog, evidence-based candidate recommendations and selected/installed/active status. No secrets read, no model calls or config writes. Exit 2 on invalid input/read failure. Confirm changes with configure/sync. |
 | `runtime.mjs` | `<source-clone> <target-repo> [--keep <path>]... [--dry-run]` | Run from source clone; copies pinned core and enabled practices, removes obsolete owned files, updates manifest. Keeps config/custom. Conflicts prevent writes; dry-run shows write/remove/keep/conflict. Exit 1 for conflicts or changes pending in dry-run. |
 | `gen-stubs.mjs` | `[<canonical-dir> <target-repo>] [--check]` | Generates agent skills, roles and scoped rules from canonical files; plugin manifests in source repo. No arguments: detects checkout. Check-only reports drift. Unmarked collisions or symlinks refuse; exit 1 for drift/conflict, 2 for bad inputs. |
 | `render.mjs` | `<templates-dir> <target-repo> [--check] [--keep <path>]... [--propose <dir>]` | Generates/merges owned template files and integration blocks. `--check` is read-only; `--propose` writes conflict suggestions to a directory outside the repo; held files skipped. Exit 1 for conflict/drift. |
@@ -31,9 +32,9 @@ node .ticketflow/scripts/mode.mjs get
 
 See [Upgrading](UPGRADING.md) and [Uninstall](UNINSTALL.md) for the complete installation-management sequence.
 
-## Tickets, project and worktrees
+## Tickets, Project and Worktrees
 
-| Command | Arguments | Behavior and side effects |
+| Command | Arguments | Behavior and Side Effects |
 |---|---|---|
 | `issue.mjs` | `<number> [--config f]` | Read one issue, complete body/comments in order, and sub-issues. Use instead of `gh issue view`. |
 | `ticket.mjs` | `claim <issue> [--label <name>]... [--config f]` | Comment body on stdin; assigns, applies allowed Tier/Flow labels, sets In Progress, posts a marked claim once. Partial failures are reported. |
@@ -54,9 +55,9 @@ node .ticketflow/scripts/queue.mjs --tracker 10
 node .ticketflow/scripts/labels.mjs sync .ticketflow/templates/labels.json --dry-run
 ```
 
-## Verification, review and merge
+## Verification, Review and Merge
 
-| Command | Arguments | Behavior and side effects |
+| Command | Arguments | Behavior and Side Effects |
 |---|---|---|
 | `verify-route.mjs` | `<PR> [--ready] [--config f]` | Prints local or ci from safe routing facts; unknown means CI. With ready, marks only a CI-route draft ready. No status posting. Exit 1 if ready action fails. |
 | `local-verify.mjs` | `<PR or 40-hex sha>` | Runs configured verification on an exact clean worktree, posts exact-head status and a concise PR comment (raw output stays local), readies a passing draft. Only permitted route or refused-Actions fallback while enabled; off refuses before remote actions. Exit 1 failed/uncertain result, 2 usage/config, 3 refused route/runtime/fork. |
@@ -84,9 +85,9 @@ node .ticketflow/scripts/protect.mjs --apply --release-gate
 
 Do not infer success from absence of output. [CI gate](CI-GATE.md) and [Reviewers](REVIEWERS.md) explain all gate contracts, self-check eligibility, review windows, quick follow-up verification and legitimate remedies.
 
-## Efficiency and diagnostics
+## Efficiency and Diagnostics
 
-| Command | Arguments | Behavior and side effects |
+| Command | Arguments | Behavior and Side Effects |
 |---|---|---|
 | `debt.mjs` | `[path...]` | Read-only tracked-file shortcut markers; prints file:line, limit and revisit trigger, or no-trigger. Exit 0 even when none, 2 for invalid path/repo. |
 | `capture.mjs` | `[--show-output] [--turn <unique-prompt-turn>] [--standalone] -- <command> [args...]` or `--prune` | Runs a direct executable, no shell interpolation by wrapper. On Windows, standard npm/npx installations use their Node CLI entrypoints; other batch shims must be run directly or via their real executable. Private temp full output log, byte/time/exit summary, bounded failure excerpts (also success excerpts with `--show-output`). Protected operations must run directly, not through capture. `--prune` explicitly removes this user's recognized completed logs older than seven days (active logs skipped; abandoned markers are reported for manual inspection). Optional enabled loop guard warns once per turn after two identical bounded failures; does not change child exit status. `--standalone` only on request. |
@@ -104,11 +105,11 @@ node .ticketflow/scripts/efficiency.mjs session.jsonl --json
 node .ticketflow/scripts/adaptive-efficiency.mjs report
 ```
 
-## Agent hooks and internal CI helpers
+## Agent Hooks and Internal CI Helpers
 
 These are primarily integration contracts, not normal user commands. They live at the indicated paths relative to the installed runtime.
 
-| Executable | Arguments/input | Contract |
+| Executable | Arguments/Input | Contract |
 |---|---|---|
 | `scripts/guard.mjs` | JSON on stdin; `[--format <tool>] [--config f]`, or `--self-test` | Host-specific pre-tool allow/deny/ask; Codex default. Malformed input fails closed according to the host protocol. Self-test checks guard examples; exit 1 mismatch. |
 | `lib/config.mjs` | `validate <file>` or `migrate <file> [--write]` | Strict schema validation; migrates and refreshes non-custom review limits, writes only with flag after validation. |
@@ -116,7 +117,7 @@ These are primarily integration contracts, not normal user commands. They live a
 | `lib/inherit.mjs` | `<PR> <head-sha> [--config f]` | Determines whether a previous green result can be inherited for a docs-only base update. Read-only; CI consumes its verdict. |
 | `lib/quick.mjs` | `<PR> [--config f]` with changed names on stdin, or `--run` | Selects covering tracked tests when safely possible; run executes configured quick command with TICKETFLOW_TESTS. Cannot determine selection → full verification, not false success. |
 
-## Source-only maintainer commands
+## Source-Only Maintainer Commands
 
 Run these in the TicketFlow source checkout; they are not installed into consumer runtimes.
 

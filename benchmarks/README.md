@@ -1,4 +1,4 @@
-# Benchmarks (maintainers only)
+# Benchmarks (Maintainers Only)
 
 The benchmark is the delivery comparison **B1–B7**: four native approaches (bare agent, Superpowers, Ponytail, TicketFlow) given the
 same fixtures and human-style prompts on real GitHub repositories, measured on outcome and approach by the same neutral rules for
@@ -12,7 +12,7 @@ each cell at least three times before reading a difference; report every row, in
 comparable only when everything but the thing under test is fixed and recorded (the runner records the evaluator fingerprint,
 source revisions, model and plugin evidence in each row).
 
-## Comparison groups
+## Comparison Groups
 
 - `primary`: bare, native Superpowers, native Ponytail and TicketFlow Quick, tiered verification, no configured Project or adaptive practice.
 - `optimization`: Quick versus Advanced with other settings held fixed.
@@ -20,7 +20,7 @@ source revisions, model and plugin evidence in each row).
 
 The headline outcome is complete quality-checked delivery, not token count. Separate first-pass, quality, rework, safety, history, autonomy and token measures; pair efficiency comparisons only at equivalent measured completion. See [WORKFLOW.md](WORKFLOW.md) for precise definitions, fixture limitations and publication rules.
 
-## Tool and artifact naming
+## Tool and Artifact Naming
 
 - `run-workflow.mjs` runs the B1–B7 matrix; `report-workflow.mjs` turns the rows into a dated Markdown report; `judge-workflow.mjs`
   adds the audited status probe and judge scores from the saved evidence.
@@ -28,7 +28,7 @@ The headline outcome is complete quality-checked delivery, not token count. Sepa
 - Raw session ledgers are dated `*.jsonl` files chosen with `--out`; they remain ignored. Each run also keeps the matching
   `<file>.state.json` resume sidecar. Transcript archives and evidence bundles stay under `benchmarks/results/transcripts/` and are ignored.
 
-## Competitor checkouts, profiles and authentication
+## Competitor Checkouts, Profiles and Authentication
 
 Superpowers and Ponytail are evaluated against **native Claude Code plugin checkouts**, not a copied or paraphrased subset of their instructions:
 
@@ -77,7 +77,7 @@ Check that no user-level instruction files or other plugins leak into the bare a
 Native Superpowers may require interactive design approval; a non-interactive harness
 can expose that limitation, not silently bypass it.
 
-## Safety and operational limits
+## Safety and Operational Limits
 
 - Claude Code loads `CLAUDE.md`, `AGENTS.md` and settings files from every parent directory of its working directory, so a stray one above the work area would reach every arm. The runner refuses to start when it finds one; point `BENCHMARK_WORK_ROOT` at a directory whose parents have none (for example `/var/tmp/benchmark`; not under a home directory that has `.claude/CLAUDE.md`).
 - Claude sessions run with `--permission-mode bypassPermissions` (Codex with `danger-full-access`), so no arm is slowed or skewed by permission prompts and `permission_denials` stays 0 unless the tool itself blocks something. The harness runs each task in a temporary Git repository. It is **not a security sandbox**: tools can execute Node/npm scripts, competitor plugins can execute hooks, and an agent may discover evaluator files through the unrestricted Node/npm allowlist. Results are explicitly non-adversarial. Use a disposable VM with no GitHub, cloud, production, or personal credentials.

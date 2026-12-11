@@ -3,7 +3,7 @@ name: orchestrate-tickets
 description: Use when asked to work through several tickets in one run (a list, a tracker's children or the ready backlog), or to continue or resume such a run.
 ---
 
-# Orchestrate several tickets
+# Orchestrate Several Tickets
 
 **Mode gate:** read `.ticketflow/config.json` first. In `off`, stop; no ticket workflow or side effects.
 
@@ -11,7 +11,7 @@ description: Use when asked to work through several tickets in one run (a list, 
 - Optional. One ticket is `implement-ticket`, unchanged. You are the coordinator: each ticket is delivered by a fresh ticket lead that follows `implement-ticket`.
 - You never edit files, run git, read diffs, code or logs, review, merge or set a status. You hold only the queue output and each lead's result. The answer to "what is done" is GitHub, never your memory or a lead's report.
 
-## 1. Scope and limits
+## 1. Scope and Limits
 
 - **Scope:** the tickets the user listed, or a tracker's children. With neither, the scope is the ready backlog: before the first dispatch, show the user a warning that you will work the Ready backlog, the bound (at most the 10 highest-priority ready tickets, in Priority then number order) and the ticket list, then proceed without waiting for an answer. From then on the scope is exactly those ticket numbers: every loop and every resume runs the queue with them, never the ready backlog again (tickets leave Ready once claimed, so the list would drift). To resume a backlog run, restate the numbers, or the user asks for the ready backlog afresh. No project configured: ask for a list.
 - **Budget B** = agents active at once, including you; default 3, or the user's number. **Parallelism P** = tickets at once; default 1, at most floor((B-1)/2), because each lead keeps one slot for its own specialist. Depth: you, then leads, then specialists; nothing deeper. Specialists never dispatch.
@@ -27,7 +27,7 @@ description: Use when asked to work through several tickets in one run (a list, 
 5. `Result #N: needs-review` (the lead could not dispatch a reviewer and the change needs one: its lane is `review`, or it is `high` or `critical`): dispatch the `pr-reviewer` role yourself for that PR, at the suggested class of `node .ticketflow/scripts/risk.mjs <PR>` and proportional effort (as `implement-ticket` step 5.3 says), briefed with facts as it says, then a fresh lead "continue #N". A `failed` or `blocked` result, or a second failed lead: skip the ticket for the rest of the run, write nothing to GitHub, list it as blocked in the report, then take the next `ready` row (a list or the backlog) or stop (a tracker).
 6. Stop at: nothing ready, a `conflict`, the user's stop, `needs-decision` on a tracker (a list continues), or a host limit: session timeout, usage or rate limit, a depth or concurrency cap, a refused dispatch that cannot be worked around. Interrupted run: start at step 1, state is rebuilt from GitHub. The announcement, every stop and the final report end with `Resume: continue #a #b` (the tickets not merged yet, or `continue the children of #T`). One coordinator per scope: a second one on the same tickets duplicates work.
 
-## 3. Lead brief, verbatim with the number filled in
+## 3. Lead Brief, Verbatim with the Number Filled In
 
 > Ticket lead for #N. Follow `.ticketflow/skills/implement-ticket/SKILL.md`; reuse the supplied queue row if current, and resume already started work as that skill says. You cannot ask the user: where it says ask, stop and report. For a material decision, set Needs: Decision with a recommended default (create-ticket step 11). Dispatch at most one specialist at a time; specialists never dispatch. If you cannot dispatch a role, plan inline, and once CI is green report needs-review instead of reviewing inline when the change needs a review. Fix related small findings in this PR; never commit secrets. First line: `Result #N: merged <PR> <sha7> | needs-review <PR> <sha7> | needs-decision #D | blocked <reason> | failed <reason>`, then concise material facts: gate, review verdict, unverified items, follow-ups and any useful Run details.
 
@@ -35,6 +35,6 @@ Batch variant (also verbatim), for tickets #A #B #C in this order:
 
 > Ticket lead for #A, #B, #C. Deliver them one after another, each exactly as the brief above says for one ticket: its own branch, PR, review and handoff, never a shared branch or PR. Go on to the next ticket only after the previous one is `merged`, or ended `needs-decision` with no PR, and refresh each ticket's state before starting it. On anything else (needs-review, blocked, failed) stop there: the tickets you did not start get `Result #N: not started`. First lines: one `Result #N: ...` line per ticket in the format above (plus `not started`), then concise material facts per started ticket, each starting `#N:`.
 
-## 4. Final report
+## 4. Final Report
 
 A table: merged, In Review, blocked, needs decision, not started, no-op. Per ticket: PR, merge sha, review, not verified, follow-ups. Totals only from reported Run details. Never "Done": that is the owner's.

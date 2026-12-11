@@ -71,7 +71,7 @@ test('with practices: skills, rule stubs, AGENTS and PR lines appear; turning on
     assert.ok(!existsSync(join(dir, '.claude/skills/domain-guides')), 'domain-guides has no skill')
     const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
     assert.match(agents, /Enabled practices[\s\S]*\.ticketflow\/practices\/i18n\/SKILL\.md[\s\S]*read each `docs\/agents\/\*\.md` guide/)
-    assert.match(readFileSync(join(dir, '.github/PULL_REQUEST_TEMPLATE.md'), 'utf8'), /### Practice checks\n\n- \[ \] .*i18n/)
+    assert.match(readFileSync(join(dir, '.github/PULL_REQUEST_TEMPLATE.md'), 'utf8'), /### Practice Checks\n\n- \[ \] .*i18n/)
     let r = doctor(dir)
     assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /ok practices: i18n, domain-guides, live-verify/)
 
@@ -90,4 +90,31 @@ test('with practices: skills, rule stubs, AGENTS and PR lines appear; turning on
     assert.doesNotMatch(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), /i18n\/SKILL\.md/)
     r = doctor(dir)
     assert.equal(r.status, 0, r.stdout)
+})
+
+test('modular practices are opt-in, route only selected skills and preserve repo-owned architecture on reconfiguration', () => {
+    const src = source(), names = ['config-driven', 'integration-contracts', 'reusable-engine', 'embedded-ui']
+    const dir = target({ practices: names })
+    put(dir, 'src/app.js', 'export const original = true\n')
+    put(dir, '.ticketflow/custom/reusable-engine.md', 'Existing project convention\n')
+    const steps = () => [[join(src, 'core/scripts/runtime.mjs'), src, '.'], ['.ticketflow/scripts/gen-stubs.mjs', '.ticketflow', '.'], ['.ticketflow/scripts/render.mjs', '.ticketflow/templates', '.']]
+    const apply = () => { for (const args of steps()) { const r = node(dir, ...args); assert.equal(r.status, 0, r.stdout + r.stderr) } }
+    apply()
+    for (const n of names) {
+        assert.ok(existsSync(join(dir, '.ticketflow/practices', n, 'SKILL.md')), n)
+        assert.ok(existsSync(join(dir, '.claude/skills', n, 'SKILL.md')), n)
+        assert.ok(readFileSync(join(dir, 'AGENTS.md'), 'utf8').includes('practices/' + n + '/SKILL.md'), n)
+    }
+    assert.ok(!existsSync(join(dir, '.ticketflow/practices/provider-adapters')))
+    assert.match(readFileSync(join(dir, '.github/PULL_REQUEST_TEMPLATE.md'), 'utf8'), /Keep applicable checks only/)
+    let r = doctor(dir); assert.equal(r.status, 0, r.stdout + r.stderr)
+    const file = join(dir, '.ticketflow/config.json'), cfg = JSON.parse(readFileSync(file, 'utf8'))
+    writeFileSync(file, JSON.stringify({ ...cfg, practices: ['config-driven', 'provider-adapters'] }))
+    apply()
+    assert.ok(!existsSync(join(dir, '.ticketflow/practices/reusable-engine')))
+    assert.ok(!existsSync(join(dir, '.claude/skills/reusable-engine')))
+    assert.ok(existsSync(join(dir, '.claude/skills/provider-adapters/SKILL.md')))
+    assert.equal(readFileSync(join(dir, 'src/app.js'), 'utf8'), 'export const original = true\n')
+    assert.equal(readFileSync(join(dir, '.ticketflow/custom/reusable-engine.md'), 'utf8'), 'Existing project convention\n')
+    r = doctor(dir); assert.equal(r.status, 0, r.stdout + r.stderr)
 })

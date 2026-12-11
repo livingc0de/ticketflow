@@ -1,4 +1,4 @@
-# Acting on pr-wait and the reviews
+# Acting on pr-wait and the Reviews
 
 `pr-wait` (step 5.3) watches the head for review bots or people that start (a reaction, a comment, a review) and waits for each one's result, at most 15 minutes from its start. Read `.ticketflow/custom/review-wait.md` only if the step 1 call listed it; it adds to and overrides this file.
 
@@ -13,7 +13,7 @@ Read its `Review:`, `Unresolved threads:` and `Flow:` lines; review budgets are 
 - `changes requested (...)`, a listed thread or `unknown`: the fix round, then wait again.
 - A relevant reviewer still working: wait for its result or its original 15-minute window even when an internal review is ready.
 
-## Exit 1 (CI red)
+## Exit 1 (CI Red)
 
 Fix and push once, then wait again (never review a red head). With a behind-the-base hint: `gh pr update-branch <PR>` first, then `git pull` in the worktree. A `Local gate:` note on a red head (or one that says Actions will fail this head, which also exits 2): `gh pr ready <PR> --undo`, push a new head, then `local-verify.mjs <PR>` (in the background, as in step 4).
 
@@ -21,10 +21,10 @@ Fix and push once, then wait again (never review a red head). With a behind-the-
 
 A `Local gate: none` note that does not mention Actions failing, or a `Draft:` note: run `verify-route <PR>` (`tiered`), then `local-verify <PR>` from the primary checkout (in the background) when the route is local (it marks the PR ready), or `gh pr ready <PR>` for a CI route. Otherwise a timeout: rerun until CI and reviewers settle; report after about 45 minutes in total.
 
-## Exit 3 (Actions refused the run)
+## Exit 3 (Actions Refused the Run)
 
 `git -C <primary checkout> pull --ff-only`, then from the primary checkout `node .ticketflow/scripts/local-verify.mjs <PR>` (in the background, as in step 4). Its exit 0: wait again. 1: a failure was posted, or nothing was (head moved, behind, timeout): read the output, fix or update, push, wait again. 2 or 3: report it.
 
-## The `pr-reviewer` report
+## The `pr-reviewer` Report
 
 It reports every finding to you: act on the report; its posted review is merge's record. Brief it with the previous reviewed head: it reviews the delta plus what it touches (class from `risk.mjs`, proportional effort, higher for security or data findings). A review someone else dispatched (an orchestrator) is read from the PR.

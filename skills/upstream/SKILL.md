@@ -3,7 +3,7 @@ name: upstream
 description: Use when asked to review changes in Superpowers, Ponytail, icm-architect or TokenEconomizer, or when the monthly Upstream Review Due issue appears.
 ---
 
-# Review upstream changes
+# Review Upstream Changes
 
 Run this maintainer procedure from a TicketFlow checkout. The runtime installer copies `core/` and enabled practices into customer repositories; this skill and its runner stay with the TicketFlow source. The baseline is `skills/upstream/upstream.json`.
 

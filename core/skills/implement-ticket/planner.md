@@ -1,4 +1,4 @@
-# Planning details
+# Planning Details
 
 `SKILL.md` step 2 decides whether the planner is dispatched; this is how, and how an earlier plan is used. Read `.ticketflow/custom/planner.md` only if the step 1 call listed it; it adds to and overrides this file.
 

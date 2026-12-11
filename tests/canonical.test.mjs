@@ -112,18 +112,18 @@ test('line budgets', () => {
 // ---- the front door: START.md and the root skills (init, sync, upstream), which the plugins expose
 const root = new URL('../', import.meta.url).pathname
 const rootText = (p) => readFileSync(join(root, p), 'utf8')
-const FRONT = { 'START.md': 40, 'skills/init/SKILL.md': 80, 'skills/init/interview.md': 80, 'skills/init/new-repo.md': 40, 'skills/init/existing-repo.md': 80, 'skills/init/github.md': 60, 'skills/init/checks.md': 50, 'skills/sync/SKILL.md': 70, 'skills/upstream/SKILL.md': 40, 'skills/upstream/upstream-review.mjs': 120, 'skills/upstream/upstream.json': 20 }
+const FRONT = { 'START.md': 40, 'skills/init/SKILL.md': 80, 'skills/init/interview.md': 80, 'skills/init/new-repo.md': 40, 'skills/init/existing-repo.md': 80, 'skills/init/github.md': 60, 'skills/init/checks.md': 50, 'skills/sync/SKILL.md': 70, 'skills/configure/SKILL.md': 40, 'skills/upstream/SKILL.md': 40, 'skills/upstream/upstream-review.mjs': 120, 'skills/upstream/upstream.json': 20 }
 
 test('the front door files exist and stay within their line budgets', () => {
     for (const [path, max] of Object.entries(FRONT)) {
         const lines = rootText(path).replace(/\n$/, '').split('\n').length
         assert.ok(lines <= max, `${path}: ${lines} lines, at most ${max}`)
     }
-    for (const n of ['init', 'sync', 'upstream']) assert.deepEqual(readdirSync(join(root, 'skills', n)).filter((f) => `skills/${n}/${f}` in FRONT).length, readdirSync(join(root, 'skills', n)).length, `skills/${n} holds only budgeted files`)
+    for (const n of ['init', 'sync', 'configure', 'upstream']) assert.deepEqual(readdirSync(join(root, 'skills', n)).filter((f) => `skills/${n}/${f}` in FRONT).length, readdirSync(join(root, 'skills', n)).length, `skills/${n} holds only budgeted files`)
 })
 
 test('the init, sync and upstream skills parse as skills: name is the directory, a "Use when" description of at most 300 characters', () => {
-    for (const n of ['init', 'sync', 'upstream']) assert.equal(parseCanonical(rootText(`skills/${n}/SKILL.md`), `skills/${n}/SKILL.md`).name, n)
+    for (const n of ['init', 'sync', 'configure', 'upstream']) assert.equal(parseCanonical(rootText(`skills/${n}/SKILL.md`), `skills/${n}/SKILL.md`).name, n)
 })
 
 test('the front door names actions, never one agent\'s tools, and no gh form that a script covers', () => {
@@ -146,6 +146,7 @@ test('every part file of init is referenced by its SKILL.md and exists; START.md
         assert.ok(rootText('START.md').includes(`skills/${n}/SKILL.md`), `START.md names skills/${n}/SKILL.md`)
         assert.match(rootText(`skills/${n}/SKILL.md`), new RegExp(`Read \`<TF>/skills/${n}/SKILL\\.md\` and continue there from section 1`), n)
     }
+    assert.ok(rootText('START.md').includes('skills/configure/SKILL.md'), 'START.md names skills/configure/SKILL.md')
     assert.ok(rootText('START.md').includes('skills/upstream/SKILL.md'), 'START.md names skills/upstream/SKILL.md')
 })
 
@@ -198,7 +199,7 @@ test('the ticketflow repo root has no plugin.json, hooks.json, rules/ or GEMINI.
 test('every agent has an action map; the maps for the other tools point claude and codex users to theirs; no map is one tool\'s name for another', () => {
     for (const n of AGENTS) assert.ok(maps.some((m) => m.path === `agents-map/${n}.md`), n)
     for (const n of ['claude', 'codex']) assert.match(text(`agents-map/${n}.md`), /Loaded by another tool \(Cursor, Copilot and OpenCode also read `\.claude\/`; Cursor reads `\.codex\/agents`\)\? Use `\.ticketflow\/agents-map\/<your tool>\.md`, or `generic\.md`\./)
-    for (const n of AGENTS) assert.match(text(`agents-map/${n}.md`), new RegExp(`^# Action map: `), n)
+    for (const n of AGENTS) assert.match(text(`agents-map/${n}.md`), new RegExp(`^# Action Map: `), n)
 })
 
 test('the skills and roles stay agent-neutral: none names a front-door tool or its config file', () => {

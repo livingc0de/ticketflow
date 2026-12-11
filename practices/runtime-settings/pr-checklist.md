@@ -1,1 +1,1 @@
-- [ ] New configurable values are settings (default, validation, reader, applied to shared envs); no secrets in settings
+- [ ] Runtime settings authority, validation, safe defaults/failure and rollout verified (or not applicable).

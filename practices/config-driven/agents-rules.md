@@ -1,0 +1,1 @@
+- Keep changeable values in their canonical typed configuration, not feature literals. See `.ticketflow/practices/config-driven/SKILL.md` for relevant changes.

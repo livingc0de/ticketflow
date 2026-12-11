@@ -21,7 +21,7 @@ posted on the pull request's head.
 Without sub-agents (the generic action map) it runs inline in the same session. An inline review is not independent, so the owner is
 asked before merging on it.
 
-## External reviewers
+## External Reviewers
 
 No list, no login, no re-request comment: `pr-wait` reads what GitHub shows on the pull request.
 
@@ -62,7 +62,7 @@ Answer and resolve each with `node .ticketflow/scripts/thread.mjs <PR> <thread-i
 reason for rejecting it). `pr-wait` flattens all GitHub text to one line, so it cannot forge a summary line.
 A finished wait in pull request mode (exit 0, not `--ci-only`) ends with the lines `risk.mjs` prints (`Lane:`, `Reason:`, `pr-reviewer class:`), read at that moment, so the lead needs no separate `risk.mjs` call; a failed read prints `Lane: review (risk could not be read: run risk.mjs)`. They are information: `merge` reads the diff again itself.
 
-## What merge needs
+## What Merge Needs
 
 `merge` checks, on the exact PR head: a green verification gate, an up-to-date base, no unresolved review threads, no pending external reviewer or native GitHub `CHANGES_REQUESTED` state, and review evidence:
 
@@ -76,7 +76,7 @@ A finished wait in pull request mode (exit 0, not `--ci-only`) ends with the lin
 
 The review layout below is helpful for readability but is **not a parsing contract**. `merge` reads no repository permission: GitHub's own branch rules decide who may merge.
 
-## The self-check lane
+## The Self-Check Lane
 
 A small, low-risk change does not need a second pair of eyes; it needs proof that it is small and low-risk, and `merge` computes that
 from the diff, not from the agent's word. `node core/scripts/risk.mjs <PR>` prints `Lane: self-check` or `Lane: review`, with a `Reason:` line
@@ -107,11 +107,11 @@ No exact wording is required. The agent passes `merge --self-checked` as its exp
 
 A High tier requires an earlier review before a small fix delta can be self-checked. Critical tier always requires a review. These floors are still enforced, but changing a review's natural-language formatting cannot make it ineligible.
 
-## When merge says no
+## When Merge Says No
 
 Every refusal names its reason and the next step.
 
-| `merge` says | What it means | What to do |
+| `merge` Says | What It Means | What to Do |
 |---|---|---|
 | `N unresolved review thread(s)` | A review thread, from anyone, is still open | Fix it, or reject it with a reason. Reply and resolve it with `thread.mjs` (the reply on stdin), then push once if code changed |
 | `unresolved review threads: unknown` | The threads could not be read, or there are more than 100 | Resolve what is open on the pull request, run `pr-wait` again |
@@ -128,7 +128,7 @@ Every refusal names its reason and the next step.
 
 An agent never lifts any of these on its own, and the script has no flag to skip a check. Internal `pr-reviewer` comments communicate findings to the agent and can be re-reviewed without rigid verdict text. GitHub's native changes requests can be dismissed by the owner, or the owner may merge by hand.
 
-## What is enforced
+## What Is Enforced
 
 | Rule | Status | Notes |
 |---|---|---|

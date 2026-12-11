@@ -1,4 +1,4 @@
-# Action map: OpenCode
+# Action Map: OpenCode
 
 The canonical skills and roles name actions. In OpenCode, do them like this. `config.models.opencode ?? config.models.default` maps a model class (`strong`, `standard`, `light`) to a `provider/model` id; a `null` id means: leave `model` out.
 

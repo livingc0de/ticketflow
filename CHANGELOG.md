@@ -1,8 +1,52 @@
 # Changelog
 
+## 0.9.5
+
+### Highlights
+
+- **Four New Optional Engineering Practices.** Configuration-driven architecture, integration contracts, reusable engines and embedded UI join the existing catalog, bringing it to 15 practices. Choose the ones that fit the repository; no application restructuring, additional dependency or practice activation occurs automatically.
+- **Guided Onboarding and Configuration.** Explain TicketFlow's engineering method, delivery workflow and optional practices in plain language. Recommend practices from repository evidence and the intended product, explain benefits and trade-offs, and confirm the owner's choices. For empty repositories, ask only material direction questions.
+- **Stricter Provider Isolation.** Keep vendor SDKs, endpoints, credentials, IDs, wire types, errors and selection logic at the adapter boundary. Adding or switching a provider must not require changes to callers.
+- **End-to-End Delivery Benchmarks.** Evaluate quality-checked delivery, not token counts alone, through neutral scenarios, independent checks, staged delivery, review and rework evidence.
+
+### Modular Engineering
+
+- `config-driven`: assign one canonical, validated authority per changeable value. Support file-based, runtime-managed and hybrid configurations; keep secrets and true implementation invariants separate. Use versioned definitions and deterministic processing where reproducibility warrants them.
+- `integration-contracts`: define ownership, versioning, compatibility, authentication, callback safety and shared contract checks across independently evolving components and repositories.
+- `reusable-engine`: separate a reusable core from consumer-specific commercial and presentation policies; validate consumer profiles, resolve overrides and enforce tenant isolation where relevant. Portable cores and alternate transports are optional techniques, not general requirements.
+- `embedded-ui`: support host-controlled branding, theme, locale, navigation and lifecycle through custom elements, iframes or SDKs as appropriate, with explicit trust boundaries and accessibility checks.
+- Expand `provider-adapters` with safe discovery or centralized registration, normalized capabilities and errors, scoped credentials, explicit fallback and contract tests. Avoid speculative implementations and unnecessary frameworks.
+- Expand `runtime-settings` with cross-field validation, explicit safe defaults or fail-closed behavior, atomic updates, cache freshness and optional audit/version history.
+
+### Practice Discovery and Workflow Efficiency
+
+- Add the `configure` skill and read-only `practices.mjs list|recommend|status` commands, including JSON output and advisory minimal, modular, web, SaaS and platform presets. Recommendations use repository signals without additional model calls or writing configuration.
+- Preserve existing selections by default. Apply only confirmed changes through version-matched sync, reusing existing manifest, conflict handling and generated integration procedures. Turning a practice off removes its managed files and routing without refactoring application code or deleting custom extensions.
+- Load only relevant practice procedures and reference sections. Omit irrelevant PR checks or mark them not applicable. The existing operating modes and verification, review and merge safety floors remain intact.
+
+### Delivery Benchmark Redesign
+
+- Replace the previous workload set with B1–B7: everyday export changes, cross-layer bugs, dependent backlogs, idea-to-delivery work, review and remediation, interrupted evolving work and longitudinal delivery across fresh sessions.
+- Separate native framework comparisons (bare agent, Superpowers, Ponytail and TicketFlow), Quick versus Advanced optimization, and adaptive-efficiency comparisons. Use pinned sources, fresh repositories, neutral prompts and matched repetitions.
+- Measure integrated functional delivery, independent quality and regression checks, first-pass and audit results, rework, verification, autonomy, traceability, review discipline and per-session resource usage. Require equivalent complete quality-checked delivery before comparing efficiency savings; disclose missing evidence and failed cells.
+- Add reusable application fixtures, comparison groups, normalized usage metrics, checkpoint evaluation and regression tests. Benchmarks remain maintainer-only and paid evaluations are opt-in. No new measured savings or ranking is claimed.
+
+### Documentation and Maintenance
+
+- Extend the README and version-matched user, agent, developer, configuration, command, extension, upgrade and practice guides. Add an on-demand modular architecture reference with practical examples.
+- Standardize document headings, navigation, diagram labels, table headings and applicable PR display labels in Title Case while preserving technical identifiers and existing workflow contracts.
+- Extend regression coverage for practice discovery, configuration validation, opt-in installation and removal, scoped review checks and generated integration. Keep practice defaults empty and the existing configuration schema unchanged.
+
+### What You Need to Do When Upgrading From 0.9.0
+
+- Ask your coding agent to update TicketFlow to `v0.9.5`, or run the version-matched `sync` skill. Review and land the generated upgrade PR, follow any applicable after-merge steps, then restart your agent.
+- Existing mode, practice selections and custom extensions are preserved. No new practice is enabled by default and no configuration migration is required.
+- To explore the new options, ask to configure TicketFlow practices. Confirm only the practices that fit your project; for existing integrations, plan any necessary refactor separately rather than treating adoption as a mandatory migration.
+- Maintainers running benchmarks should use new output/state files for the redesigned B1–B7 suite. Do not mix old results with the new evaluator or claim measured savings without comparable evidence.
+
 ## 0.9.0
 
-### Reliability and workflow refinements
+### Reliability and Workflow Refinements
 
 - Simplify Quick guidance to only the differences from the shared workflow; reuse current coordinator queue rows and avoid redundant tracker reads after handoff. Batch setup/sync generation commands and configuration decisions, and share code-path classification across risk and Quick verification without changing verification policy.
 
@@ -21,7 +65,7 @@
 - **Lean, scoped engineering guidance.** Shorter entry instructions, proportional planning, batched work and compact handoffs; nuanced guidance and advanced review procedures remain available as on-demand references.
 - **Optional adaptive efficiency.** Learn narrowly scoped command-repair patterns and suggest reversible tool pruning from explicitly approved completed captures without additional model calls or persistent host permission changes.
 
-### Workflow and repository integration
+### Workflow and Repository Integration
 
 - Off removes lifecycle stubs, automatic domain rules, recognized guard hooks and owned Claude allow/ask rules; standalone discovery is explicit-only. Fresh off installations leave independent CI, issue forms and host settings alone and skip remote setup.
 - Mode changes preview both generators and restore previous files after ordinary write failures. Off refuses lifecycle mutations, local gate publication, project updates, review-thread resolution and PR-ready mutations. After off lands, managed CI runs full verification without TicketFlow-specific draft gating, local routing, inheritance or quick-test shortcuts; existing repository-owned verification and deployment steps stay.
@@ -29,7 +73,7 @@
 - Uninstall preserves history and unrelated settings, archives the installed runtime and recognized integration, checks ignored host configurations and external references, and refuses ambiguous permissions, mixed guard commands or mixed CI. Apply verifies remote prerequisites before backing up or changing files; recovery is best-effort if an operation fails.
 - On GitHub Free, only explicit plan restrictions permit merge-method discovery using repository settings alone. Exact-head status, review, thread and base checks still apply. Doctor distinguishes absent or unavailable native rulesets from errors; Projects and their authentication scopes remain optional.
 
-### Engineering and context efficiency
+### Engineering and Context Efficiency
 
 - Use intent-first material questions, compact briefs, worktree and HEAD anchoring, proportionate delegation, batched fixes and verified handoffs. Preserve independent review for high-risk changes; allow authorized, isolated targeted reproduction when CI evidence alone cannot resolve a suspected defect.
 - Adopt existing repository structure by default using ICM-inspired scoped domain contracts and cold-start walk tests. No compulsory numbered or underscore-prefixed directories. Restructuring requires a separately approved migration plan.
@@ -37,13 +81,13 @@
 - The opt-in adaptive-efficiency practice imports explicitly selected completed Claude and Codex captures or refreshes one approved directory in bounded foreground batches. It deduplicates resumed sessions, retains contradictions conservatively, separates worktree evidence, supports explicit history rescans and uses atomic, lock-protected local state. No raw transcripts are persisted. Command-repair suggestions, owner-reviewed Claude tool-pruning candidates and repeated-failure warnings are advisory. No automatic scans, model calls, permanent tool changes or new mandatory checks.
 - Updated upstream tracking and credits for Superpowers, Ponytail, ICM Architect and TokenEconomizer, recording reviewed revisions and licenses.
 
-### Documentation and maintenance
+### Documentation and Maintenance
 
 - Redesigned the user-facing README and version-matched documentation hub with user, agent, developer, practice and command guides. Updated installation, sync, configuration, CI, security, workflow, extension and uninstall references.
 - Added regression coverage for mode transitions, remote gate release, Free-plan restrictions, backup and rollback, host settings preservation, capture and learning, generated integrations and documentation links.
 - Retired obsolete published benchmark results while preserving the benchmark harness, scenarios and tests. No new measured token-saving claims are made.
 
-### What You Need To Do When Upgrading From 0.8.0
+### What You Need to Do When Upgrading From 0.8.0
 
 - Run `sync` to update the pinned runtime, documentation and generated integration. Existing mode and practice selections stay in place; Quick is recommended for new adopters.
 - Review generated changes and any legacy OpenCode asks or Claude permission ownership that cannot safely be inferred. Resolve mixed/custom guard commands manually; do not remove unrelated settings.
@@ -61,7 +105,7 @@
 - **The quick and advanced flows.** `quick` (`mode: quick` or a `Flow: Quick` label; never for a Critical ticket) reads the ticket once, claims with 4 lines, skips `queue`, uses a short PR body, runs one review (a self-check where allowed, else one `pr-reviewer` on the diff) and at most one fix round, merges automatically through `merge.mjs` and hands off in one comment; open findings go into one follow-up issue. `advanced` stops after 3 review rounds. The Run line records `flow` and `review rounds <n>/<cap>`.
 - **Fewer GitHub calls.** `ticket.mjs claim --label` adds the `Tier:` or `Flow:` label with the claim and `verify-route.mjs --ready` marks a CI-route draft ready in the same call.
 
-### What You Need To Do When Upgrading From 0.7.0
+### What You Need to Do When Upgrading From 0.7.0
 
 - With `verify.quick_command`, add `&& steps.scope.outputs.quick != 'true'` to the `if:` of your ci.yml `Verify` step (`doctor` warns until you do).
 - Run `sync`. It adds the `mode` line to the `AGENTS.md` block, the off line to the stubs and the `mode.mjs` allow rule to `.claude/settings.json`. Nothing changes until you set a mode.
@@ -78,7 +122,7 @@
 - **A build or fix request is ticket work.** The always-loaded `AGENTS.md` block says to create the ticket without asking (the workflow is the permission) and follow `implement-ticket`, unless the user says no ticket or nothing ships.
 - **Smaller fixes.** `runtime` keeps the manifest `source.url` as written when the clone's origin is the same repository. A repeated `ticket claim` or `handoff` says when its text differs from the existing comment and was not posted, and names that comment.
 
-### What You Need To Do When Upgrading From 0.6.6
+### What You Need to Do When Upgrading From 0.6.6
 
 - Run `sync`. It updates the `AGENTS.md` block, adds the `workspace.mjs` allow rule to `.claude/settings.json` and copies the new scripts and action-map rows; no stub changes.
 - A High-tier ticket no longer gets a strong reviewer by tier alone: add your money and auth paths to `review.always_review` to keep them on the strong class.
@@ -90,7 +134,7 @@
 - **`Depends on` reads only its own part.** The dependencies of a ticket stop at `·`, `Blocks` and `Related` on the same line, and `Depends on: none` is final: the bullet lines that follow no longer count. `Depends on: #87 · Blocks: #184 · Related: #90` waits only for #87, so `queue` no longer holds a ticket back for a ticket it merely blocks or relates to.
 - **The CI gate doc matches the workflow.** `.ticketflow/docs/CI-GATE.md` now says the workflow's status step is skipped on the local route (`route=local`), where `local-verify` posts the gate.
 
-### What You Need To Do When Upgrading From 0.6.5
+### What You Need to Do When Upgrading From 0.6.5
 
 Nothing. Run `sync` to pick up the corrected doc and `queue` behavior.
 
@@ -102,7 +146,7 @@ Nothing. Run `sync` to pick up the corrected doc and `queue` behavior.
 - **Tiered verification is risk-aware.** New installations keep `tiered` as the default: Low/Normal same-repository pull requests use the local gate, while High/Critical, verification-control changes, incomplete metadata and fork pull requests use Actions.
 - **`local-first` is replaced by `local`.** There is no compatibility alias or automatic migration; change existing `local-first` configurations to `local` before syncing to this release.
 
-### What You Need To Do When Upgrading From 0.6.4
+### What You Need to Do When Upgrading From 0.6.4
 
 If you use `verify.mode: local-first`, change it to `local` before running `sync`. Other existing `ci` and `tiered` configurations retain their behavior. Same-repository local pull requests need no GitHub verification rerun; fork pull requests continue through Actions because local verification refuses fork heads.
 
@@ -128,7 +172,7 @@ If you use `verify.mode: local-first`, change it to `local` before running `sync
 - **`UPGRADING.md` no longer repeats the changelog.** It describes how an upgrade works; what to do for a release is in that release's section here.
 - **OpenCode ask rules are no longer masked.** `render` treated a narrower existing ask (such as `git push ? main`) or an ask followed by an overlapping allow as already covering a guard pattern, so the guard ask was never added. It now counts only an exact ask that no later allow overlaps.
 
-### What You Need To Do When Upgrading From 0.6.3
+### What You Need to Do When Upgrading From 0.6.3
 
 Nothing is required. `sync` adds the four `Tier:` labels and refreshes the review limits. Label a ticket `Tier: High` or `Tier: Critical` before its pull
 request merges when a wrong change could break what the tier list in `implement-ticket` names. If you edited a review limit by hand, set
@@ -142,7 +186,7 @@ request merges when a wrong change could break what the tier list in `implement-
   checkout, and each one kept its installed dependencies (about 1.2 GB), so a machine collected gigabytes. Every run now first removes this
   repo's other checkouts older than a day and logs older than a week.
 
-### What You Need To Do When Upgrading From 0.6.2
+### What You Need to Do When Upgrading From 0.6.2
 
 Nothing is required. `sync` refreshes `local-verify`. Details: [UPGRADING.md](core/docs/UPGRADING.md).
 
@@ -160,7 +204,7 @@ Nothing is required. `sync` refreshes `local-verify`. Details: [UPGRADING.md](co
 - **The skill states the reviewer order and the tier rule.** `pr-reviewer` is dispatched only after `pr-wait` has completed, and the tier
   follows what a wrong change could break, not where the code lives.
 
-### What You Need To Do When Upgrading From 0.6.1
+### What You Need to Do When Upgrading From 0.6.1
 
 Nothing is required. `sync` refreshes the skills, the orchestration skill and `pr-wait`. Details: [UPGRADING.md](core/docs/UPGRADING.md).
 
@@ -172,7 +216,7 @@ Nothing is required. `sync` refreshes the skills, the orchestration skill and `p
   lost the built-in ones (dependency files, lockfiles, migrations, `.sql`). The list now adds to them, and the new
   `review.default_always_review: false` switches the defaults off. The change can only send more pull requests to review, never fewer.
 
-### What You Need To Do When Upgrading From 0.6.0
+### What You Need to Do When Upgrading From 0.6.0
 
 Nothing is required. If your `always_review` was a copy of the defaults plus your own paths, delete the copy. If you used `[]` or your own
 list to drop the defaults, set `review.default_always_review` to `false`. Details: [UPGRADING.md](core/docs/UPGRADING.md).
@@ -196,7 +240,7 @@ list to drop the defaults, set `review.default_always_review` to `false`. Detail
   dispatching the planner) into files read only when needed (14.3 kB down to 10.8 kB for the main file). Reviewers and planners no longer
   check out, install or run the suite; the green gate is the test evidence.
 
-### What You Need To Do When Upgrading From 0.5.0
+### What You Need to Do When Upgrading From 0.5.0
 
 Nothing is required: a config without a `review` section parses to defaults, the schema stays at version 2, and `sync` refreshes the
 generated files. To keep the old behaviour of a review on every pull request, set `review.self_check` to `false`. Add the paths where
@@ -214,7 +258,7 @@ lockfiles, migrations and `.sql`. Your PR template keeps its old Change Impact s
   `skills/upstream/`; local review records live directly under the ignored `docs/maintainers/` directory.
 - **No customer runtime changes.** The benchmark and upstream-review tooling stay outside `core/` and are never installed by TicketFlow.
 
-### What You Need To Do When Upgrading From 0.4.5
+### What You Need to Do When Upgrading From 0.4.5
 
 Nothing in an installed TicketFlow runtime changes. This release adds maintainer-only tooling and documentation; sync is only needed if
 you want to consume the new runtime release metadata.
@@ -232,7 +276,7 @@ you want to consume the new runtime release metadata.
 - **New worktrees are neutral by default.** Fresh installs use `.worktrees`, while existing custom worktree directories remain supported.
   Generated guidance, templates, agent maps and documentation now describe the same model and label workflow.
 
-### What You Need To Do When Upgrading From 0.4.0
+### What You Need to Do When Upgrading From 0.4.0
 
 Existing configurations remain valid and no GitHub protection change is required. Ask your agent to update TicketFlow; `sync` preserves
 your custom settings, refreshes generated files, and offers any edited managed files as conflicts. New installs use `.worktrees`; an
@@ -263,7 +307,7 @@ existing configured worktree directory is left alone.
   an execution line.
 - **Leaner instructions.** The review flow in `implement-ticket`, `pr-reviewer` and `REVIEWERS.md` is shorter, with one home for each rule.
 
-### What you need to do when upgrading from 0.3.5
+### What You Need to Do When Upgrading From 0.3.5
 
 `schema_version` goes from 1 to 2 (`sync` migrates it: the `reviewers` key is dropped). No GitHub setting changes. The steps by hand:
 
@@ -293,7 +337,7 @@ existing configured worktree directory is left alone.
 - **Evals you can run.** Maintainers get a small harness and four local scenarios to measure how real agents behave under
   TicketFlow (never installed in your repo; no paid run was made for this release).
 
-### What you need to do when upgrading from 0.3.0
+### What You Need to Do When Upgrading From 0.3.0
 
 Nothing in your config needs migrating (`schema_version` stays 1), and no GitHub setting changes. The update pull request adds the
 stubs of the new `engineering-method` skill, one allow line in `.claude/settings.json` (for `debt.mjs`) and one line in the
@@ -322,7 +366,7 @@ and `queue` exits 2 for a ticket with more than 100 cross-references instead of 
 
 ### Changes
 
-#### Review gate and queue (#38)
+#### Review Gate and Queue (#38)
 
 - **A comment is not an approval.** A configured reviewer whose last review of the head is `COMMENTED` (or any state other than
   `APPROVED` or `CHANGES_REQUESTED`) now prints `Review <name>: commented, not approved` and the summary `standin needed`, even with
@@ -343,7 +387,7 @@ and `queue` exits 2 for a ticket with more than 100 cross-references instead of 
   without a fix about security, data or correctness gets a `pr-reviewer` pass on the head. `init` says `owner approved` comes from
   an admin account.
 
-#### Engineering method everywhere (#39)
+#### Engineering Method Everywhere (#39)
 
 - **One `engineering-method` skill, with or without a ticket.** Understand first (read before asking, play a vague request back,
   "go" proceeds on stated defaults), the smallest complete change and its cost of ownership, test first where it pays, evidence-based
@@ -364,7 +408,7 @@ and `queue` exits 2 for a ticket with more than 100 cross-references instead of 
   "Without a ticket"; EXTENDING gains `engineering-method.md` and "Testing a rule you add"; TOKEN-BUDGET shows the measured size
   change; the AGENTS block gains one line and the PR template asks for deviations from the plan.
 
-#### Runnable agent evals (#40)
+#### Runnable Agent Evals (#40)
 
 These are for this repo only and are never installed in yours.
 
@@ -396,7 +440,7 @@ These are for this repo only and are never installed in yours.
   review.
 - **Vague ideas are fine.** Say what you have in mind and the agent helps turn it into a ticket.
 
-### What you need to do when upgrading from 0.2.0
+### What You Need to Do When Upgrading From 0.2.0
 
 Nothing in your config needs migrating (`schema_version` stays 1), and no GitHub setting changes. The update pull request adds the
 stubs of the new `orchestrate-tickets` skill, new allow lines in `.claude/settings.json` (for `thread.mjs` and `queue.mjs`) and one
@@ -428,7 +472,7 @@ class or `xhigh` only for genuinely hard reasoning, never because of the risk ti
 
 ### Changes
 
-#### Merging and reviews
+#### Merging and Reviews
 
 A finished review used to be enough to merge. Now the findings must be answered too.
 
@@ -446,7 +490,7 @@ A finished review used to be enough to merge. Now the findings must be answered 
 - **New `thread.mjs`.** Replies to one review thread and resolves it, and refuses a thread that belongs to another pull request
   (#22).
 
-#### Several tickets
+#### Several Tickets
 
 - **New optional `orchestrate-tickets` skill.** It works a list of tickets, a tracker's children or, after a warning that states
   the bound, the Ready backlog. It dispatches a fresh ticket lead per ticket and keeps only the GitHub state and each lead's
@@ -459,7 +503,7 @@ A finished review used to be enough to merge. Now the findings must be answered 
   "parallel worker" paragraph is replaced by a pointer to `orchestrate-tickets`. `tracker-next` shares its tracker code with
   `queue` in `core/lib/tracker.mjs`; its behaviour is unchanged (#24).
 
-#### Supported tools
+#### Supported Tools
 
 - **Five new tools (#31).** Cursor, Gemini CLI, OpenCode, Antigravity and GitHub Copilot join Claude Code and Codex.
   - `agents` accepts `cursor`, `gemini`, `opencode`, `antigravity` and `copilot`, with a `models.<agent>` entry each (`null` lets the
@@ -479,7 +523,7 @@ A finished review used to be enough to merge. Now the findings must be answered 
   its guard denies the commands the others ask about. A per-tool table is in `SECURITY.md`. These hooks were not run live inside
   the tools; see the pull request for the checks still to do.
 
-#### How agents work
+#### How Agents Work
 
 - **Built-in engineering method (#23).** `implement-ticket` now carries its own test-and-debug rules and no longer relies on other
   skills or plugins being installed: reproduce a bug and name the root cause, write a failing test first for non-trivial behaviour,
@@ -502,7 +546,7 @@ A finished review used to be enough to merge. Now the findings must be answered 
 - The README thanks Superpowers (obra/superpowers) for the engineering method and Ponytail (dietrichgebert/ponytail) for the lean,
   minimal-change rules. Neither is needed to use TicketFlow.
 
-#### For TicketFlow maintainers
+#### For TicketFlow Maintainers
 
 These changes are for this repo only and are never installed in yours.
 
@@ -515,7 +559,7 @@ These changes are for this repo only and are never installed in yours.
 
 TicketFlow now follows what your repo already has instead of imposing its own settings, and the README became a friendly guide.
 
-### What you need to do when upgrading from 0.1.0
+### What You Need to Do When Upgrading From 0.1.0
 
 No config migration (`schema_version` stays 1), but a blank `verify.command` is now a config error.
 

@@ -1,4 +1,4 @@
-# Action map: Codex
+# Action Map: Codex
 
 The canonical skills and roles name actions. In Codex, do them like this. `config.models.codex ?? config.models.default` maps a model class (`strong`, `standard`, `light`) to a model-family hint; a `null` hint means: do not pass `model`.
 

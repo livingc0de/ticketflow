@@ -5,11 +5,11 @@ question: Does this repo emit product analytics?
 detect: posthog-*, @segment/*, mixpanel* or @amplitude/* as a dependency. Recommend yes on any of them.
 ---
 
-# Practice: analytics-events
+# Practice: Analytics Events
 
 Rules for repos that emit product analytics. No skill: the rules are short.
 
-## What enabling it adds
+## What Enabling It Adds
 
 One AGENTS line (`.ticketflow/practices/analytics-events/README.md` is its source) and one PR checklist line.
 
@@ -23,7 +23,7 @@ One AGENTS line (`.ticketflow/practices/analytics-events/README.md` is its sourc
 - **Fire and forget.** An emit never throws into or blocks a request.
 - **Removing an event** deletes its docs, catalog entry and every emit in one PR.
 
-## Extend it
+## Extend It
 
 Describe your catalog, consent source and sink in `.ticketflow/custom/analytics-events.md`.
 

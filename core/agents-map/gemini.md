@@ -1,4 +1,4 @@
-# Action map: Gemini CLI
+# Action Map: Gemini CLI
 
 The canonical skills and roles name actions. In Gemini CLI, do them like this. `config.models.gemini ?? config.models.default` maps a model class (`strong`, `standard`, `light`) to a model id or native alias (`pro`, `flash`, `flash-lite`); a `null` id means: leave `model` out.
 

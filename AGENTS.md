@@ -1,7 +1,7 @@
-# Contributing to ticketflow
+# Contributing to TicketFlow
 
 <!-- ticketflow:begin agents -->
-## Ticket workflow (ticketflow)
+## Ticket Workflow (TicketFlow)
 
 - **Mode FIRST:** read `.ticketflow/config.json`. In `off`, ordinary repository instructions apply; explicitly requested techniques only, no ticket workflow. Change mode only on owner request.
 - When enabled, use `create-ticket` and `implement-ticket` for shipping work; skip tickets on user request or local investigation. Use `engineering-method` for code, review and audit. Extend through `.ticketflow/custom/`.
@@ -14,7 +14,7 @@
 - Handoff In Review; Done only when the owner asks. Follow repository-specific Review Guidelines.
 <!-- ticketflow:end agents -->
 
-## What belongs in core
+## What Belongs in Core
 - General and agent-neutral only. Nothing domain-, product- or owner-specific; examples use placeholders.
 
 ## Rules
@@ -28,7 +28,7 @@
 - `npm test` must pass; `VERSION` is the single version source.
 - Plans under `docs/plans/` stay local and git-ignored (public repo); `.ticketflow/custom/` overrides the commit-the-plan rule.
 
-## If you are an AI agent
+## If You Are an AI Agent
 - Before opening a PR from a fork, show your human the full diff and get their approval.
 - State your model and harness in the PR description.
 
@@ -39,5 +39,5 @@
 - A skill description is a "Use when..." trigger, never a workflow summary.
 - Security, validation and data-loss protection are never cut.
 
-## Maintainer tasks
+## Maintainer Tasks
 - Reviewing new Superpowers and Ponytail releases: `skills/upstream/SKILL.md` (a maintainer-only skill and tool, not part of the customer runtime).

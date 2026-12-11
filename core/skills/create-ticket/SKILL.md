@@ -3,7 +3,7 @@ name: create-ticket
 description: Use when asked to create, file, split or triage a ticket, record a decision, add a child to a tracker, or when work uncovers a problem too big or unrelated to fix in the running ticket.
 ---
 
-# Create a ticket
+# Create a Ticket
 
 Ask only about material outcome or acceptance criteria. Do not reopen decisions.
 

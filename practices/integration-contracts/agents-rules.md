@@ -1,0 +1,1 @@
+- Check independently changing producers and consumers before modifying a shared contract. See `.ticketflow/practices/integration-contracts/SKILL.md` for relevant changes.

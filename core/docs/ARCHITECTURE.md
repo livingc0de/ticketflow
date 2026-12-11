@@ -1,8 +1,8 @@
-# Context architecture (ICM-inspired)
+# Context Architecture (ICM-Inspired)
 
 Inspired by [icm-architect](https://github.com/RinDig/icm-architect) and [Interpretable Context Methodology](https://arxiv.org/abs/2603.16021). TicketFlow uses structure to route context; GitHub remains the lifecycle/state authority and risk-based orchestration remains useful. This is not a requirement to rearrange application code.
 
-## Adoption in existing repositories
+## Adoption in Existing Repositories
 
 Preserve the framework's conventions, package boundaries and existing context structure. Inspect the root and relevant nested instructions, package/workspace manifests, architecture documents, ADRs, domain rules, build/test and deployment entry points. Reuse useful existing contracts and catalogs wherever they are; `docs/agents/` is an optional adapter, not a mandatory second home for the same facts. Do not rename `src/`, apps, packages, or framework directories to numbered stages. Prefer a small link or missing contract over a move.
 
@@ -14,7 +14,7 @@ Choose keep (default), context-only improvements with approval, or a separately 
 4. Work on a clean tracked branch; check destination collisions including case-insensitive names. Move or copy and verify parity before deleting an original, update all affected references together, and keep uncertain/obsolete candidates in place or archive only with approval.
 5. Run the cold-start walk below, check links/imports and the relevant build, test and deploy contracts. Record the evidence and what could not be checked. Keep existing project conventions wherever they already work.
 
-## Catalog, contracts, shelves
+## Catalog, Contracts, Shelves
 
 - Keep AGENTS.md as a small entry and route map (aim for 60 lines or fewer, including project rules). Vendor-specific entry points link to it where supported; preserve any unique host-specific requirements. Do not duplicate its content. Put content in one canonical place.
 - Use path-scoped domain guides in docs/agents/ (the existing domain-guides practice). A guide names its paths and responsibility, authoritative inputs, entry points/callers, outputs/invariants, checks and downstream impact. Link to the schema, source code and tests instead of duplicating facts. Update the guide when its contract changes.
@@ -22,7 +22,7 @@ Choose keep (default), context-only improvements with approval, or a separately 
 - For a new subsystem, sketch responsibilities, data flows, interfaces and dependencies before selecting files. One folder or module should have one coherent job. Fit this to the existing framework; do not add a directory or CONTEXT.md to every folder.
 - For architecture audits, map the repository before restructuring: paths, ownership, consumers, and any external dependency. Identify duplicated facts, dead references and unnecessarily broad context. Propose moves and check all callers, scripts, imports, deployment and links before changing them. Do not move unrelated code or add speculative layers.
 
-## Example: existing application, without a restructure
+## Example: Existing Application, Without a Restructure
 
 ```text
 AGENTS.md                  Small routing catalog
@@ -37,7 +37,7 @@ docs/
 
 A media task reads the entry, the media guide and its referenced implementation/test entry points, not the billing guide. An existing architecture or module README can serve as the contract without creating another file. Keep stable reference facts separate from task-specific plans and evidence. TicketFlow's lifecycle stages are skills, not new application folders.
 
-## Walk test for architecture or documentation changes
+## Walk Test for Architecture or Documentation Changes
 
 From a clean context, the entry plus at most two further reads should route the requested task to the relevant files and checks. A scoped guide plus necessary references should aim below 8,000 tokens, not a hard correctness cap. Check:
 

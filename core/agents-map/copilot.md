@@ -1,4 +1,4 @@
-# Action map: GitHub Copilot
+# Action Map: GitHub Copilot
 
 The canonical skills and roles name actions. In Copilot (VS Code agent mode, Copilot CLI and the cloud agent), do them like this. `config.models.copilot ?? config.models.default` maps a model class to a supported model name; use `null` only when the agent should inherit the selected model.
 

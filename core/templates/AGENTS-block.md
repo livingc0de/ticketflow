@@ -1,5 +1,5 @@
 <!-- ticketflow:begin agents -->
-## Ticket workflow (ticketflow)
+## Ticket Workflow (TicketFlow)
 
 - **Mode FIRST:** read `.ticketflow/config.json`. In `off`, ordinary repository instructions apply; explicitly requested techniques only, no ticket workflow. Change mode only on owner request.
 - When enabled, use `create-ticket` and `implement-ticket` for shipping work; skip tickets on user request or local investigation. Use `engineering-method` for code, review and audit. Extend through `.ticketflow/custom/`.

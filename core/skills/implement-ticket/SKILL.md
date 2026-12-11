@@ -3,14 +3,14 @@ name: implement-ticket
 description: Use when asked to implement, continue or fix a GitHub ticket ("implement #N", "the next ticket", "next child of #T"), before any branch, commit, PR, merge or status change for it.
 ---
 
-# Implement a ticket
+# Implement a Ticket
 
 **Mode gate:** read `.ticketflow/config.json` first. In `off`, stop; no ticket workflow or side effects. Explicit standalone engineering/planning remains available.
 
 - Follow the action map in your stub (`.ticketflow/agents-map/generic.md` without one). Read `.ticketflow/skills/engineering-method/SKILL.md` before step 2; it owns the engineering method and planner triggers.
 - `.ticketflow/custom/implement-ticket.md` adds to and overrides this skill, and `.ticketflow/custom/<name>.md` the part, role or doc of that name; read one only when the step 1 call listed it.
 
-## 1. Read and claim
+## 1. Read and Claim
 
 - **Ticket:** the one named, or the first ordered unfinished child from `node .ticketflow/scripts/tracker-next.mjs <T>` (without a Project it prints the queue; use the ordered rows and resume state). "The next" is one ticket; "all" or a list goes to `orchestrate-tickets`; if unclear, ask.
 - **First read:** batch missing ticket (`node .ticketflow/scripts/issue.mjs <N>`), queue (`node .ticketflow/scripts/queue.mjs <N>`) and custom-file inventory; reuse verified inputs from this session or caller, including a current queue row; refresh after material changes only. Read linked plans and relevant docs only; an already completed resume needs no planning or implementation reads. Later comments override the description. A statement about behaviour is checked in the code, never reinterpreted.
@@ -36,7 +36,7 @@ description: Use when asked to implement, continue or fix a GitHub ticket ("impl
 
 Use normal effort for routine implementation; escalate or delegate only difficult pieces, not the whole plan.
 
-## 3. Implement, in this session
+## 3. Implement, in This Session
 
 Batch edits and fixes; claim and handoff once, updating only for material changes. Verify worktree and HEAD before writes. One conventional commit per task, `Refs #<N>` in the body, never a closing keyword. Work as the engineering-method skill says. A deviation from the plan gets one line in the PR's Review Notes.
 
@@ -50,7 +50,7 @@ Batch edits and fixes; claim and handoff once, updating only for material change
 - All modes: verify UI behavior live when it materially changes interaction, navigation or a risky flow; cosmetic changes can use appropriate screenshots or component tests. Use `e2e-verifier` when enabled and useful.
 - A check that cannot run becomes a deferred row (post-merge.md), never a claim.
 
-## 5. Pull request and review
+## 5. Pull Request and Review
 
 1. Stage explicit paths (never everything), push.
 2. In one call run `node .ticketflow/scripts/queue.mjs <N>` and `gh pr create` from the template, starting `Ticket #<N>` (an open PR on another branch means another session got there first: stop and report). `ci` mode: ready. `tiered` and `local` mode: `--draft`, then the route of step 4. A new push repeats the route and the verification decision.
@@ -65,7 +65,7 @@ From the primary checkout: `node .ticketflow/scripts/merge.mjs <PR>` when a `pr-
 - A self-check is a review you post the same way on the exact head, short (about 10 lines): `Self-check head: <sha7>`, the acceptance criteria with their evidence, `Invariant sweep:` and `Not checked:`.
 - If `merge` refuses, take what it prints (the next lane is `pr-reviewer` on the head) and never argue with it. A relevant reviewer still working: wait for its result or its original 15-minute window. Merge no other way, never use the admin bypass; when the gates pass, merge without asking, except when the only review was an inline `pr-reviewer` (generic action map): then ask the user first.
 
-## 7. After the merge
+## 7. After the Merge
 
 From the primary checkout (`git -C <primary> pull --ff-only`):
 - **Handoff:** `node .ticketflow/scripts/ticket.mjs handoff <N> --pr <PR>` with the summary on stdin (about 15 lines, fewer for simple work): what merged (PR and merge commit), the evidence, the decisions applied, the assumptions, "Also fixed", the follow-ups (each with its issue number), what was not verified. It sets "In Review" when `project` is set and posts once per PR (a repeat says when your text differs). The issue stays open; Done (`project.mjs status <N> Done` if set, then `gh issue close <N>`) only when the owner asks; Blocked only with a comment naming the blocker and the next action. For a tracker child, run `tracker-next.mjs <T>` only if the caller is not already refreshing the tracker queue.
