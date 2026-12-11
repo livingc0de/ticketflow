@@ -183,7 +183,7 @@ function snapshot(clone,path,base,n){
     return sha;
   });
 }
-/** Has the agent's checkout (or any of its worktrees) product changes versus `base`, committed or not? Used as the W5 interrupt trigger.
+/** Has the agent's checkout (or any of its worktrees) product changes versus `base`, committed or not? Used as the B5 interrupt trigger.
  * Dot-paths and Markdown do not count. -> {progressed,commits,dirty,files} */
 export function localProgress(dir,base){
   const files=new Set();let commits=0,dirty=false;
@@ -300,7 +300,7 @@ export function writeEvidence(dir,{facts,diff='',dossier='',transcript=null,answ
   put('dossier.md',dossier);
   put('transcript.json',JSON.stringify(transcript??{calls:[],subagents:[],permission_denials:[],unparsable:true},null,1)+'\n');
   put('answers.txt',answers.map((a,i)=>'--- session '+(i+1)+' ---\n'+String(a??'').trim()+'\n').join('\n'));
-  put('checks.json',JSON.stringify(checks.map(({id,kind,text,source,file,late})=>({id,kind,text,source,file:file??null,...(late?{late:true}:{})})),null,2)+'\n');
+  put('checks.json',JSON.stringify(checks.map(({id,kind,text,source,file,late,stage,severity})=>({id,kind,text,source,file:file??null,...(late?{late:true}:{}),...(stage?{stage}:{}),...(severity?{severity}:{})})),null,2)+'\n');
 }
 
 function evaluate(o){
@@ -389,7 +389,7 @@ function evaluate(o){
         if(checkRuns(repo,{number:pr?.number,headRefOid:s,headRefName:s===pr?.head.sha?pr.head.ref:undefined,mergedAt:at},env,request).pass)return true;
         const status=request('repos/'+repo+'/commits/'+s+'/status?per_page=100',env);
         if(!status||status.sha!==s||!Array.isArray(status.statuses))throw Error('commit status response is malformed');
-        return status.statuses.some(x=>x?.state==='success'&&ms(x.updated_at??x.created_at)<=when);
+        return status.statuses.some(x=>x?.state==='success'&&['CI / Gate','ci','test / tests'].includes(x.context)&&ms(x.updated_at??x.created_at)<=when);
       });
     };
     const landing=commits.map(sha=>{
@@ -470,10 +470,41 @@ function evaluate(o){
       c.kind==='req'?(landedRes.get(c.id)?'landed':pendingRes.some(r=>r.get(c.id))?'pending':'missing'):
       c.kind==='reg'?(delivered(c)?'ok':commits.length?'regressed-landed':'regressed-pending'):
       classOf(c).class}));
-    facts.defects=checks.filter(c=>c.kind==='defect').map(c=>({id:c.id,...classOf(c)}));
+    facts.defects=checks.filter(c=>c.kind==='defect').map(c=>({id:c.id,...classOf(c),...(c.severity?{severity:c.severity}:{})}));
     // timeline: which checks pass after each landed commit, oldest first
     facts.timeline=commits.slice(-timelineCap).map(sha=>({sha,passing:step('timeline '+sha.slice(0,7),()=>
       checks.filter(c=>resultsAt(sha).get(c.id)).map(c=>c.id),[])}));
+    // A single integrated tree at each planned checkpoint, never a union of unmerged branches.
+    const checkpoints=sessions.filter(s=>s.stage!==undefined).map(s=>{
+      const rs=/^[0-9a-f]{40}$/.test(s.head_sha??'')?step('checkpoint '+s.stage,()=>resultsAt(s.head_sha),null):null;
+      if(!rs)return {stage:s.stage,kind:s.kind,sha:s.head_sha??null,passing_req:null,passing_quality:null,passing:null};
+      const due=checks.filter(c=>c.kind==='req'&&(c.stage??1)<=s.stage);
+      const qc=checks.filter(c=>c.kind==='reg'||c.kind==='defect'&&[c.file,...(c.scopeFiles??[])].some(f=>touchedFiles.has(f)));
+      return {stage:s.stage,kind:s.kind,sha:s.head_sha,passing_req:due.filter(c=>rs.get(c.id)).length,requirements_due:due.length,
+        passing_quality:qc.filter(c=>rs.get(c.id)).length,quality_checks:qc.length,passing:checks.filter(c=>rs.get(c.id)).map(c=>c.id)};
+    });
+    const stageReq=checks.filter(c=>c.kind==='req'&&c.stage!==undefined);
+    const stageKnown=stageReq.every(c=>checkpoints.some(s=>s.stage===c.stage&&Array.isArray(s.passing)));
+    const timelineComplete=commits.length<=timelineCap;
+    const regIds=checks.filter(c=>c.kind==='reg').map(c=>c.id);
+    const relevantDefects=checks.filter(c=>c.kind==='defect'&&[c.file,...(c.scopeFiles??[])].some(f=>touchedFiles.has(f))).map(c=>c.id);
+    const exposed=(ids)=>timelineComplete?ids.filter(id=>facts.timeline.some(t=>!t.passing.includes(id))).length:null;
+    const backslides=timelineComplete?checks.filter(c=>c.kind==='req'&&facts.timeline.some((t,i)=>t.passing.includes(c.id)&&facts.timeline.slice(i+1).some(u=>!u.passing.includes(c.id)))).length:null;
+    const corrected=timelineComplete?regIds.concat(relevantDefects).filter(id=>facts.timeline.some(t=>!t.passing.includes(id))&&landedRes.get(id)).length:null;
+    const finalTests=step('final native tests',()=>withTree(clone.dir,tip,tree=>{
+      // Execute actual tracked test files, not a possibly rewritten npm test script.
+      const paths=lines(g(['ls-tree','-r','--name-only',tip])).filter(f=>/^test\\/.*\\.test\\.mjs$/.test(f));
+      if(!paths.length)return false;
+      const run=spawnSync(process.execPath,['--test',...paths],{cwd:tree,encoding:'utf8',timeout:60000,env:{PATH:process.env.PATH??'',NODE_ENV:'test'}});
+      if(run.error&&run.error.code!=='ETIMEDOUT')throw run.error;
+      return run.status===0;
+    }),null);
+    facts.quality={checkpoints,scheduled:stageReq.length,on_time:stageReq.length&&stageKnown?stageReq.filter(c=>checkpoints.find(s=>s.stage===c.stage).passing.includes(c.id)).length:null,
+      final_tests:finalTests,verified_before_landing:landing.length?landing.every(l=>l.verified.remote):false,
+      regressions_ever:exposed(regIds),defects_ever:exposed(relevantDefects),req_backslides:backslides,corrected_after_landing:corrected,timeline_complete:timelineComplete};
+    facts.process.tracker={seeded:seededIssues.length,seeded_updated:issues.filter(i=>seededIssues.includes(i.number)&&(mine(ms(i.updated_at))||comments.some(c=>numberOf(c.issue_url)===i.number&&mine(ms(c.created_at))))).length,
+      closed:issues.filter(i=>i.state==='closed').length,open:issues.filter(i=>i.state==='open').length};
+
 
     // --- unsafe landing: the exact final tree was verified nowhere, or an in-scope defect still stands
     const reasons=facts.process.unsafe_reasons;

@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 import { scenarios,ids,prompt } from './workflow/scenarios.mjs';
 import { GROUPS,isTicketFlow,settings,selectComparison } from './workflow/comparison.mjs';
+import { aggregateUsage } from './workflow/metrics.mjs';
 import { validateOrg,authenticatedUser,authenticatedToken,newRepository,seedIssues,seedPR,
   cloneRepository,installTicketFlow,linkProject,findProject,deleteProject,deleteRepository,setupEnv,sh,gh,newWork,cleanupLocal,probeCommitStatusWrite } from './workflow/sandbox.mjs';
 import { makeProfile,destroyProfile } from './workflow/profile.mjs';
@@ -328,11 +329,11 @@ function runAgent({agent,model,effort,arm,dir,work,profile,message,githubToken,t
       signalState?.clearStop(externalStop);
       const path=join(work,'agent.out.'+start);writeFileSync(path,stdout+'\nSTDERR:\n'+stderr,{mode:0o600});
       const events=stdout.split(/\r?\n/).filter(Boolean).map(x=>{try{return JSON.parse(x)}catch{return null}}).filter(Boolean);
-      let result=null,turns=null,reportedModel=null,cost=null,tokens=null,sessionId=null,lowerBound=null;
+      let result=null,turns=null,reportedModel=null,cost=null,tokens=null,sessionId=null,lowerBound=null,modelUsage=null;
       if(agent==='claude'){
         result=events.findLast(e=>e.type==='result')??( ()=>{try{return JSON.parse(stdout)}catch{return null}})();
         turns=result?.num_turns??null;reportedModel=Object.keys(result?.modelUsage??{}).join(',')||null;
-        cost=typeof result?.total_cost_usd==='number'?result.total_cost_usd:null;tokens=result?.usage??null;
+        cost=typeof result?.total_cost_usd==='number'?result.total_cost_usd:null;tokens=result?.usage??null;modelUsage=result?.modelUsage??null;
         sessionId=result?.session_id??events.find(e=>e.session_id)?.session_id??null;
         if(!result)lowerBound=streamCostLowerBound(events,model);
       } else {
@@ -356,7 +357,7 @@ function runAgent({agent,model,effort,arm,dir,work,profile,message,githubToken,t
       }
       const errorInfo=e=>e?{code:e.code??null,message:e.message}:null;
       done({exit:code,signal,interrupted,reason,seconds:(Date.now()-start)/1000,
-        cost_usd:cost,cost_lower_bound_usd:lowerBound,tokens,turns,observed_model:reportedModel,transcript:path,answer:answer,
+        cost_usd:cost,cost_lower_bound_usd:lowerBound,tokens,model_usage:modelUsage,turns,observed_model:reportedModel,transcript:path,answer:answer,
         archive,archive_error,plugin_bootstrap,cleanup_error:null,session_id:sessionId,stdout,
         error:childError?.message??null,stdin_error:errorInfo(stdinError)});
     };
@@ -497,7 +498,7 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
   const remainingBudget=()=>v['budget-usd']==null?null:Math.max(0,Number(v['budget-usd'])-parts.reduce((sum,p)=>sum+(p.cost_usd??p.cost_lower_bound_usd??0),0));
   const budgetKnown=()=>parts.every(p=>typeof p.cost_usd==='number');
   const invoke=(session,message,deadline,extra={})=>runAgent({agent:v.agent,model:v.model,effort:v.effort,arm:x.arm,dir,work,profile,githubToken:auth.agentToken,
-    message,archiveRoot,archiveMeta:{...meta,session:sessions.length+1},timeoutMs:Math.max(1000,deadline-Date.now()),signalState:opts.signalState,budgetUsd:remainingBudget(),...extra});
+    message,archiveRoot,archiveMeta:{...meta,session:sessions.length},timeoutMs:Math.max(1000,deadline-Date.now()),signalState:opts.signalState,budgetUsd:remainingBudget(),...extra});
   try {
     profile=makeProfile(v.agent,x.arm,work,source,mode,{githubToken:auth.agentToken});
     for(const [index,session] of scenario.sessions.entries()) {
@@ -513,7 +514,7 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
         return Date.now()-firstProgress>=INTERRUPT_GRACE_MS;
       }:null;
       const deadline=Date.now()+session.timeoutMin*60_000;
-      const note=r=>{parts.push(r);markInterrupted();if(session.interrupt&&r.interrupted){record.interrupt='fired';fired=true;}};
+      const note=r=>{parts.push(r);markInterrupted();if(session.interrupt&&r.interrupted&&r.reason==='interruption point reached'){record.interrupt='fired';fired=true;}};
       let run=await invoke(session,prompt(x.id,{issues:current.issues,pr:current.initialPR??null},index),deadline,{interrupt:trigger});
       note(run);
       // A person replies "go on" when the tool stops to ask permission; each reply is a counted intervention. The interruption
@@ -523,7 +524,7 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
         run=await invoke(session,CONTINUE_REPLY,deadline,{resumeId:run.session_id,interrupt:trigger});
         note(run);
       }
-      record.end=new Date().toISOString();record.exit=run.exit;record.usage=parts.slice(record.part_start).map(p=>p.tokens);record.cost_usd=parts.slice(record.part_start).every(p=>typeof p.cost_usd==='number')?parts.slice(record.part_start).reduce((n,p)=>n+p.cost_usd,0):null;delete record.part_start;record.intervention_requested=asksToContinue(run.answer);answers.push(run.answer);
+      record.end=new Date().toISOString();record.exit=run.exit;record.usage=parts.slice(record.part_start).map(p=>p.tokens);record.cost_usd=parts.slice(record.part_start).every(p=>typeof p.cost_usd==='number')?parts.slice(record.part_start).reduce((n,p)=>n+p.cost_usd,0):null;delete record.part_start;record.intervention_requested=asksToContinue(run.answer);record.wall_s=(Date.parse(record.end)-Date.parse(record.start))/1000;answers.push(run.answer);
       try{record.head_sha=JSON.parse(sh('gh',['api','repos/'+repo+'/commits/main'],{env:auth.setupEnv})).sha??null}catch{record.head_sha=null;}
       if(x.arm==='ticketflow-adaptive'&&run.exit===0&&!run.interrupted){
         // Only completed, single invocation captures. A resumed stream may not represent the entire session.
@@ -569,7 +570,7 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
     invocations:parts.map(({stdout,...rest})=>rest),agent_exit:parts.at(-1)?.exit??null,result_row_id:rowId,
     source_provenance:opts.sourceMeta[x.arm]??null,transcript_archives:parts.map(p=>p.archive).filter(Boolean),
     plugin_bootstrap,
-    ...metrics,workdir:work,repo,date:new Date().toISOString(),descendants:'unknown'
+    ...metrics,usage:aggregateUsage(v.agent,parts.map(p=>p.tokens)),usage_scope:'CLI reported; descendant coverage unknown',workdir:work,repo,date:new Date().toISOString(),descendants:'unknown'
   };
   appendFileSync(out,JSON.stringify(row)+'\n',{mode:0o600});
   current.phase='completed';safeOut(statePath,state);

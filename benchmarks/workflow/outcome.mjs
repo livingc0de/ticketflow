@@ -32,7 +32,7 @@ export function asksToContinue(answer){
 export const outcomeOf=r=>['scored','success','failure','invalid'].includes(r.outcome)?r.outcome:
   (r.check?.pass===true?'success':'failure');
 export const cellKey=r=>JSON.stringify([r.scenario,r.arm,r.repeat,r.agent,r.eval_fingerprint,
-  r.requested_model,r.requested_effort??null]);
+  r.requested_model,r.requested_effort??null,r.comparison_group??'primary',r.agent_version??null,r.source_sha??null,r.profile_isolation??null,r.sandbox_mode??null,r.budget_usd??null]);
 /** A later attempt supersedes its earlier result, but no previous row is deleted. */
 export function latestAttempts(rows){
   const latest=new Map();
