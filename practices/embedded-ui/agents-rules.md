@@ -1,0 +1,1 @@
+- Use a validated host contract for embedded UI; preserve standalone behavior and isolate cross-origin messaging. See `.ticketflow/practices/embedded-ui/SKILL.md` for relevant changes.

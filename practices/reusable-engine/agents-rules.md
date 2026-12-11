@@ -1,0 +1,1 @@
+- Keep reusable capabilities consumer-independent; inject validated profiles and enforce tenant policy at the boundary. See `.ticketflow/practices/reusable-engine/SKILL.md` for relevant changes.

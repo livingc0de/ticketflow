@@ -1,0 +1,1 @@
+- [ ] Configuration authority, validation, precedence and affected behavior verified (or not applicable).

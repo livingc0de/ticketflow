@@ -110,7 +110,7 @@ const unique = (parse) => (v, p) => { const out = parse(v, p); return new Set(ou
 /** The agents with a front door: `core/adapters/<n>.json` and `core/agents-map/<n>.md` each. */
 export const AGENTS = Object.freeze(['claude', 'codex', 'cursor', 'gemini', 'opencode', 'antigravity', 'copilot'])
 /** The optional practices shipped in `practices/`: a config enables them by name. */
-export const PRACTICES = Object.freeze(['live-verify', 'runtime-settings', 'i18n', 'database', 'provider-adapters', 'api-endpoints', 'ui-screens', 'domain-guides', 'deploy-gating', 'analytics-events', 'adaptive-efficiency'])
+export const PRACTICES = Object.freeze(['live-verify', 'runtime-settings', 'i18n', 'database', 'provider-adapters', 'api-endpoints', 'ui-screens', 'domain-guides', 'deploy-gating', 'analytics-events', 'adaptive-efficiency', 'config-driven', 'integration-contracts', 'reusable-engine', 'embedded-ui'])
 // Provider-backed agents such as Copilot may identify models by display name, so spaces are valid.
 const model = orNull((v, p) => (typeof v === 'string' && /^[\w][\w .:/[\]-]*$/.test(v) && v.trim() === v ? v : fail(`${p} must be a model id`)))
 const modelClasses = section({ strong: [model, REQUIRED], standard: [model, REQUIRED], light: [model, REQUIRED] })
