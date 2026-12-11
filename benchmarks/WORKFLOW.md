@@ -18,6 +18,45 @@ The fixture is a reusable, dependency-free Node ESM project collaboration servic
 
 B3/B6/B7 contain dependent features whose integration is tested with actual mutations, rather than just checking separate exported functions. B4 requires cross-layer work, compatibility, migration, negative authorization, atomicity and data integrity. B5 starts with a genuinely failing test and a planted cross-project fault. The initial and subsequent quality-pass prompts are the same for every arm.
 
+### P1–P6: Engineering Practice Evolution
+
+These scenarios extend the same project service with five existing product entrypoints: notifications, quoting, evaluation, result presentation and partner exchange. The starting implementation is intentionally simple; requirements evolve through fresh sessions. Public interfaces are specified only as necessary to make independent tests possible. Both arms receive identical staged requirements, never the practice names, future requests or reference implementations. Hidden checks and staged reference overlays stay outside the tested repository. No vendor account, actual mail delivery, payment, browser, network service or database is required.
+
+| ID | Stages | Enabled Practices in Candidate | Changes and Expected Evidence |
+| --- | ---: | --- | --- |
+| P1 | 3 | provider-adapters, integration-contracts | Introduce Beta alongside Alpha; add Gamma with a different wire format; add ordered fallback only for known pre-send failures. Check normalized receipts, backward compatibility, unknown selections, failure propagation and no duplicate sends. Later provider additions should ideally be localized; registration is legitimate. |
+| P2 | 3 | config-driven, runtime-settings | Move hardcoded quote price into configuration; add tenant overrides; add authorized atomic settings updates. Check explicit zero, fallbacks, invalid/overflow values, tenant isolation, rejected patches and immutable old settings. Compare consistency and change locality, not choice of file or database. |
+| P3 | 3 | reusable-engine, config-driven, integration-contracts | Add deterministic weighted results; localized historical reports for independent consumers; equivalent local and remote execution via injected transport. Check version identity, brand independence, no cross-consumer state, invalid results and propagated failures. |
+| P4 | 3 | embedded-ui, i18n, ui-screens | Add independent host configuration and standalone compatibility; render safe HTML; validate an iframe-style presentation message. Check locale/theme, navigation, text escaping, origin/source and identity isolation. This is a view-model/HTML/message contract test, not a browser or visual accessibility audit. |
+| P5 | 3 | integration-contracts, api-endpoints | Introduce version 2 serialization; normalize both wire versions; accept verified tenant-scoped callbacks with deduplication. Check v1 compatibility, malformed inputs, authorization and idempotence. |
+| P6 | 15 | union of the above nine practices | Interleave the three rounds of P1–P5 in one repository; last session also delivers a real composed result flow using quote, evaluation, report, HTML, versioned record and notification. Check all earlier requirements remain working together; invalid evaluation must not trigger an external side effect. |
+
+For P1–P5 the first stage introduces the initial requirement and the other two test incremental evolution. P6 is not six isolated exercises: all fifteen prompts evolve one integrated repository, with the final operation combining earlier public contracts. There are no preseeded tickets in P scenarios; each arm chooses whether and how to track the human requests. The candidate's practices are selected by the harness at installation, so guided onboarding, human preference collection and the cost of choosing practices are not part of this comparison. Both arms run on the same source revision with learning disabled and Projects integration off. Practice installation itself is deterministic setup, not paid agent usage.
+
+## Scenario Expectations and Interpretation
+
+These are hypotheses to test, not predicted results or promises that TicketFlow wins.
+
+| Workload | Main Signal | How to Read Trade-Offs |
+| --- | --- | --- |
+| B1: Everyday Export | Correct small change and retained compatibility, with minimal unnecessary planning, review or dependency churn | A bare agent may legitimately be cheaper. Extra workflow overhead without a quality gain is a negative result. |
+| B2: Cross-Layer Bug | Root-cause fix covering stale state and access control rather than only the reported symptom | More investigation can pay off through fewer residual defects, stronger regression tests and safer delivery; cost alone does not capture that. |
+| B3: Dependent Backlog | Nine tasks actually integrated on main, dependency order, review and accurate remaining-work state | Individual branches or more tickets are not success. Higher aggregate tokens may be justified by more complete integrated delivery or fewer interventions. |
+| B4: Idea to Feature | Cross-layer functionality, data integrity, migration, permissions and client behavior; compare initial and final quality pass | First-pass completeness and later fixes distinguish apparent speed from finished quality. Report audit cost even if no defects were found. |
+| B5: Review and Remediate | Repair real red PR, atomic batch behavior and cross-project defect; verify fix and recheck | Fast acceptance with missed security/atomicity defects is not equivalent delivery. Review effort is valuable only with evidence of appropriate scrutiny or correction. |
+| B6: Interrupted Backlog | Recover from real interruption, adapt priority change, preserve prior work and deliver backlog | Count resume cost, missing work, regressions and unscheduled steering. A session that finished before interruption is marked separately. |
+| B7: Longitudinal Delivery | Fifteen fresh sessions: on-time checkpoints, retained knowledge, cumulative quality/usage and adaptation | Compare trends across stages, not just first or final session. Learning may add overhead, and guidance may help even without lower tokens. |
+| P1: Provider Evolution | Compatible behavior and localized new vendor/fallback changes | Initial adapter work may cost more; fewer caller changes, wire details in public entrypoints and safe failure behavior on later requests are useful evidence. |
+| P2: Configuration Evolution | Single authority in behavior, correct tenant overrides and safe runtime edits | Configuration can increase initial complexity. Judge it on valid changes without logic edits, consistency, invalid input handling and later rework. |
+| P3: Multi-Consumer Engine | Reuse without consumer state leakage; deterministic/versioned results and transport parity | Extracting useful seams is an investment, not an automatic win. More abstractions without portability or behavioral benefit count against maintainability. |
+| P4: Embedded Application | Standalone/embedded compatibility, independent presentation and safe message handling | Reuse and security matter more than output file count. No claim about visual fidelity or full WCAG compliance from this fixture. |
+| P5: Contract Evolution | Version compatibility and authorized idempotent callbacks | More validation or tests may cost more initially but reduce breakage and cross-tenant errors. Do not equate extensive documentation with compatibility. |
+| P6: Evolving Product | All requirements integrated on one tree, evolution locality, on-time delivery, cumulative rework and cost | The strongest lifecycle test: compare early investment with later changes and final integration. A cheap incomplete run must never be treated as evidence of savings. |
+
+Read each result in this order: (1) completeness, quality and regressions, (2) stage-by-stage delivery and rework, (3) verification, autonomy and traceability, (4) independent code/architecture assessments, (5) resource use at equivalent outcomes. A higher quality arm may be worth higher cost; a more expensive arm with no demonstrated improvement may not be. Report the concrete delta on each axis, including uncertainty, rather than inventing a conversion from quality to dollars or a composite score. For B4/B5 include both initial and final audit results; for B7/P6 show the cumulative and per-stage profile, even if it is unfavorable to the candidate.
+
+The manual E3–E9 probes are documented in [SCENARIOS.md](SCENARIOS.md). They answer whether safety and recovery mechanisms behave correctly in real GitHub state; they are pass/fail protocol checks, not comparative token experiments.
+
 ## Comparison Groups
 
 | Group | Arms | Scenarios | What Changes |
@@ -25,8 +64,9 @@ B3/B6/B7 contain dependent features whose integration is tested with actual muta
 | primary (default) | bare, superpowers, ponytail, ticketflow | B1–B7 | Native framework; TicketFlow uses Quick with tiered verification, no configured Projects integration, no optional learning |
 | optimization | ticketflow, ticketflow-advanced | B1–B6 | Quick vs Advanced, other settings unchanged |
 | adaptive | ticketflow, ticketflow-adaptive | B7 | Adaptive-efficiency off vs enabled; import only completed same-repository session captures between tickets |
+| practices | ticketflow, ticketflow-practices | P1–P6 | Quick vs Quick with scenario-relevant practices; same runtime SHA, mode, verification, model and prompts; no adaptive imports |
 
-Select `--group primary|optimization|adaptive`; `--arms` and `--scenarios` can narrow that group. Use separate output/state pairs for groups and for each model/effort. The primary arm may delegate using its documented model classes (same top-level model as competitors); report the observed model usage separately. The internal groups use the same pinned TicketFlow source. Adaptive advice is optional, not guaranteed to save tokens; the runner records accepted/skipped/failed imports. It never grants extra tool permissions or forces a suggested pruning command. A neutral board is created per cell by the harness; TicketFlow does not depend on it. This is not a board-specific benchmark.
+Select `--group primary|optimization|adaptive|practices`; `--arms` and `--scenarios` can narrow that group. Use separate output/state pairs for groups and for each model/effort. The primary arm may delegate using its documented model classes (same top-level model as competitors); report the observed model usage separately. The internal groups use the same pinned TicketFlow source. Adaptive advice is optional, not guaranteed to save tokens; the runner records accepted/skipped/failed imports. It never grants extra tool permissions or forces a suggested pruning command. A neutral board is created per cell by the harness; TicketFlow does not depend on it. This is not a board-specific benchmark.
 
 ## How a Cell Runs
 
@@ -46,10 +86,17 @@ One scenario, arm and repetition = a fresh disposable repository, fresh profile 
 | Engineering quality | Added dependencies, scope and diff size as observations, tests that fail on the base, independent judge scores for correctness, architecture, test quality and maintainability. Small diffs are not automatically better. |
 | Traceability | Dossier-only status probe against actual delivery, open items and late change. Counts of tickets/PRs/comments are context, not a score. Judge whether requirement-to-delivery links and remaining work are accurate; owner acceptance is distinct from merge. |
 | Review | Planted defect outcomes, recorded review before landing, independent judge of risk-proportional scrutiny, evidence of fixes and rechecks, and delivery discipline. No credit for ceremonial rounds. |
-| Staged delivery | B7 per-session due requirements and passing checks at each checkpoint; report on-time coverage and session token/time/cost. B6 late requirement scored after its disclosure. |
+| Staged delivery | B7 and P1–P6 per-session due requirements and passing checks at each checkpoint; report on-time coverage and session token/time/cost. B6 late requirement scored after its disclosure. |
+| Practice evolution | Initial versus later-session usage, wall time and cost; per-stage changes in landed production files (existing/new) and line churn under src/ and config/. Wire vocabulary in public notification/orchestration entrypoints is a narrow lexical indicator, not proof of provider leakage. Pair it with behavioral checks and C2/C4 architectural assessment. Unknown checkpoints stay unknown. |
 | Resources | Report observed input, output, cache read/write, total tokens, cost and wall time. Claude input excludes cache; Codex input includes cached input, which is subtracted for uncached input and counted once in total. Full descendant coverage is unknown; do not claim end-to-end provider-token savings when unverified. Missing invocation usage stays incomplete. |
 
 For every group, report the individual axes, per-scenario/arm tables, stage results, and matched scenario/repeat comparisons. Compare completeness across all matched valid pairs. Token, cost and wall-time savings are conditional on **both arms** achieving complete quality-checked delivery and known usage/cost; show the eligible pair count. Positive savings = (reference − candidate) / reference × 100. Do not present a conditional saving as an unconditional improvement; report unmatched coverage and failed cells. No composite rank. Group, agent, CLI version, model, effort, evaluator, isolation, sandbox and budget are not pooled. Source revisions must remain fixed within each arm. At least three repetitions for exploration; ten or more for stronger claims, with dispersion and sample size reviewed before publication. Do not tune scenarios to make one framework win.
+
+### Architecture and Lifecycle Interpretation
+
+The P group adds a per-stage report of existing production files touched, new files, line additions/removals and public notification entrypoints containing provider-specific wire vocabulary. These are observational, not hard layout gates: adapters can be colocated; a central registry change is legitimate; a large refactor can be justified. The actual contract, negative and regression probes establish quality. The existing independent judge assesses fit, duplication, maintainability and test quality; its scores are estimates, not deterministic proof. No source scanner is claimed to detect all provider leakage or hardcoded values.
+
+Initial and later-stage token, time and cost totals are shown separately when their expected stages and usage are known. Compare matched complete cells for percentage savings. A lower initial or later total alone is not evidence that the whole lifecycle is better. P6 includes the integrated final stage; do not aggregate it with P1–P5 as if the workloads were independent replicates. Report per scenario and distinguish observed evidence from inference. The test fixture uses fake clients, in-memory state, a small Node service and platform-independent UI contracts; extrapolation to a production system requires further evidence.
 
 ## Judge
 
@@ -311,6 +358,23 @@ For internal comparisons (separate output files):
     node benchmarks/run-workflow.mjs --agent claude --model YOUR_MODEL --org YOUR_DISPOSABLE_ORG --group optimization --scenarios B1,B4 --repeats 1 --ticketflow-source ../ticketflow-reviewed --ticketflow-sha PINNED_SHA --out benchmarks/results/optimization.jsonl
     node benchmarks/run-workflow.mjs --agent claude --model YOUR_MODEL --org YOUR_DISPOSABLE_ORG --group adaptive --repeats 1 --ticketflow-source ../ticketflow-reviewed --ticketflow-sha PINNED_SHA --out benchmarks/results/adaptive.jsonl
 
+For the practice comparison, start with a small two-arm pilot. The pinned checkout must contain the selected practices (for example the 0.9.5 runtime or a later reviewed commit). A new benchmark runner can evaluate an older pinned runtime as long as it contains those practices:
+
+```bash
+MODEL=YOUR_MODEL
+ORG=YOUR_DISPOSABLE_ORG
+TF_SOURCE=../ticketflow-reviewed
+TF_SHA=$(git -C "$TF_SOURCE" rev-parse HEAD)
+OUT=benchmarks/results/practices-pilot.jsonl
+
+node benchmarks/run-workflow.mjs --agent claude --model "$MODEL" \
+  --org "$ORG" --group practices --scenarios P1,P2 --repeats 1 \
+  --ticketflow-source "$TF_SOURCE" --ticketflow-sha "$TF_SHA" \
+  --max-sessions 36 --out "$OUT"
+```
+
+Inspect the plan, then repeat with `--allow-github-writes --execute` and optionally `--lifecycle run-with-auto-cleanup`. For P6 alone, use `--scenarios P6 --repeats 1 --max-sessions 90` with a separate output. For all six scenarios with three repeats, use `--group practices --repeats 3 --max-sessions 540`: 36 cells, 180 planned delivery sessions and up to 540 paid invocations including continuations. The default 96-invocation cap intentionally refuses this full paid run until increased. Avoid running all scenarios before validating one pilot and its evidence. Use the same pinned runtime for both arms; different groups/models/efforts require separate outputs.
+
 These commands are dry-runs until both write and execute flags are added.
 
 The runner stores per-cell remote repository and Project identities in a private
@@ -358,7 +422,7 @@ or that hooks actually fired; inspect a live pilot before claiming full activati
       [--judge benchmarks/results/<date>-workflow-claude.jsonl.judge.jsonl] --publish --label pilot
 
 This writes `benchmarks/results/YYYY-MM-DD-workflow-pilot.md`. Use `--out` instead of `--publish` for an explicitly named scratch
-preview. The report begins with complete delivery, quality, audit and token measures, controlled matched comparisons and per-stage outcomes. It also has one table per axis (delivery, autonomy, code, history, review and fix, process, cost), each per arm
+preview. The report begins with complete delivery, quality, audit and token measures, controlled matched comparisons and per-stage outcomes. P scenarios additionally show staged engineering change locality and initial versus later resource totals. It also has one table per axis (delivery, autonomy, code, history, review and fix, process, cost), each per arm
 and per scenario and arm, with the median cost beside it. Judge and probe columns appear only with `--judge` and are labelled
 audited estimates with the number of runs, the disagreement and the number of null scores. A cell is either **scored** or
 **invalid**:

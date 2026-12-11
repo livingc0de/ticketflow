@@ -1,5 +1,7 @@
 # GitHub Sandbox Probes (Maintainers Only)
 
+These E-series procedures are separate from the automated B1–B7 delivery and P1–P6 engineering-practice comparisons in [WORKFLOW.md](WORKFLOW.md). Run them against disposable GitHub resources to validate review evidence, exact-head safety, outsider behavior, interruption/recovery, orchestration limits, default Codex behavior, hostile issue handling and native integration. Their result is observed pass/fail or unverified against the stated acceptance cases; they do not establish comparative quality scores or token savings. A successful automated delivery run cannot substitute for an untested sandbox safety case.
+
 Manual procedures that check TicketFlow's merge gate, review waiting, resume and coordination on a real GitHub sandbox. They are not
 part of the workflow benchmark ([README.md](README.md), [WORKFLOW.md](WORKFLOW.md)). Everything that starts an agent session is **paid and
 manual**; nothing here runs in CI. A written procedure is not evidence: only a dated result recorded in this file is. A scenario
