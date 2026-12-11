@@ -12,6 +12,7 @@ You need a shell, `git`, `gh` 2.48 or newer logged in with the `repo`, `project`
 
 - **Set up:** read `skills/init/SKILL.md` of https://github.com/livingc0de/ticketflow (raw: https://raw.githubusercontent.com/livingc0de/ticketflow/main/skills/init/SKILL.md) and follow it from section 0.
 - **Update:** the same with `skills/sync/SKILL.md`, in a repo that already has `.ticketflow/manifest.json`.
+- **Choose engineering practices:** ask to configure TicketFlow, or read `skills/configure/SKILL.md`. Get repo-specific recommendations before opting in; use the [practice guide](core/docs/PRACTICES.md) to understand the choices.
 - **Disable or uninstall:** set mode off, release only TicketFlow's GitHub status requirement, then follow [UNINSTALL.md](core/docs/UNINSTALL.md) for a backup-first removal. Off leaves standalone methods available on request.
 - **Review upstreams:** from a TicketFlow checkout, read `skills/upstream/SKILL.md` and follow it when the monthly review is due or an upstream release needs review.
 - Section 0 of the init and sync skills clones the release you install and continues from the clone's own copy, so those procedures always match the scripts they run. The upstream review runs from the TicketFlow checkout that owns its baseline.
