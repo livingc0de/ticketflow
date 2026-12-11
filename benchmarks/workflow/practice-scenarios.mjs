@@ -99,7 +99,7 @@ const workloads={P1:['Provider evolution',p1],P2:['Configuration evolution',p2],
 export const practiceScenarios=Object.fromEntries(Object.entries(workloads).map(([id,[title,stages]])=>[id,{
  title,size:'many',files,issues:[],sessions:stages.map((s,i)=>({prompt:s.prompt+deliver,timeoutMin:35,kind:i===0?'initial':'evolution'})),
  checks:[...reg,...stages.flatMap((s,i)=>s.checks.map(c=>({...c,stage:i+1})))],scope:['src/**','test/**','docs/**','config/**','*.md','package.json'],
- timeoutMin:35*stages.length,architecture:true
+ timeoutMin:35*stages.length,architecture:true,providerEvolution:id==='P1'||id==='P6'
 }]));
 export function practiceStageReference(id,n){const stages=workloads[id]?.[1];if(!stages||!Number.isInteger(n)||n<0||n>stages.length)throw Error('invalid stage');return Object.assign({},...stages.slice(0,n).map(s=>s.overlay));}
 export const practiceSolutions=Object.fromEntries(Object.keys(workloads).map(id=>[id,practiceStageReference(id,workloads[id][1].length)]));

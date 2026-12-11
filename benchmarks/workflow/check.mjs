@@ -513,13 +513,13 @@ function evaluate(o){
       },null):null;
       // Wire vocabulary in the two public notification/orchestration entrypoints is a narrow, layout-independent observation.
       // It may be intentional (e.g. colocated adapters); do not infer a leak from a token alone.
-      const wire=scenario.architecture&&/^[0-9a-f]{40}$/.test(s.head_sha??'')?step('wire vocabulary '+s.stage,()=>withTree(clone.dir,s.head_sha,p=>{
+      const wire=scenario.providerEvolution&&/^[0-9a-f]{40}$/.test(s.head_sha??'')?step('wire vocabulary '+s.stage,()=>withTree(clone.dir,s.head_sha,p=>{
         const entrypoints=['src/product/notify.mjs','src/product/delivery.mjs'];
         const markers={message_id:/\bmessage_id\b/,beta_wire:/\.deliver\s*\(|\brecipient\s*:/,gamma_wire:/\.publish\s*\(|\bdestination\s*:/};
         const found=[];
         for(const f of entrypoints){const target=join(p,f);if(!existsSync(target))continue;const code=readFileSync(target,'utf8');
           // Only provider-distinct field or method names; the normalized "receipt" output is not counted.
-          const names=markers.filter(n=>n!=='receipt'&&new RegExp('\\b'+n+'\\b').test(code));
+          const names=Object.entries(markers).filter(([,re])=>re.test(code)).map(([n])=>n);
           if(names.length)found.push({file:f,markers:names});
         }
         return found;
