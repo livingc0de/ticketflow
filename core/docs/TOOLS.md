@@ -1,4 +1,4 @@
-# Agent tools
+# Agent Tools
 
 TicketFlow works with seven coding agents out of the box, and with any other agent that can read files and run a shell. This page
 is for the moment you pick a tool, add one later, or wonder why a tool asked or refused something. For each tool it says how to
@@ -13,7 +13,7 @@ and follows `START.md`. It has no command guard, and without sub-agents the revi
 before a merge that rests on it (a small, low-risk change that `merge --self-checked` accepts needs no asking: the diff qualifies it). It uses the universal model fallback: keep no entry for it in `config.models` and let the tool use
 the model selected by the user.
 
-## What every tool gets
+## What Every Tool Gets
 
 - **Skills** in `.claude/skills/` (Claude Code) or the shared `.agents/skills/` folder (every other tool). One stub per skill, so
   two tools in one repo never fight over a file.
@@ -25,7 +25,7 @@ the model selected by the user.
 You never edit these files. `sync` and the generators rebuild them; your own changes go in `.ticketflow/custom/`
 ([EXTENDING.md](EXTENDING.md)).
 
-## Tool by tool
+## Tool by Tool
 
 ### Claude Code
 
@@ -90,7 +90,7 @@ You never edit these files. `sync` and the generators rebuild them; your own cha
 - **Guard:** a hook asks before the common forms. The Copilot cloud agent cannot be asked, so there the guarded commands are
   denied. The cloud agent also pushes only to `copilot/*` branches, so it is never an orchestrator or a ticket lead.
 
-## What is verified
+## What Is Verified
 
 "Supported" can mean very different things, so this matrix says what was actually checked, per tool (as of 2026-10-27).
 
@@ -99,7 +99,7 @@ You never edit these files. `sync` and the generators rebuild them; your own cha
 - **documented**: written from the tool's documentation, never run.
 - **unsupported**: the tool cannot do it; the fallback is in the notes.
 
-| | Claude Code | Codex | Cursor | Gemini CLI | OpenCode | Antigravity | Copilot | Any other |
+| | Claude Code | Codex | Cursor | Gemini CLI | OpenCode | Antigravity | Copilot | Any Other |
 |---|---|---|---|---|---|---|---|---|
 | Install path | documented | documented | documented | documented | documented | documented | documented | documented |
 | Generated files | fixture | fixture | fixture | fixture | fixture | fixture | fixture | documented |
@@ -127,7 +127,7 @@ Evidence and fallbacks:
 - **The method without a ticket** (the `engineering-method` skill) is new in 0.3.5; no paid agent run has measured it yet.
 - **Usage and transcripts:** TicketFlow has no built-in provider usage counter. `efficiency.mjs` reads observed Claude/Codex capture metrics, and optional `adaptive-efficiency.mjs` derives limited local evidence from approved captures. Adaptive pruning suggestions require complete Claude catalogs; Codex capture import supports command repairs, not tool pruning. The current branch's adaptive behavior is not a live-host benchmark. See [Token budget](TOKEN-BUDGET.md).
 
-## Adding a tool to a repo that already uses TicketFlow
+## Adding a Tool to a Repo That Already Uses TicketFlow
 
 Nothing changes until you ask. A repo set up for Claude Code and Codex gets none of the new tools' files after an update. To add a tool:
 
@@ -139,7 +139,7 @@ Nothing changes until you ask. A repo set up for Claude Code and Codex gets none
 3. Do the "by hand" steps of that tool, usually trusting its guard hook once.
 4. `node .ticketflow/scripts/doctor.mjs --local` should report no failures.
 
-## The command guard, in plain words
+## The Command Guard, in Plain Words
 
 A guard watches for five kinds of command that skip TicketFlow's checks:
 
@@ -151,7 +151,7 @@ A guard watches for five kinds of command that skip TicketFlow's checks:
 
 What happens depends on the tool:
 
-| Tool | Common forms | Forms nobody should run through an agent |
+| Tool | Common Forms | Forms Nobody Should Run Through an Agent |
 |---|---|---|
 | Claude Code | asks you | asks you |
 | Codex | asks you | blocked |
@@ -166,7 +166,7 @@ it; branch protection and the merge script are what actually enforce the rules. 
 [SECURITY.md](SECURITY.md#threat-model). The non-Claude guard implementations have not all been run inside their respective tools;
 they follow each tool's documentation and TicketFlow's own tests.
 
-## Several tickets in each tool
+## Several Tickets in Each Tool
 
 Whether a ticket lead can dispatch its own helpers differs by tool. The table is in
 [WORKFLOW.md](WORKFLOW.md#several-tickets-optional). Where a lead cannot dispatch, the work still gets done: it plans inline and

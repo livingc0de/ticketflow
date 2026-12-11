@@ -1,11 +1,11 @@
-# Security model
+# Security Model
 
 Agents act with your GitHub credentials, so it matters what they can and cannot do on their own. This page is honest about it:
 what stops an agent from merging or pushing past the checks, what does not, and what was measured on a test repository. The short
 version: branch protection does the hard enforcing, the scripts refuse unsafe actions, and in Claude Code, Codex, Cursor, Gemini CLI,
 OpenCode, Antigravity and GitHub Copilot a guard asks you before (or blocks) the common forms of a bypass command. The guard is a seatbelt, not a wall.
 
-## Threat model
+## Threat Model
 
 - **The gates** are the branch ruleset (`core/scripts/protect.mjs`) and the merge script (`core/scripts/merge.mjs`).
   The ruleset is enforced by GitHub, for everyone it applies to. The merge script checks, on the exact head, the gate status,
@@ -25,11 +25,11 @@ OpenCode, Antigravity and GitHub Copilot a guard asks you before (or blocks) the
 - **Known ceiling:** `merge` checks that the branch is up to date, reads that again right before `gh pr merge`, and passes
   `--match-head-commit`; a push to the base branch in the instant between the second read and GitHub's merge is still not caught.
 
-## GitHub Free and unprotected branches
+## GitHub Free and Unprotected Branches
 
 Native branch protection and rulesets are optional. GitHub Free private repositories lack these controls; public Free repositories can use them. The merge script still verifies the exact head, review evidence, status, unresolved threads and up-to-date base. Only an explicit GitHub plan restriction on the effective rules endpoint allows using repository merge-method settings alone; arbitrary authorization failures, missing endpoints and outages remain blockers. GitHub itself must accept the ordinary merge. The guard is advisory, never a substitute for server-side enforcement. Without a native rule a direct push or merge outside TicketFlow can bypass its checks; use a separate review account and manual approval for additional process assurance, not as a claimed hard boundary.
 
-## Two ways to run
+## Two Ways to Run
 
 - **Standard.** The agent works with your credentials (or a token of the same power). Everything above holds, and it is auditable,
   not independent: the agent can post the review of record under the account `merge` trusts. Outsiders cannot set a verdict; the
@@ -43,14 +43,14 @@ Native branch protection and rulesets are optional. GitHub Free private reposito
   turns the local fallback off, because a status posted by `local-verify` is not from that app). An agent on a GitHub App token
   cannot say who it runs as (`gh api user` fails): `pr-wait` and `merge` both refuse it, which is not probed here.
 
-## The quick gate and token scopes
+## The Quick Gate and Token Scopes
 
 The verify job has `issues: read` (the scope step reads the named tickets' labels to know the flow). The post-merge `report` job is the only job with `issues: write`; it has no checkout and no secret, runs only for a failed `workflow_dispatch`, and refuses a commit that is not 40 hexadecimal characters. A dispatched run verifies the `sha` it is given (`merge` passes the merge commit), never deploys and posts the gate for that sha; starting one needs write access. The quick command and docs patterns come from the base side's config, and the flow from the named tickets' labels with the strictest ticket winning (`merge` re-checks it); the test selection follows the pull request's own tree, so a test it adds next to its own code counts as new, not as coverage, and review controls the rest.
 
-## Mode off
+## Mode Off
 
 Off disables automatic TicketFlow orchestration, review and merge policy. The generated entry block is a short off notice, owned Claude permissions and Codex prompt rules are removed, and generated guard hooks are removed. New installations record only Claude permissions actually added by TicketFlow; older manifests may overstate ownership of identical preexisting rules, so review them before removal. Customized guard commands (including combined commands) and older OpenCode asks without ownership metadata require manual review. Off/uninstall remove only recognized command invocations, preserving separate unrelated hooks. Claude's standalone skill disables automatic model invocation in off; other hosts rely on explicit-only descriptions and the mode check. Explicit standalone methods remain available. Release the TicketFlow status requirement after merging the off configuration (see [WORKFLOW.md](WORKFLOW.md#modes)). Ordinary GitHub rules and independent repository instructions remain in force. Release checks effective branch rules, including inherited requirements, without editing organization rules. Explicit plan unavailability with no readable remaining gate is a reported no-write transition; arbitrary access failures are not proof that protection is absent. No agent should claim complete disablement when a remote rule, an unreadable protection state or stale user-owned instruction remains.
 
-## Local efficiency data
+## Local Efficiency Data
 
 Adaptive efficiency is opt-in. The learner reads only explicitly selected captures or an owner-approved curated directory; it does not scan all host history or launch model calls. The state contains hashes (including worktree identity), completion and timestamp metadata, fixed command observations, tool names and optional source directory metadata, not transcript text. Incomplete observations can veto recommendations but do not establish positive evidence. Contradictions from resumed captures are retained conservatively; the learner retains a bounded recent evidence window. It lives in the Git common directory, outside tracked code, shared by linked worktrees. Capture refuses direct protected operations recognized by the enabled guard, including those that need a host approval; run them directly. It is not a shell sandbox and cannot inspect arbitrary child scripts. Local file permissions and atomic replacement are not a defense against a user or process already able to modify Git metadata. Captures are untrusted; do not execute their content or treat a learned suggestion as a policy. Tool pruning remains an optional owner-reviewed fresh-session flag, never an automatic settings edit. Private temporary check logs and local verification logs can contain sensitive command output; raw local verification output is never automatically posted to a PR; protect and remove them when no longer needed. See [Token budget](TOKEN-BUDGET.md) for limits and cleanup, and [Uninstall](UNINSTALL.md) for the learned-state removal step.

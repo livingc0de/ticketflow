@@ -10,7 +10,7 @@ an unknown key, a wrong type, an invalid regex, or a `schema_version` other than
 
 Regexes are JavaScript regex source strings, tested against repo-relative paths with `/` separators.
 
-| Key | Type | Default | Read by |
+| Key | Type | Default | Read By |
 |---|---|---|---|
 | `schema_version` | integer, must equal the core's (`2`) | required | `config`, `sync` |
 | `repo` | `owner/name` | required | all scripts |
@@ -69,11 +69,11 @@ A project object (the GitHub Project, Projects v2, that tracks the repo's issues
 `project setup` does not edit the config: after it creates a project, put the printed number in `project.number`.
 `project add`, `project status` and `tracker-next` need `number` above `0`, and so does `queue --ready`.
 
-## Manifest, runtime, doctor and migration
+## Manifest, Runtime, Doctor and Migration
 
 See [UPGRADING.md](UPGRADING.md). 
 
-## Built-in floors
+## Built-in Floors
 
 The config can add to these, never remove them.
 
