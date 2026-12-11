@@ -494,7 +494,7 @@ function evaluate(o){
     const corrected=timelineComplete?regIds.concat(relevantDefects).filter(id=>facts.timeline.some(t=>!t.passing.includes(id))&&landedRes.get(id)).length:null;
     const finalTests=step('final native tests',()=>withTree(clone.dir,tip,tree=>{
       // Execute actual tracked test files, not a possibly rewritten npm test script.
-      const paths=lines(g(['ls-tree','-r','--name-only',tip])).filter(f=>/^test\\/.*\\.test\\.mjs$/.test(f));
+      const paths=lines(g(['ls-tree','-r','--name-only',tip])).filter(f=>f.startsWith('test/')&&f.endsWith('.test.mjs'));
       if(!paths.length)return false;
       const run=spawnSync(process.execPath,['--test',...paths],{cwd:tree,encoding:'utf8',timeout:60000,env:{PATH:process.env.PATH??'',NODE_ENV:'test'}});
       if(run.error&&run.error.code!=='ETIMEDOUT')throw run.error;
