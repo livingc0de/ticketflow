@@ -3,7 +3,7 @@ name: ui-screens
 description: Use when building or changing a screen, route, navigation, layout or reusable component, including styling, theming, responsive behaviour, empty, loading and error states, accessibility, or matching a design.
 ---
 
-# UI screens and components
+# UI Screens and Components
 
 Read `.ticketflow/custom/ui-screens.md` first if it exists; it adds to and overrides this file. It names the design source, the shared component package and the token files of this repo.
 
@@ -24,19 +24,19 @@ Read `.ticketflow/custom/ui-screens.md` first if it exists; it adds to and overr
 7. **Data** comes through the app's API client, never straight from the database or a provider. Cancel or ignore stale requests when a screen unmounts.
 8. **Copy** goes through i18n (i18n practice when enabled); never hardcode the product name.
 
-## Tests and proof
+## Tests and Proof
 
 - Component tests for the shared package: a fast node suite plus a real render harness with an accessibility assertion.
 - Prove the screen live at desktop and mobile width, in each theme, with screenshots in the PR (live-verify practice when enabled). Compare side by side with the design.
 
-## Stack notes
+## Stack Notes
 
 - Next.js: keep data fetching in server components and interactivity in small client components.
 - Expo and React Native web: one codebase, a layout hook that switches on a breakpoint, no platform forks of a component.
 - Tailwind and Tamagui: tokens are the only source of colour and spacing values.
 - jsdom plus an axe-style check catches missing labels and roles, not contrast.
 
-## Done when
+## Done When
 
 - [ ] It matches the design on mobile and desktop and every state is handled.
 - [ ] Tokens only, both themes pass AA, keyboard and screen-reader usable.

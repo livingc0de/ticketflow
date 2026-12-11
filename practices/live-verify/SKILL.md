@@ -3,7 +3,7 @@ name: live-verify
 description: Use when a UI, navigation or user-flow change, an endpoint's real behaviour or a permission or database effect must be proven in the running app before it is called done, or when a deployed environment needs a smoke check.
 ---
 
-# Live verification
+# Live Verification
 
 Read `.ticketflow/custom/live-verify.md` first; it adds to and overrides this file. It holds the recipe for this repo: how to find or start the stack, the URLs, the accounts, the helpers and the deployed environment. If it does not exist, ask the user once for those facts and offer to write them to that file.
 
@@ -19,24 +19,24 @@ Unit tests prove logic; this proves the product.
 6. **Backend effect.** Check the stored result of a state change. For a permission change, prove the forbidden path fails as the real role; a working happy path is not enough.
 7. **Clean up** the users and rows you created.
 
-## Deployed environment
+## Deployed Environment
 
 - After a deploy, wait until traffic no longer reaches the old version (about a minute, or the platform's own signal) before testing.
 - Never type real credentials, cards or payment data into a browser, not even test cards. Create that state through the API, with a server-side session for a test user.
 - Smoke after the last merge of a batch, once the build or deploy result is green.
 
-## Not runnable
+## Not Runnable
 
 A check that cannot run (missing key, no provider, no deploy, no device) is never skipped silently. Follow "Deferred checks" in `.ticketflow/skills/implement-ticket/post-merge.md`.
 
-## Stack notes
+## Stack Notes
 
 - Playwright: run it from a scratch folder outside the repo, with a pinned version, never as a repo dependency.
 - Deployed environments: a browser agent, logging in yourself with test accounts.
 - Expo web: serve the web build and test at the same viewports.
 - Supabase: service-role clients only in scratch scripts, to read ground truth or build throwaway users.
 
-## Done when
+## Done When
 
 - [ ] A table lists every flow by viewport (and theme or locale) with pass or fail and a one-line reason.
 - [ ] Screenshot paths are attached to the PR; failed requests and console errors are listed, marked new or pre-existing.

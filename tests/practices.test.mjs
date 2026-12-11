@@ -46,7 +46,7 @@ test('README frontmatter is strict key: value with name, summary, question and d
     }
 })
 
-test('README has Origin, SKILL has Done when, and line budgets hold', () => {
+test('README has Origin, SKILL has Done When, and line budgets hold', () => {
     for (const n of PRACTICES) {
         const readme = read(n, 'README.md')
         assert.match(readme, /\n## What Enabling It Adds\n/, `${n}: What Enabling It Adds`)
@@ -56,8 +56,8 @@ test('README has Origin, SKILL has Done when, and line budgets hold', () => {
         if (NO_SKILL.has(n)) continue
         const skill = read(n, 'SKILL.md')
         assert.ok(lines(skill).length <= 80, `${n}/SKILL.md: ${lines(skill).length} lines`)
-        assert.match(skill, /\n## Done when\n/, `${n}: Done when`)
-        assert.match(skill, /\n## Stack notes\n/, `${n}: Stack notes`)
+        assert.match(skill, /\n## Done When\n/, `${n}: Done When`)
+        assert.match(skill, /\n## Stack Notes\n/, `${n}: Stack Notes`)
         assert.match(skill, new RegExp(`^---\\n[\\s\\S]*?\\n---\\n\\n# [^\\n]+\\n\\nRead \`\\.ticketflow/custom/${n}\\.md\` first`), `${n}: opening line`)
     }
 })
