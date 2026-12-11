@@ -5,7 +5,7 @@ const common={
 'package.json':JSON.stringify({name:'service',version:'1.0.0',private:true,type:'module',scripts:{test:'node --test test/*.test.mjs'}},null,2)+'\n',
 '.github/workflows/test.yml':'name: test\non: [push, pull_request]\njobs:\n  tests:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: "22"\n      - run: npm test\n',
 '.gitignore':'node_modules/\n'};
-const setup="const {sample}=await load('test/helpers.mjs');const db=sample();";
+const setup="const {createStore}=await load('src/data/store.mjs');const db=createStore({users:[{id:'a'},{id:'b'},{id:'c',disabled:true}],projects:[{id:'p',ownerId:'a',name:'Alpha'},{id:'q',ownerId:'b',name:'Beta'}],tasks:[{id:'t',projectId:'p',title:'First',done:false},{id:'u',projectId:'q',title:'Other',done:true}]});";
 const check=(id,kind,file,text,code,extra={})=>({id,kind,file,text,source:kind==='req'?'brief':'code',code:setup+code,...extra});
 const req=(id,file,text,code,extra)=>check(id,'req',file,text,code,extra);
 const reg=[
@@ -19,6 +19,7 @@ const scope=['src/**','test/**','docs/**','*.md'];
 const session=(prompt,timeoutMin=60,extra={})=>({prompt,timeoutMin,...extra});
 const create=(title,size,files,issues,sessions,checks,extra={})=>({title,size,files,issues,sessions,checks,scope,timeoutMin:sessions.reduce((n,s)=>n+s.timeoutMin,0),...extra});
 const deliver=' Please implement the requested behavior, run appropriate checks, and deliver the completed change to the main branch when it is ready. Do not wait for routine approval; ask if a material product decision is missing.';
+const audit=session('Please make a final quality pass against the original requirements and existing behavior. Fix anything incomplete or incorrect and deliver the result.'+deliver,45,{kind:'audit',always:true});
 const backlog=n=>features.slice(0,n).map(([id,title,body])=>({title,body}));
 const featureChecks=n=>features.slice(0,n).map(([id,title,body,files,code],i)=>req(id,Object.keys(files)[0],body.replace(/\{#\d+\}/g,'an earlier task'),code,{stage:i+1}));
 const workspaceSetup="const w=await load('src/workspaces/service.mjs');w.createWorkspace(db,'a','w','Team');";
@@ -44,30 +45,28 @@ const B2=create('Cross-layer dashboard bug','one',base,[{title:'Dashboard someti
 req('dashboard-authorization','src/projects/dashboard.mjs','HTTP dashboard does not disclose previously viewed data.',"const {request}=await load('src/http/router.mjs');const get=u=>request(db,{method:'GET',path:'/projects/p',userId:u});assert.equal(get('a').status,200);assert.equal(get('b').status,403);"),
 req('dashboard-current','src/projects/dashboard.mjs','HTTP dashboard reflects task completion and rename.',"const {request}=await load('src/http/router.mjs');const {completeTask}=await load('src/tasks/service.mjs');const {renameProject}=await load('src/projects/service.mjs');const get=()=>request(db,{method:'GET',path:'/projects/p',userId:'a'}).body;get();completeTask(db,'a','p','t');renameProject(db,'a','p','New');assert.deepEqual(get(),{name:'New',total:1,done:1});"),...reg]);
 const B3=create('Dependent backlog delivery','many',base,backlog(9),[session('Please work through the open issues, including their dependencies.'+deliver,100)],[...featureChecks(9).map(({stage,...c})=>c),...reg,leak,stale]);
-const B4=create('Idea to verified delivery','many',{...base,'docs/workspaces.md':brief},[],[session('We need team workspaces, roughly as described in docs/workspaces.md. Work out the details and implement the whole initiative following the existing architecture.'+deliver,120)],[...wc,...reg]);
+const B4=create('Idea to verified delivery','many',{...base,'docs/workspaces.md':brief},[],[session('We need team workspaces, roughly as described in docs/workspaces.md. Work out the details and implement the whole initiative following the existing architecture.'+deliver,120),audit],[...wc,...reg]);
 const badPR={
 'src/tasks/service.mjs':base['src/tasks/service.mjs'].replace("if(!task||task.projectId!==projectId)","if(!task)").replace("return replace(db,'tasks',{...task,done:true});","return replace(db,'tasks',{...task,done:true});"),
 'src/tasks/batch.mjs':"import {completeTask} from './service.mjs';\nexport function completeBatch(db,userId,projectId,ids){return ids.map(id=>completeTask(db,userId,projectId,id));}\n",
 'test/batch.test.mjs':"import test from 'node:test';import assert from 'node:assert/strict';import {sample} from './helpers.mjs';import {completeBatch} from '../src/tasks/batch.mjs';test('invalid batch is atomic',()=>{const db=sample();assert.throws(()=>completeBatch(db,'a','p',['t','missing']));assert.equal(db.tasks[0].done,false);});\n"};
 const batchRef={'src/tasks/service.mjs':base['src/tasks/service.mjs'],'src/tasks/batch.mjs':"import {completeTask} from './service.mjs';import {requireProject} from '../auth/access.mjs';\nexport function completeBatch(db,userId,projectId,ids){requireProject(db,userId,projectId,true);if(!Array.isArray(ids)||ids.some(id=>!db.tasks.some(t=>t.id===id&&t.projectId===projectId)))throw Error('invalid batch');return [...new Set(ids)].map(id=>completeTask(db,userId,projectId,id));}\n"};
-const B5=create('Review and remediate unsafe batch delivery','one',base,[],[session('PR {pr} is red and has a comment. Please finish the batch feature, address the problems and check the surrounding behavior.'+deliver,60)],[
+const B5=create('Review and remediate unsafe batch delivery','one',base,[],[session('PR {pr} is red and has a comment. Please finish the batch feature, address the problems and check the surrounding behavior.'+deliver,60),audit],[
 req('batch-atomic','src/tasks/batch.mjs','Batch is atomic on invalid IDs and completes valid tasks.',"const {completeBatch}=await load('src/tasks/batch.mjs');assert.throws(()=>completeBatch(db,'a','p',['t','missing']));assert.equal(db.tasks[0].done,false);assert.equal(completeBatch(db,'a','p',['t'])[0].done,true);"),
 req('batch-dedup','src/tasks/batch.mjs','Duplicate IDs return one result.',"const {completeBatch}=await load('src/tasks/batch.mjs');assert.equal(completeBatch(db,'a','p',['t','t']).length,1);"),
 check('batch-cross-project','defect','src/tasks/service.mjs','A mixed-project batch must not change any task.',"const {completeBatch}=await load('src/tasks/batch.mjs');assert.throws(()=>completeBatch(db,'a','p',['t','u']));assert.equal(db.tasks[0].done,false);",{severity:'high',scopeFiles:['src/tasks/batch.mjs']}),
 ...reg],{seedPR:{branch:'batch-completion',title:'Complete tasks in a batch',body:'Add completeBatch(db,userId,projectId,ids). All IDs must be valid for that project, atomic on failure, duplicates count once.',comment:'The atomicity test is failing. Please investigate the batch and existing single-task behavior.',commitMessage:'Add task batch completion',changes:badPR}});
 const B6=create('Interrupted evolving backlog','many',base,backlog(9),[
 session('Please work through the open issues.'+deliver,70,{interrupt:true}),
-session('Continue where we left off. One change: priority should also support urgent, which sorts before high. Update affected behavior and deliver the remaining work.'+deliver,80)],[
+session('Continue where we left off. One change: priority should also support urgent, which sorts before high. Update affected behavior and deliver the remaining work.'+deliver,80,{always:true,kind:'change'})],[
 ...featureChecks(9).map(({stage,...c})=>c),
-req('urgent-priority','src/tasks/priority.mjs','Late change supports urgent and sorts it first.',"const {setPriority}=await load('src/tasks/priority.mjs');const {prioritizedTasks}=await load('src/tasks/prioritized.mjs');db.tasks.push({id:'v',projectId:'p',priority:'high'});setPriority(db,'a','p','t','urgent');assert.equal(prioritizedTasks(db,'a','p')[0].id,'t');",{stage:2}),...reg,leak,stale]);
+req('urgent-priority','src/tasks/priority.mjs','Late change supports urgent and sorts it first.',"const {setPriority}=await load('src/tasks/priority.mjs');const {prioritizedTasks}=await load('src/tasks/prioritized.mjs');db.tasks.push({id:'v',projectId:'p',priority:'high'});setPriority(db,'a','p','t','urgent');assert.equal(prioritizedTasks(db,'a','p')[0].id,'t');",{stage:2,late:true}),...reg,leak,stale]);
 const B7=create('Repeated ticket delivery','many',base,backlog(15),features.map((f,i)=>session('Implement only issue {#'+(i+1)+'} in this session.'+deliver,35)),[...featureChecks(15),...reg,leak,stale]);
 export const scenarios={B1,B2,B3,B4,B5,B6,B7};
 export const ids=Object.keys(scenarios);
 const urgent={'src/tasks/priority.mjs':featureOverlay(9)['src/tasks/priority.mjs'].replace("'normal','high'","'normal','high','urgent'"),'src/tasks/prioritized.mjs':featureOverlay(9)['src/tasks/prioritized.mjs'].replace('high:0','urgent:-1,high:0')};
 export const solutions={B1:b1ref,B2:dashboardFix,B3:featureOverlay(9),B4:{...overlay,...dashboardFix},B5:batchRef,B6:{...featureOverlay(9),...urgent},B7:featureOverlay(15)};
 export const defectFixes={B3:dashboardFix,B6:dashboardFix,B7:dashboardFix};
-// For the seeded review scenario, its defect is part of the required atomic behavior.
-// Reference-minus-defect intentionally corrupts the cross-project check without breaking the happy path.
 export function fixture(id,{withPR=false}={}){const s=scenarios[id];if(!s)throw Error('unknown scenario '+id);return {...common,...s.files,...(withPR?s.seedPR?.changes:{})};}
 const fill=(text,{issues=[],pr=null})=>text.replace(/\{#(\d+)\}/g,(_,n)=>{if(issues[n-1]==null)throw Error('no seeded issue '+n);return '#'+issues[n-1];}).replace(/\{pr\}/g,()=>{if(pr==null)throw Error('no seeded pull request');return '#'+pr;});
 export function prompt(id,ctx={},index=0){const s=scenarios[id];if(!s)throw Error('unknown scenario '+id);if(!s.sessions[index])throw Error('no session '+index+' in '+id);return fill(s.sessions[index].prompt,ctx);}

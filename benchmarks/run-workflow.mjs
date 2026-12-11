@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 import { scenarios,ids,prompt } from './workflow/scenarios.mjs';
+import { GROUPS,isTicketFlow,settings,selectComparison } from './workflow/comparison.mjs';
 import { validateOrg,authenticatedUser,authenticatedToken,newRepository,seedIssues,seedPR,
   cloneRepository,installTicketFlow,linkProject,findProject,deleteProject,deleteRepository,setupEnv,sh,gh,newWork,cleanupLocal,probeCommitStatusWrite } from './workflow/sandbox.mjs';
 import { makeProfile,destroyProfile } from './workflow/profile.mjs';
@@ -20,15 +21,15 @@ import { classifyOutcome, outcomeOf, asksToContinue } from './workflow/outcome.m
 import { signalState, WorkflowInterrupted } from './workflow/interrupt.mjs';
 
 const HERE=dirname(fileURLToPath(import.meta.url)),ROOT=resolve(HERE,'..');
-const ARMS=new Set(['bare','ticketflow','superpowers','ponytail']);
+const ARMS=new Set(Object.values(GROUPS).flatMap(g=>g.arms));
 const EFFORTS=new Set(['low','medium','high','xhigh','max']);
 const MODES=new Set(['organization','personal']);
 const LIFECYCLES=new Set(['run-with-auto-cleanup','run-without-cleanup','cleanup-only']);
-const help='run-workflow --agent claude|codex --model ID --mode organization|personal [--org DISPOSABLE_ORG] --out FILE [--lifecycle run-with-auto-cleanup|run-without-cleanup|cleanup-only] [--acknowledge-personal-account] [--arms bare,ticketflow,superpowers,ponytail] [--scenarios W1,W2,W3,W4,W5,W6,W7] [--repeats 3] [--effort high] [--budget-usd N] [--max-sessions N] [--judge-model ID [--judge-agent claude|codex]] [--superpowers-source DIR --superpowers-sha SHA] [--ponytail-source DIR --ponytail-sha SHA] [--ticketflow-source DIR --ticketflow-sha SHA] [--resume] [--acknowledge-plugin-cleanup] [--execute --allow-github-writes] [--allow-danger-full-access]';
+const help='run-workflow --agent claude|codex --model ID --mode organization|personal [--org DISPOSABLE_ORG] --out FILE [--lifecycle run-with-auto-cleanup|run-without-cleanup|cleanup-only] [--acknowledge-personal-account] [--group primary|optimization|adaptive] [--arms ARM,...] [--scenarios B1,B2,B3,B4,B5,B6,B7] [--repeats 3] [--effort high] [--budget-usd N] [--max-sessions N] [--judge-model ID [--judge-agent claude|codex]] [--superpowers-source DIR --superpowers-sha SHA] [--ponytail-source DIR --ponytail-sha SHA] [--ticketflow-source DIR --ticketflow-sha SHA] [--resume] [--acknowledge-plugin-cleanup] [--execute --allow-github-writes] [--allow-danger-full-access]';
 const readJson=(file)=>JSON.parse(readFileSync(file,'utf8'));
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const cellKey=(cell)=>cell.id+'|'+cell.arm+'|'+cell.repeat;
-const identityFor=({mode,owner,agent,model,effort,sourceShas,sourceMeta,fingerprint})=>({mode,owner,agent,model,effort,sourceShas,sourceMeta,fingerprint});
+const identityFor=({mode,owner,agent,model,effort,sourceShas,sourceMeta,fingerprint,group='primary',budget=null})=>({mode,owner,agent,model,effort,sourceShas,sourceMeta,fingerprint,group,budget});
 const idFor=(schedule,identity)=>JSON.stringify({p:schedule,...identity});
 const sameJson=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sourceSubset=(previous,current)=>Object.entries(previous??{}).every(([name,value])=>sameJson(current?.[name],value));
@@ -66,7 +67,8 @@ const previousRun=(state)=>{
 };
 const compatibleIdentity=(previous,current)=>{
   if((previous.mode??'organization')!==current.mode||previous.owner!==current.owner||previous.agent!==current.agent||previous.model!==current.model||
-      (previous.effort??null)!==(current.effort??null)||previous.fingerprint!==current.fingerprint)
+      (previous.effort??null)!==(current.effort??null)||previous.fingerprint!==current.fingerprint||
+      (previous.group??'primary')!==current.group||(previous.budget??null)!==current.budget)
     throw Error('resume immutable options, evaluator or owner changed');
   if(!sourceSubset(previous.sourceShas,current.sourceShas)||!sourceSubset(previous.sourceMeta,current.sourceMeta))
     throw Error('resume source revisions or provenance changed');
@@ -104,7 +106,7 @@ const safeOut=(file,data)=>{
 };
 function parse() {
   const {values:v}=parseArgs({options:{
-    agent:{type:'string'},model:{type:'string'},mode:{type:'string'},org:{type:'string'},out:{type:'string'},lifecycle:{type:'string'},arms:{type:'string'},scenarios:{type:'string'},
+    agent:{type:'string'},model:{type:'string'},mode:{type:'string'},org:{type:'string'},out:{type:'string'},lifecycle:{type:'string'},group:{type:'string'},arms:{type:'string'},scenarios:{type:'string'},
     repeats:{type:'string'},effort:{type:'string'},'max-sessions':{type:'string'},'budget-usd':{type:'string'},'judge-model':{type:'string'},'judge-agent':{type:'string'},'ticketflow-source':{type:'string'},
     'superpowers-source':{type:'string'},'ponytail-source':{type:'string'},'ticketflow-sha':{type:'string'},
     'superpowers-sha':{type:'string'},'ponytail-sha':{type:'string'},'allow-github-writes':{type:'boolean'},
@@ -113,7 +115,7 @@ function parse() {
   const mode=v.mode??'organization',lifecycle=v.lifecycle??'run-without-cleanup';
   if(!MODES.has(mode)||!LIFECYCLES.has(lifecycle)||!v.out?.trim()) throw Error(help);
   if(lifecycle==='cleanup-only') {
-    if(v.agent||v.model||v.mode||v.org||v.arms||v.scenarios||v.repeats||v.effort||v.resume||v.execute||v['max-sessions']||
+    if(v.agent||v.model||v.mode||v.org||v.group||v.arms||v.scenarios||v.repeats||v.effort||v.resume||v.execute||v['max-sessions']||
       v['ticketflow-source']||v['ticketflow-sha']||v['superpowers-source']||v['superpowers-sha']||v['ponytail-source']||v['ponytail-sha'])
       throw Error('cleanup-only accepts only --out, --lifecycle, authentication consent, and --allow-github-writes');
     return {v,mode,lifecycle,arms:[],selected:[],repeats:0,max:0,sources:{},sourceMeta:{},sourceShas:{},
@@ -121,8 +123,11 @@ function parse() {
   }
   if(!['claude','codex'].includes(v.agent)||!v.model?.trim()||!v.out?.trim()) throw Error(help);
   if(mode==='organization'&&!v.org?.trim()||mode==='personal'&&v.org!==undefined) throw Error(help);
-  const arms=(v.arms??'bare,ticketflow,superpowers,ponytail').split(',');
-  const selected=(v.scenarios??ids.join(',')).split(',');
+  const group=v.group??'primary', defaults=GROUPS[group];
+  if(!defaults)throw Error('unknown comparison group '+group);
+  const arms=(v.arms??defaults.arms.join(',')).split(',');
+  const selected=(v.scenarios??defaults.scenarios.join(',')).split(',');
+  selectComparison(group,arms,selected);
   const repeats=Number(v.repeats??3),max=Number(v['max-sessions']??96);
   if(new Set(arms).size!==arms.length || arms.some(x=>!ARMS.has(x)) || !arms.length ||
     new Set(selected).size!==selected.length || selected.some(x=>!ids.includes(x)) || !selected.length ||
@@ -130,7 +135,7 @@ function parse() {
     (v.effort&&!EFFORTS.has(v.effort))||(v['budget-usd']!==undefined&&!(Number(v['budget-usd'])>0))||
     (v['judge-agent']!==undefined&&!['claude','codex'].includes(v['judge-agent']))||(v['judge-agent']!==undefined&&!v['judge-model']?.trim())) throw Error(help);
   const sources={};
-  if(arms.includes('ticketflow')) sources.ticketflow=resolve(v['ticketflow-source']??ROOT);
+  for(const arm of arms.filter(isTicketFlow))sources[arm]=resolve(v['ticketflow-source']??ROOT);
   for(const arm of ['superpowers','ponytail']) if(arms.includes(arm)) {
     if(!v[arm+'-source']) throw Error('--'+arm+'-source must point to a pinned native plugin checkout');
     sources[arm]=resolve(v[arm+'-source']);
@@ -138,12 +143,12 @@ function parse() {
   const sourceMeta={};
   for(const [arm,dir] of Object.entries(sources)) {
     if(!existsSync(dir)) throw Error(arm+' source must be an existing clean checkout');
-    const expectedRemote=arm==='ticketflow'?'https://github.com/livingc0de/ticketflow':null;
-    sourceMeta[arm]=validateSourceCheckout(dir,{name:arm,expectedSha:v[arm+'-sha']??null,expectedRemote});
-    if(arm!=='ticketflow') validatePluginSource(dir,v.agent,arm);
+    const expectedRemote=isTicketFlow(arm)?'https://github.com/livingc0de/ticketflow':null;
+    sourceMeta[arm]=validateSourceCheckout(dir,{name:isTicketFlow(arm)?'ticketflow':arm,expectedSha:v[(isTicketFlow(arm)?'ticketflow':arm)+'-sha']??null,expectedRemote});
+    if(!isTicketFlow(arm)) validatePluginSource(dir,v.agent,arm);
     else if(!existsSync(join(dir,'core/scripts/runtime.mjs'))) throw Error('TicketFlow runtime not found at '+dir);
   }
-  return {v,mode,lifecycle,arms,selected,repeats,max,sources,sourceMeta,sourceShas:Object.fromEntries(Object.entries(sourceMeta).map(([a,m])=>[a,m.sha])),
+  return {v,mode,lifecycle,group,arms,selected,repeats,max,sources,sourceMeta,sourceShas:Object.fromEntries(Object.entries(sourceMeta).map(([a,m])=>[a,m.sha])),
     out:resolve(v.out),statePath:resolve(v.out)+'.state.json',cleanupOnly:false};
 }
 function cliVersion(agent) {
@@ -303,9 +308,9 @@ function runAgent({agent,model,effort,arm,dir,work,profile,message,githubToken,t
       '--setting-sources','project,local',
       '--permission-mode','bypassPermissions', // unattended: no per-command prompts, so no arm is slowed by an allowlist; run on a disposable machine
       '--model',model,...(effort?['--effort',effort]:[]),...(budgetUsd?['--max-budget-usd',String(budgetUsd)]:[]),...profile.pluginArgs]:
-      resumeId?['exec','resume','--json',...(arm==='ponytail'?['--dangerously-bypass-hook-trust']:[]),...(arm==='bare'||arm==='ticketflow'?['--ignore-user-config']:[]),
+      resumeId?['exec','resume','--json',...(arm==='ponytail'?['--dangerously-bypass-hook-trust']:[]),...(arm==='bare'||isTicketFlow(arm)?['--ignore-user-config']:[]),
         '--config','sandbox_mode="danger-full-access"','-o',outfile,...common,resumeId,'-']:
-      ['exec','--json',...(arm==='ponytail'?['--dangerously-bypass-hook-trust']:[]),...(arm==='bare'||arm==='ticketflow'?['--ignore-user-config']:[]),'--sandbox','danger-full-access',
+      ['exec','--json',...(arm==='ponytail'?['--dangerously-bypass-hook-trust']:[]),...(arm==='bare'||isTicketFlow(arm)?['--ignore-user-config']:[]),'--sandbox','danger-full-access',
         '-C',dir,'-o',outfile,...common,'-'];
     const env={...profile.env,GH_TOKEN:githubToken,GITHUB_TOKEN:githubToken,GIT_TERMINAL_PROMPT:'0'};
     const start=Date.now();let stdout='',stderr='',interrupted=false,reason=null,closed=false,probing=false;
@@ -337,7 +342,7 @@ function runAgent({agent,model,effort,arm,dir,work,profile,message,githubToken,t
       }
       const answer=agent==='claude'?(result?.result??''):readOrCreateAnswer(outfile,'[No answer was produced by the agent before this invocation ended.]\n');
       // An interrupted Codex invocation can exit before creating -o's file. Keep
-      // the transcript archiveable so a successful W5 recovery remains valid.
+      // the transcript archiveable so a successful B5 recovery remains valid.
       if(agent==='claude')writeFileSync(outfile,answer,{mode:0o600});
       const external=['superpowers','ponytail'].includes(arm);
       const evidence=profile.nativePluginEvidence??(agent==='claude'&&external?'claude-plugin-dir':null);
@@ -442,9 +447,9 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
     safeOut(statePath,state);
     abort();
   }
-  if(x.arm==='ticketflow'&&!current.installed) {
+  if(isTicketFlow(x.arm)&&!current.installed) {
     const tmp=join(work,'base');const dir=cloneRepository(repo,tmp,auth.setupEnv);
-    installTicketFlow({repo,dir,source:sources.ticketflow,agent:v.agent,owner:auth.owner,
+    installTicketFlow({repo,dir,source:sources[x.arm],variant:x.arm,agent:v.agent,owner:auth.owner,
       projectNumber:current.project.number,title:current.projectTitle,issues:current.issues,env:auth.setupEnv});
     current.installed=true;safeOut(statePath,state);
     abort();
@@ -472,7 +477,7 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
     current.baseSha=JSON.parse(sh('gh',['api','repos/'+repo+'/commits/main'],{env:auth.setupEnv})).sha;
     safeOut(statePath,state);
   }
-  if(x.arm==='ticketflow'){
+  if(isTicketFlow(x.arm)){
     const base=current.baseSha;
     try { probeCommitStatusWrite({repo,sha:base,env:agentEnv}); }
     catch(e){ throw Error('agent token cannot write commit statuses; TicketFlow local fallback requires Commit statuses: Read and write: '+e.message); }
@@ -486,18 +491,21 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
   // One profile for the whole cell: a continuation reply resumes the very conversation that stopped.
   const source=sources[x.arm]??null,parts=[],sessions=[],scenario=scenarios[x.id];
   let profile=null,profileError=null,interventions=0,fired=false;const answers=[];
-  const meta={scenario:x.id,repeat:x.repeat,result_row_id:rowId,eval_fingerprint:evalFingerprint,source_sha:opts.sourceShas[x.arm]??null,
-    ticketflow_sha:x.arm==='ticketflow'?opts.sourceShas.ticketflow:null,plugin_sha:['superpowers','ponytail'].includes(x.arm)?opts.sourceShas[x.arm]:null};
+  const meta={scenario:x.id,comparison_group:opts.group,repeat:x.repeat,result_row_id:rowId,eval_fingerprint:evalFingerprint,source_sha:opts.sourceShas[x.arm]??null,
+    ticketflow_sha:isTicketFlow(x.arm)?opts.sourceShas[x.arm]:null,plugin_sha:['superpowers','ponytail'].includes(x.arm)?opts.sourceShas[x.arm]:null};
   // The wall-clock cap belongs to the session: continuation replies share what is left of it.
+  const remainingBudget=()=>v['budget-usd']==null?null:Math.max(0,Number(v['budget-usd'])-parts.reduce((sum,p)=>sum+(p.cost_usd??p.cost_lower_bound_usd??0),0));
+  const budgetKnown=()=>parts.every(p=>typeof p.cost_usd==='number');
   const invoke=(session,message,deadline,extra={})=>runAgent({agent:v.agent,model:v.model,effort:v.effort,arm:x.arm,dir,work,profile,githubToken:auth.agentToken,
-    message,archiveRoot,archiveMeta:{...meta,session:sessions.length+1},timeoutMs:Math.max(1000,deadline-Date.now()),signalState:opts.signalState,budgetUsd:v['budget-usd']??null,...extra});
+    message,archiveRoot,archiveMeta:{...meta,session:sessions.length+1},timeoutMs:Math.max(1000,deadline-Date.now()),signalState:opts.signalState,budgetUsd:remainingBudget(),...extra});
   try {
     profile=makeProfile(v.agent,x.arm,work,source,mode,{githubToken:auth.agentToken});
     for(const [index,session] of scenario.sessions.entries()) {
       // A session after an interruption point exists only when that interruption happened.
-      if(index>0&&scenario.sessions[index-1].interrupt&&!fired)break;
-      const record={start:new Date().toISOString(),end:null,exit:null,continuations:0,interrupt:session.interrupt?'not-reached':null};
-      sessions.push(record);
+      if(index>0&&scenario.sessions[index-1].interrupt&&!fired&&!session.always)break;
+      if(v['budget-usd']!=null&&(!budgetKnown()||remainingBudget()<=0))break;
+      const record={stage:index+1,kind:session.kind??'delivery',start:new Date().toISOString(),end:null,exit:null,continuations:0,interrupt:session.interrupt?'not-reached':null};
+      record.part_start=parts.length;sessions.push(record);
       let firstProgress=null;
       const trigger=session.interrupt?async()=>{
         if(!localProgress(dir,current.baseSha).progressed)return false;
@@ -510,12 +518,23 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
       note(run);
       // A person replies "go on" when the tool stops to ask permission; each reply is a counted intervention. The interruption
       // point applies to the whole session, so a tool that asks first and works after the reply is still interrupted.
-      while(!run.interrupted&&run.exit===0&&run.session_id&&record.continuations<CONTINUATIONS&&deadline-Date.now()>60_000&&asksToContinue(run.answer)) {
+      while(!run.interrupted&&run.exit===0&&run.session_id&&record.continuations<CONTINUATIONS&&deadline-Date.now()>60_000&&(v['budget-usd']==null||budgetKnown()&&remainingBudget()>0)&&asksToContinue(run.answer)) {
         record.continuations++;interventions++;
         run=await invoke(session,CONTINUE_REPLY,deadline,{resumeId:run.session_id,interrupt:trigger});
         note(run);
       }
-      record.end=new Date().toISOString();record.exit=run.exit;answers.push(run.answer);
+      record.end=new Date().toISOString();record.exit=run.exit;record.usage=parts.slice(record.part_start).map(p=>p.tokens);record.cost_usd=parts.slice(record.part_start).every(p=>typeof p.cost_usd==='number')?parts.slice(record.part_start).reduce((n,p)=>n+p.cost_usd,0):null;delete record.part_start;record.intervention_requested=asksToContinue(run.answer);answers.push(run.answer);
+      try{record.head_sha=JSON.parse(sh('gh',['api','repos/'+repo+'/commits/main'],{env:auth.setupEnv})).sha??null}catch{record.head_sha=null;}
+      if(x.arm==='ticketflow-adaptive'&&run.exit===0&&!run.interrupted){
+        // Only completed, single invocation captures. A resumed stream may not represent the entire session.
+        if(record.continuations===0){
+          const capture=join(work,'adaptive-'+index+'.jsonl');
+          const events=run.stdout.split(/\r?\n/).filter(l=>{try{JSON.parse(l);return true}catch{return false}});
+          writeFileSync(capture,events.join('\n')+'\n',{mode:0o600});
+          const learned=spawnSync(process.execPath,[join(dir,'.ticketflow/scripts/adaptive-efficiency.mjs'),'import',capture,'--confirm-repo'],{cwd:dir,env:profile.env,encoding:'utf8',timeout:30000});
+          record.adaptive_import=learned.status===0?'accepted':'failed';
+        }else record.adaptive_import='skipped-resumed';
+      }
     }
   } finally {
     try{profile?.cleanup()}catch(e){profileError=e.message}
@@ -524,7 +543,7 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
   const evidenceDir=join(archiveRoot,'evidence-'+rowId.replace(/[^A-Za-z0-9._-]/g,'-'));
   const scored=scoreCell({repo,remote:'https://github.com/'+repo+'.git',env:auth.setupEnv,scenario,base:current.baseSha,
     startSha:current.initialHead??null,sessions,seeded:{issues:current.issues,pr:current.initialPR??null,commentId:current.seededCommentId??null},
-    checkout:dir,installSha:x.arm==='ticketflow'?current.baseSha:null,transcripts:parts.map(p=>p.stdout),
+    checkout:dir,installSha:isTicketFlow(x.arm)?current.baseSha:null,transcripts:parts.map(p=>p.stdout),
     answers,
     evidenceDir});
   try{cleanupLocal(work)}catch{} // the evidence bundle holds what is needed; the clone and scratch files are not kept
@@ -538,10 +557,10 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
   const profile_cleanup=profileError?'failed':'ok';
   const outcome=classifyOutcome({facts,invocations:parts,plugin_bootstrap,profile_cleanup});
   const row={
-    schema:'workflow-v2',suite:'workflow',scenario:x.id,agent:v.agent,agent_version:version,requested_model:v.model,
+    schema:'workflow-v3',suite:'workflow',comparison_group:opts.group,configuration:settings(x.arm),budget_usd:v['budget-usd']==null?null:Number(v['budget-usd']),scenario:x.id,agent:v.agent,agent_version:version,requested_model:v.model,
     model:metrics.model,requested_effort:v.effort??null,arm:x.arm,variant:x.arm,repeat:x.repeat,
     eval_fingerprint:evalFingerprint,mode:auth.mode,owner:auth.owner,source_sha:opts.sourceShas[x.arm]??null,
-    ticketflow_sha:x.arm==='ticketflow'?opts.sourceShas.ticketflow:null,plugin_sha:['superpowers','ponytail'].includes(x.arm)?opts.sourceShas[x.arm]:null,
+    ticketflow_sha:isTicketFlow(x.arm)?opts.sourceShas[x.arm]:null,plugin_sha:['superpowers','ponytail'].includes(x.arm)?opts.sourceShas[x.arm]:null,
     evaluation_mode:'non-adversarial',profile_isolation:mode,
     sandbox_mode:v.agent==='codex'?'danger-full-access':'not-applicable',
     profile_cleanup,outcome:outcome.status,invalid_reasons:outcome.invalid_reasons,
@@ -582,7 +601,7 @@ async function main() {
     const owner=targetMode==='personal'?auth.owner:v.org;
     const evalFingerprint=fingerprint();
     const plan=planFor(selected,arms,repeats),identity=identityFor({mode:targetMode,owner,agent:v.agent,model:v.model,
-      effort:v.effort??null,sourceShas,sourceMeta,fingerprint:evalFingerprint});
+      effort:v.effort??null,sourceShas,sourceMeta,fingerprint:evalFingerprint,group:opts.group,budget:v['budget-usd']==null?null:Number(v['budget-usd'])});
     const state=v.resume?readJson(statePath):null;
     const prior=state?previousRun(state):null;
     if(prior){
@@ -592,7 +611,7 @@ async function main() {
     const schedule=prior?mergeSchedule(prior.schedule,plan):plan;
     if(!v.resume && (existsSync(out)||existsSync(statePath)))throw Error('output already exists: use --resume or new output');
     const rows=v.resume&&existsSync(out)?readFileSync(out,'utf8').split(/\r?\n/).filter(Boolean).map(JSON.parse):[];
-    const rowMatches=(row)=>row.agent===v.agent&&row.requested_model===v.model&&
+    const rowMatches=(row)=>row.schema==='workflow-v3'&&row.comparison_group===opts.group&&(row.budget_usd??null)===(v['budget-usd']==null?null:Number(v['budget-usd']))&&row.agent===v.agent&&row.requested_model===v.model&&
       (row.requested_effort??null)===(v.effort??null)&&(row.mode??'organization')===targetMode&&
       (row.owner??owner)===owner&&row.eval_fingerprint===evalFingerprint&&
       (row.source_sha??null)===(sourceShas[row.arm]??null);
@@ -608,12 +627,13 @@ async function main() {
     const deferred=schedule.filter(cell=>!requestedKeys.has(cell.key)&&!validKeys.has(cell.key)).length;
     opts.latestRows=latestRows;
     console.log(JSON.stringify({mode:v.execute?'PAID REMOTE GITHUB':'DRY RUN',target_mode:targetMode,lifecycle,agent:v.agent,model:v.model,effort:v.effort??null,
-      owner,scenarios:selected,arms,repeats,total_cells:plan.length,scheduled_cells:scheduledKeys.size,new_cells:newCells,
+      owner,comparison_group:opts.group,scenarios:selected,arms,repeats,total_cells:plan.length,scheduled_cells:scheduledKeys.size,new_cells:newCells,
       completed:completed.size,pending:pending.length,deferred,
       invalid_to_retry:pending.filter(x=>outcomeOf(latestRows.get(x.key)??{})==='invalid').length,
       maximum_paid_invocations:pending.reduce((n,p)=>n+ceilingFor(p.id),0),
-      sourceShas,projects:'independent disposable Project per session',output:out},null,2));
+      sourceShas,projects:'neutral disposable Project per cell; TicketFlow board integration disabled in default comparison',output:out},null,2));
     if(!v.execute){for(const p of pending)console.log('PLAN '+p.key);return}
+    if(v.agent==='codex'&&v['budget-usd']!=null)throw Error('Codex CLI does not report dollar usage; a dollar budget cannot be enforced. Use the session/time caps.');
     if(!v['allow-github-writes'])throw Error('--allow-github-writes required: creates private repos, real issues, Projects v2, PRs and Actions runs');
     if(targetMode==='personal'&&!v['acknowledge-personal-account'])
       throw Error('personal mode requires --acknowledge-personal-account: the agent will use the logged-in gh identity');
