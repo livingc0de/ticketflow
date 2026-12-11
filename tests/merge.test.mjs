@@ -518,3 +518,9 @@ test('merge: a second named ticket with Flow: Quick cannot make an advanced pull
 test('a neutral comment cannot erase an exact-head changes-requested decision', () => {
     refused(run({ reviews: [review({ state: 'CHANGES_REQUESTED' }), review({ id: 78, state: 'COMMENTED' })] }), /requested changes|changes requested/)
 })
+
+ test('ticketless opt-in accepts small self-checks but not safety-floor paths', () => {
+    const cfgOver = { ticketless_policy: 'risk-based' }
+    assert.equal(selfChecked({ body: 'No issue', cfgOver }).status, 0)
+    refused(selfChecked({ body: 'No issue', cfgOver, files: [f('.github/workflows/ci.yml'), ...SMALL] }), /needs a review/)
+})

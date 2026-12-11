@@ -62,7 +62,7 @@ The same command also refreshes the `review` limits: while `review.custom_limits
 
 Run the `sync` skill (a plugin, or `START.md`). On a branch it: reads the CHANGELOG sections between the installed and the target
 version; lists hand edits (`doctor --local` against the installed runtime) and offers to move or keep them; migrates the config; runs
-`runtime`, `gen-stubs` and `render` from the new release; runs `doctor`; and opens a pull request. Nothing reaches the default branch,
+`runtime`, `gen-stubs` and `render` from the new release; runs `doctor` and the repository's configured verification (or records the exact checks deferred to CI); and opens a pull request. Nothing reaches the default branch,
 and no GitHub setting (labels, Project, protection) changes, until the owner merges. `local-verify` refuses (exit 3) unless the runtime of the
 checkout it runs from equals `origin/<default_branch>`, so after a sync merges, pull the default branch before using the fallback.
 

@@ -51,7 +51,8 @@ import { parseArgs } from 'node:util'
 import { configPath, loadConfig } from '../lib/config.mjs'
 import { gql } from '../lib/gh.mjs'
 import { laneLines, laneOfPull } from '../lib/risk.mjs'
-import { QUICK_GATE, routeOfPull, validGateSource } from '../lib/verification.mjs'
+import { quickGateAllowed } from '../lib/quick.mjs'
+import { QUICK_GATE, realCIGate, requiresRealCI, routeOfPull, validGateSource } from '../lib/verification.mjs'
 import { nextSleepSec } from '../lib/wait.mjs'
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
@@ -123,12 +124,14 @@ const refusedBeforeRun = new Set(['failure', 'startup_failure', 'timed_out'])
 // pull_request runs the workflow from the PR's own merge commit: a PR that breaks it fails at startup exactly like a refusal.
 const WORKFLOW_FILE = /^\.github\/workflows\//
 const NEEDS_ACTIONS = 'this pull request changes .github/workflows/: it needs a real Actions run'
-function changesWorkflow(pull) {
+const CONFIGURED_CI = 'this pull request changes a configured CI-only path: it needs a real Actions run'
+function actionsRequired(pull) {
     const files = api(`${R}/pulls/${target}/files?per_page=100`, true)
     // the list API caps at 3000 files: a bigger or moving PR mismatches the count and fails closed
     if (!Number.isSafeInteger(pull.changed_files) || files.length !== pull.changed_files || files.some((f) => typeof f?.filename !== 'string' || f.filename.length === 0))
         throw new Error('the pull request file list is incomplete')
-    return files.some((f) => [f.filename, f.previous_filename].some((n) => typeof n === 'string' && WORKFLOW_FILE.test(n)))
+    if (files.some((f) => [f.filename, f.previous_filename].some((n) => typeof n === 'string' && WORKFLOW_FILE.test(n)))) return NEEDS_ACTIONS
+    return requiresRealCI(cfg, pull, files) ? CONFIGURED_CI : null
 }
 
 /** Decides CI for the head and fills `S`. Returns green | red | pending | fallback | conflict | behind | draft | superseded. */
@@ -156,17 +159,17 @@ function pollCi(S) {
 
     let routeMismatch = false
     if (g?.state === 'success') {
-        if (['local', 'tiered'].includes(cfg.verify.mode) && pull) {
-            const { route } = routeOfPull(cfg, pull, target)
-            if (!validGateSource(route, g.description)) {
+        if ((['local', 'tiered'].includes(cfg.verify.mode) || cfg.verify.ci_only_paths?.length) && pull) {
+            const { route, realCI } = routeOfPull(cfg, pull, target)
+            if ((realCI && !realCIGate(g.description)) || !validGateSource(route, g.description)) {
                 S.why = `the green gate source does not match the ${route} verification route; run verification for this tier`
                 routeMismatch = true
             }
         }
         if (!routeMismatch && pull && QUICK_GATE.test(g.description ?? '')) {   // a quick subset run counts only while the ticket's flow is quick
-            let flow = null
-            try { flow = laneOfPull(cfg, pull, target).flow } catch { /* unreadable: not quick */ }
-            if (flow !== 'quick') { S.why = `the green gate is a quick subset run but the flow is ${flow ?? 'unknown'}; verify again (re-run CI or local-verify)`; routeMismatch = true }
+            let flow = null, allowed = false
+            try { const found = laneOfPull(cfg, pull, target); flow = found.flow; allowed = quickGateAllowed(cfg, pull, found) } catch { /* unreadable: not quick */ }
+            if (!allowed) { S.why = flow !== 'quick' ? `the green gate is a quick subset run but the flow is ${flow ?? 'unknown'}; verify again (re-run CI or local-verify)` : 'the green gate is a quick subset run but policy requires full verification; verify again (re-run CI or local-verify)'; routeMismatch = true }
         }
         if (!routeMismatch) {
             S.why = 'the gate is green'
@@ -202,7 +205,8 @@ function pollCi(S) {
     S.verify = `${job?.id ?? run.id} ${status} ${conclusion ?? '-'}`
     if (status !== 'completed') {
         if (!ran && Number.isFinite(ms(createdAt)) && gnow() - ms(createdAt) >= STUCK_MS) {
-            if (pull && changesWorkflow(pull)) { S.why = NEEDS_ACTIONS; return 'pending' }
+            const required = pull && actionsRequired(pull)
+            if (required) { S.why = required; return 'pending' }
             S.fallback = `queued 20 min without a runner or step; cancel the stuck run only after the fallback has posted: gh run cancel ${run.id}`
             return 'fallback'
         }
@@ -215,7 +219,8 @@ function pollCi(S) {
     }
     if (ran) { S.why = 'Verify got a runner or ran a step'; return conclusion === 'failure' || conclusion === 'timed_out' ? 'red' : 'pending' }
     if (refusedBeforeRun.has(conclusion)) {
-        if (pull && changesWorkflow(pull)) { S.why = NEEDS_ACTIONS; return 'red' }
+        const required = pull && actionsRequired(pull)
+        if (required) { S.why = required; return 'red' }
         S.fallback = 'Actions ended before a runner or step; run local verification before replacing the gate'
         return 'fallback'
     }

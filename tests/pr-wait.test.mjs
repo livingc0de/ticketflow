@@ -905,3 +905,14 @@ test('notification-only bot opt-out never hides submitted reviews or inline find
     assert.match(wait({ ...green, 'pulls/7/reviews': [rev('CHANGES_REQUESTED')] }, args, over).stdout, /^Review: changes requested/m)
     assert.match(wait({ ...green, 'pulls/7/comments': [inline(3)] }, args, over).stdout, /^Review: results/m)
 })
+
+ test('configured CI-only paths refuse billing fallback and require real Actions evidence', () => {
+    const over = { verify: { mode: 'ci', ci_only_paths: ['^integration/'] } }
+    const files = { ...pull({ changed_files: 1 }), 'pulls/7/files': [{ filename: 'src/new.js', previous_filename: 'integration/old.js', status: 'renamed' }] }
+    const refusedRun = { ...files, ...runs(run(5, 'completed', 'failure')), ...job(5, { runner_id: 0, steps: [] }) }
+    const r = wait(refusedRun, ['7', '--once'], over)
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stdout, /configured CI-only path/)
+    const fallback = wait({ ...files, ...status('success', 'Local fallback run on host') }, ['7', '--once'], over)
+    assert.notEqual(fallback.status, 0)
+})

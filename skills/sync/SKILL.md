@@ -47,7 +47,7 @@ Exit 1: resolve as `<TF>/skills/init/existing-repo.md` section Conflicts says, t
 
 ## 6. Check
 
-Run `node .ticketflow/scripts/doctor.mjs`. Fix local failures. GitHub lines (labels, project, protection) go under "After merge" in the PR; never apply them now. One exception: a renamed `gate.context` follows `.ticketflow/docs/CI-GATE.md` ("Renaming the gate context"), whose protection step can come before the merge.
+Run `node .ticketflow/scripts/doctor.mjs`. Fix local failures. Check repository-owned tests that import or exercise the runtime and run the configured verification where feasible; otherwise name the checks deferred to PR CI. GitHub lines (labels, project, protection) go under "After merge" in the PR; never apply them now. One exception: a renamed `gate.context` follows `.ticketflow/docs/CI-GATE.md` ("Renaming the gate context"), whose protection step can come before the merge.
 
 ## 7. Open the Pull Request
 

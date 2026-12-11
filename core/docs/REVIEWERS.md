@@ -84,7 +84,7 @@ per rule that forces a review, then `pr-reviewer class: strong (<why>)` or `pr-r
 highest tier is Critical, a ticket has the `Security` label, a path always needs a review, the file list is incomplete or has an unknown size, or the diff has more than four times
 `review.self_check_max_lines` changed code lines; standard otherwise. A High tier alone stays standard; add money and auth paths to `review.always_review` to keep them strong. `merge --self-checked` runs the same function (`core/lib/risk.mjs`). The lane is `review` when:
 
-- `review.self_check` is `false`, the PR names no `Ticket #N` (in its title or body; a named pull request is no ticket), or any named ticket has a `Security` or a `Needs: ...` label, or a `Tier: Critical` label (a `Tier: High` label needs a review of an earlier head first: see below; a ticket without a `Tier:` label counts as Normal, and the highest label of the named tickets wins);
+- `review.self_check` is `false`, the PR names no `Ticket #N` (in its title or body) and `ticketless_policy` is not `risk-based`, the PR names a pull request instead of a ticket, or any named ticket has a `Security` or a `Needs: ...` label, or a `Tier: Critical` label (a `Tier: High` label needs a review of an earlier head first: see below; a ticket without a `Tier:` label counts as Normal, and the highest label of the named tickets wins);
 - a changed path (or the old path of a rename) matches the built-in floor (`.github/workflows/`, `.ticketflow/`, `.env` files, the agents' rule, permission and plugin folders, `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`, `gemini-extension.json`, the Copilot instruction files and folders under `.github/`) or
   `review.always_review` (your paths, added to the defaults: dependency files and lockfiles, `migrations/`, `.sql`; add your auth and money paths, and the whole runtime of a repo where it is not `.ticketflow/`);
 - the non-test, non-docs files exceed `review.self_check_max_files` or `review.self_check_max_lines`, or changed more code lines than
@@ -145,3 +145,7 @@ An agent never lifts any of these on its own, and the script has no flag to skip
 
 Owner exceptions are explicit: dismissing a review on GitHub, and merging by hand. Admin rights and a hand-posted gate status are
 outside what these scripts can check ([SECURITY.md](SECURITY.md)).
+
+## Ticketless Pull Requests
+
+By default a PR without a named ticket requires a review. Repositories that explicitly permit ticketless work may set `ticketless_policy: risk-based`: apply Normal-tier review limits and all mandatory safety floors, with full verification. Invalid or unreadable named tickets and incomplete metadata remain fail-closed. This option does not change the default ticket creation workflow.

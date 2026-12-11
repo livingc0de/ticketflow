@@ -77,8 +77,9 @@ function snippet(text, prefix, at) {
 export function templateVars(cfg, { runtimeRel, practices = [] }) {
     const rules = practices.flatMap((p) => snippet(p.rules, '- ', `practice ${p.name} agents-rules.md`))
     const checks = practices.flatMap((p) => (p.checks === null ? [] : snippet(p.checks, '- [ ] ', `practice ${p.name} pr-checklist.md`)))
-    const local = cfg.verify.mode === 'local'
-    const tiered = cfg.verify.mode === 'tiered'
+    const routedLocal = cfg.verify.mode === 'local' && Boolean(cfg.verify.ci_only_paths?.length)
+    const local = cfg.verify.mode === 'local' && !routedLocal
+    const tiered = cfg.verify.mode === 'tiered' || routedLocal
     const draft = cfg.mode !== 'off' && (local || tiered)
     const quick = cfg.mode !== 'off' && cfg.verify.quick_command !== null
     const unfiltered = cfg.ci.push_paths !== null && cfg.ci.push_paths.length === 0 || cfg.deploy_branch !== null
