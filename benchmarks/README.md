@@ -1,6 +1,6 @@
 # Benchmarks (maintainers only)
 
-The benchmark is the workflow comparison **W1-W7**: four native approaches (bare agent, Superpowers, Ponytail, TicketFlow) given the
+The benchmark is the delivery comparison **B1–B7**: four native approaches (bare agent, Superpowers, Ponytail, TicketFlow) given the
 same fixtures and human-style prompts on real GitHub repositories, measured on outcome and approach by the same neutral rules for
 every arm. Start at [WORKFLOW.md](WORKFLOW.md) for the scenarios, what is measured, setup and the commands.
 
@@ -12,9 +12,17 @@ each cell at least three times before reading a difference; report every row, in
 comparable only when everything but the thing under test is fixed and recorded (the runner records the evaluator fingerprint,
 source revisions, model and plugin evidence in each row).
 
+## Comparison groups
+
+- `primary`: bare, native Superpowers, native Ponytail and TicketFlow Quick, tiered verification, no configured Project or adaptive practice.
+- `optimization`: Quick versus Advanced with other settings held fixed.
+- `adaptive`: fifteen fresh ticket sessions, learning disabled versus enabled and completed session imports.
+
+The headline outcome is complete quality-checked delivery, not token count. Separate first-pass, quality, rework, safety, history, autonomy and token measures; pair efficiency comparisons only at equivalent measured completion. See [WORKFLOW.md](WORKFLOW.md) for precise definitions, fixture limitations and publication rules.
+
 ## Tool and artifact naming
 
-- `run-workflow.mjs` runs the W1-W7 matrix; `report-workflow.mjs` turns the rows into a dated Markdown report; `judge-workflow.mjs`
+- `run-workflow.mjs` runs the B1–B7 matrix; `report-workflow.mjs` turns the rows into a dated Markdown report; `judge-workflow.mjs`
   adds the audited status probe and judge scores from the saved evidence.
 - Reports use dated names of the form `YYYY-MM-DD-workflow-<label>.md`.
 - Raw session ledgers are dated `*.jsonl` files chosen with `--out`; they remain ignored. Each run also keeps the matching
@@ -82,7 +90,7 @@ can expose that limitation, not silently bypass it.
 
 | File | Responsibility |
 | --- | --- |
-| `run-workflow.mjs` | Paid opt-in W1-W7 GitHub workflow comparison; dry-run by default |
+| `run-workflow.mjs` | Paid opt-in B1–B7 GitHub workflow comparison; dry-run by default |
 | `report-workflow.mjs` | Deterministic Markdown reporting for workflow rows; no agents |
 | `judge-workflow.mjs` | Status probe and judge over saved evidence; dry-run unless `--execute` |
 | `workflow/` | Scenarios and fixtures, reference solutions (tests only), sandbox setup, evaluator, outcome rules, profiles |

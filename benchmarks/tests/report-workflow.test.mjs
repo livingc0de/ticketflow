@@ -117,3 +117,17 @@ test('a cell with an interrupted session shows its cost as a lower bound, never 
   assert.doesNotMatch(f,/≥0\.30/);
   assert.match(md,/\*\*Cost note:\*\*/);
 });
+
+test('matched efficiency requires complete quality delivery on both sides',()=>{
+ const q={checks:[{id:'r',kind:'req',status:'landed'},{id:'g',kind:'reg',status:'ok'}],defects:[],quality:{final_tests:true,quality_failed:[]}};
+ const u=total=>({total,complete:true,input:total,output:0,cache_read:0,cache_write:0});
+ const rows=[row('bare',{facts:q,usage:u(100)}),row('ticketflow',{facts:q,usage:u(80)}),
+   row('bare',{repeat:2,facts:q,usage:u(100)}),row('ticketflow',{repeat:2,facts:{...q,checks:[...q.checks,{kind:'quality',status:'failed'}]},usage:u(20)})];
+ const md=render(rows);
+ assert.match(md,/B2 \| ticketflow vs bare \| 2 \| 1 \/ 2 \| 1 \| 20\.0% \(n=1\)/);
+ assert.match(md,/Complete quality-checked delivery/);
+});
+test('different comparison groups are never pooled',()=>{
+ const md=render([row('bare',{comparison_group:'primary'}),row('ticketflow-advanced',{comparison_group:'optimization'})]);
+ assert.match(md,/Results are separated, never pooled/);assert.match(md,/Comparison group: \*\*primary\*\*/);assert.match(md,/Comparison group: \*\*optimization\*\*/);
+});

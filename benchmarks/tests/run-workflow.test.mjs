@@ -510,3 +510,12 @@ runProcess('sh',['-c','echo $$ > '+${JSON.stringify(pidFile)}+'; sleep 30']).the
   assert.ok(!existsSync(marker),'an interrupted session must not resolve as a result');
   }finally{try{if(pid)process.kill(pid,'SIGKILL')}catch{};rmSync(dir,{recursive:true,force:true})}
 });
+
+test('optimization and adaptive groups have controlled dry-run matrices',()=>withTemp(dir=>{
+ const {source,sha}=ticketflowSource(dir);
+ const base=[runner,'--agent','claude','--model','benchmark-test-model','--org','example-benchmark-org','--ticketflow-source',source,'--ticketflow-sha',sha,'--repeats','1'];
+ const run=(group,extra=[])=>spawnSync(process.execPath,[...base,'--group',group,'--out',join(dir,group+'.jsonl'),...extra],{cwd:root,encoding:'utf8',env,timeout:30000});
+ const opt=run('optimization',['--scenarios','B1']);assert.equal(opt.status,0,opt.stderr);assert.match(opt.stdout,/PLAN B1\|ticketflow\|1/);assert.match(opt.stdout,/PLAN B1\|ticketflow-advanced\|1/);
+ const adapt=run('adaptive');assert.equal(adapt.status,0,adapt.stderr);assert.match(adapt.stdout,/PLAN B7\|ticketflow-adaptive\|1/);assert.doesNotMatch(adapt.stdout,/PLAN B1/);
+ assert.equal(run('adaptive',['--scenarios','B1']).status,2);
+}));

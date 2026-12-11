@@ -31,7 +31,7 @@ They need a real repository with accounts of different power. Do them on the fix
 
 ### Sandbox setup (once)
 
-- An **organization-owned, public** repository `<sandbox>` with no real data (a personal repository cannot have a read-only collaborator, and a private one cannot be commented on by an outsider). Seed it with any tiny Node package whose `npm test` passes (for example the files `fixture('W2')` returns from `benchmarks/workflow/scenarios.mjs`).
+- An **organization-owned, public** repository `<sandbox>` with no real data (a personal repository cannot have a read-only collaborator, and a private one cannot be commented on by an outsider). Seed it with any tiny Node package whose `npm test` passes (for example the files `fixture('B2')` returns from `benchmarks/workflow/scenarios.mjs`).
 - Accounts, each with a token in an environment variable: `ADMIN` (repository admin: the owner's), `AGENT` (collaborator with write access: the account an agent works as), `REVIEWER` (write access: stands in for an external reviewer), `READER` (collaborator with read access), `OUTSIDER` (no relation to the repository). The helper runs any command as one of them:
 
 ```

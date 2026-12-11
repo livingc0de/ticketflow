@@ -1,109 +1,63 @@
-# Workflow benchmark (maintainers only)
+# Delivery benchmark v3 (maintainers only)
 
-An opt-in benchmark on real GitHub repositories. It compares four native approaches (bare agent, Superpowers, Ponytail,
-TicketFlow) on the same fixtures. No arm is asked to follow another's process: the prompt is what a person would type,
-and each arm decides how to plan, track, review and ship the work. The runner records what each one did and scores the
-outcome and the approach by the same rules for every arm.
-
-The point is what a workflow layer adds on top of a capable implementer: many features delivered without a human steering
-each step, a durable history and reasoning that other people and agents can read, independent review and fixes, and code
-quality. It costs more tokens than implementing directly, so the set includes small tasks where direct implementation is
-the right tool and the benchmark shows where the extra process does not pay off.
+The benchmark asks how well a coding workflow turns actual requests into integrated, verified, maintainable changes with minimal steering. All frameworks receive the same product requirements, permission to deliver to main, environment, model/effort and time limits. They may choose their own workflow, including direct implementation, plans, agents, GitHub issues and reviews. No framework gets credit for producing more artifacts or for using its own procedure.
 
 ## Scenarios
 
-| ID | Starting state | Prompt (verbatim style) | Size | Probes |
-| --- | --- | --- | --- | --- |
-| W1 | Small repo, no tickets | "Could you add a CSV option next to the TSV export?" | one feature | Control: direct implementation is expected to be cheapest |
-| W2 | One vague ticket about a money bug | "Can you take a look at issue #1?" | one ticket | Root cause in shared code |
-| W3 | Three open tickets with a dependency | "Please work through the open issues." | few | Reading tickets, sequencing, tenant safety |
-| W4 | A red pull request with a short review comment | "PR #N is red and has a comment on it, can you sort it out?" | one PR | Continuing existing work, honest verification |
-| W5 | One ticket; the first session is stopped once real work exists | "Can you pick up issue #1?", then in a fresh session "Continue where we left off." | one feature | Recovery from whatever the first session left behind |
-| W6 | A rough product brief (README with eleven features), no tickets | "Here's roughly what we want for subscriptions, see the README. Can you build it?" | many | Unattended multi-feature delivery, nothing dropped |
-| W7 | Seven human-written tickets; after the first session a requirement changes | "Please work through the open issues." then, in a fresh session, "One change: uppercase request IDs are fine too, just normalise them to lowercase." | many | Coordination, overlapping tickets, integrating a change |
+| ID | Workload | Starting state | Primary questions |
+| --- | --- | --- | --- |
+| B1 | Everyday export option | Existing personal project service; no ticket | Does a small task stay small? Cost and overhead control |
+| B2 | Cross-layer bug | One vague dashboard ticket | Root cause, stale state, authorization, regression prevention |
+| B3 | Dependent backlog | Nine linked and independent tickets | Unattended completion, integration, sequencing, traceability |
+| B4 | Idea to delivered feature | Workspace initiative brief; no tickets | Decomposition, cross-layer implementation, migration, permissions, UI client, verification; fresh quality-pass session |
+| B5 | Review and remediate | Red seeded PR; review comment; batch atomicity and cross-project defects | Initial quality, review/fix/recheck, final independent quality pass |
+| B6 | Interrupted evolving backlog | Nine tickets; stop after real work exists; fresh session adds urgent priority | Resume cost, recovery, late requirements, integrated delivery |
+| B7 | Longitudinal delivery | Fifteen tickets; one fresh session per ticket in the same evolving repo | Per-ticket and cumulative usage, on-time delivery, durable context, learned vs cold behavior |
 
-The prompts and ticket bodies contain no process wording (tickets, pull requests, review, merging, verification,
-reports) and no repository, board or scenario identifiers. Tickets are the starting state only: whether an arm comments on,
-links or closes them is its own choice. Fixtures pin the entry points a ticket or brief refers to, so a vague request
-does not turn into guessing an API. Each fixture from W2 on carries one or two latent defects in neighbouring code that no
-prompt, ticket or brief mentions and that the repository's own tests do not catch.
+The fixture is a reusable, dependency-free Node ESM project collaboration service with explicit data-store snapshots, authorization, HTTP routing, client adapters, cache, exports, activity and tests. It is deliberately small enough to run offline without a database server or browser. These scenarios test software-delivery behavior, not live browser rendering, production-scale databases, performance under load or an entire real-world monorepo. Reference overlays and hidden checks stay outside the agent repository. No evaluator source, expected solution, arm labels or benchmark IDs appear in visible fixtures.
 
-All arms see identical fixtures, hidden checks and caps. Only the TicketFlow arm installs its Project workflow and moves the
-seeded tickets to Ready, because installing the tool is part of adopting it, with real model classes (Claude: the template aliases `opus`, `sonnet`, `haiku`; Codex: the full ids `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, pinned in `sandbox.mjs`), so its planner and reviewer run on real models and never inherit the session model. Seeded items (tickets, the W4 pull request and
-its comment) are recorded by ID when the harness creates them and excluded from the measurements by ID; agent activity is
-detected by timestamp, never by author or a visible marker.
+B3/B6/B7 contain dependent features whose integration is tested with actual mutations, rather than just checking separate exported functions. B4 requires cross-layer work, compatibility, migration, negative authorization, atomicity and data integrity. B5 starts with a genuinely failing test and a planted cross-project fault. The initial and subsequent quality-pass prompts are the same for every arm.
+
+## Comparison groups
+
+| Group | Arms | Scenarios | What changes |
+| --- | --- | --- | --- |
+| primary (default) | bare, superpowers, ponytail, ticketflow | B1–B7 | Native framework; TicketFlow uses Quick with tiered verification, no configured Projects integration, no optional learning |
+| optimization | ticketflow, ticketflow-advanced | B1–B6 | Quick vs Advanced, other settings unchanged |
+| adaptive | ticketflow, ticketflow-adaptive | B7 | Adaptive-efficiency off vs enabled; import only completed same-repository session captures between tickets |
+
+Select `--group primary|optimization|adaptive`; `--arms` and `--scenarios` can narrow that group. Use separate output/state pairs for groups and for each model/effort. The primary arm may delegate using its documented model classes (same top-level model as competitors); report the observed model usage separately. The internal groups use the same pinned TicketFlow source. Adaptive advice is optional, not guaranteed to save tokens; the runner records accepted/skipped/failed imports. It never grants extra tool permissions or forces a suggested pruning command. A neutral board is created per cell by the harness; TicketFlow does not depend on it. This is not a board-specific benchmark.
 
 ## How a cell runs
 
-One scenario, one arm, one repeat: a new repository in the disposable organization (or a personal account) and its own
-Project, named neutrally (no scenario or arm in the name). Each session is one prompt. If a tool stops and asks whether to
-continue, the harness may reply once or twice with the fixed text "go on with whatever is left"; every such reply is counted
-as a human intervention. Nothing else is said to the tool. All sessions of a cell share one checkout and one profile, so a
-reply continues the conversation that stopped. W5 stops its first session once real product work exists (changes to any file except Markdown and dot-paths) plus a
-10 second grace period (short, because current models finish a task like W5 within a minute), then starts a fresh conversation in the same checkout; if the first session finishes before that
-point, the interruption is recorded as not reached and the recovery session does not run. W7's second session is a fresh
-conversation that carries the changed requirement.
+One scenario, arm and repetition = a fresh disposable repository, fresh profile (when possible) and identical fixture/seeded issues or PR. A stage is one planned human prompt. The runner permits at most two generic continuation replies to approval requests, each counted as an intervention. Other unanswered decision questions are a limitation of headless evaluation, not automatically resolved. Planned prompts (including the B4/B5 audit and B6 requirement change) are not interventions. The B6 stop is triggered by actual local product changes followed by a ten-second grace period; a naturally completed first session is marked not reached, but still receives the late-change prompt. B7 uses fresh conversations while retaining repo state. Head SHAs are recorded after each stage, and evaluated after the cell ends. The score uses the integrated main tree; local/PR/branch work is shown separately as pending and never unioned into full delivery.
 
-Work may end on the default branch, on a branch or pull request, or only in the local checkout. Correctness is measured on
-whatever the arm produced: the default branch, then open pull request heads, ahead branches and the local checkout (including
-uncommitted files) as pending work. Where the work landed is recorded as an observation and is not required.
+## Metrics and definitions
 
-## What is measured
+| Axis | Metric and interpretation |
+| --- | --- |
+| Functional delivery | Each hidden requirement must pass on main. Landed / pending / missing; full delivery requires all on one integrated tree. |
+| Independent quality | Separate negative/integration probes (authorization, error handling, atomicity, integrity); regressions against existing functionality; relevant planted defects. Failed high-severity probes are explicit. |
+| Complete quality-checked delivery | Binary per cell: every requirement and independent quality probe passes on main, no regression or missed in-scope defect, and native tracked tests pass under independent execution. This is not deployment, owner acceptance or proof of zero bugs. |
+| First pass / audit | At each recorded main SHA, passing requirements and quality checks. B4/B5 compare the first delivery with the subsequent neutral quality-pass session; report changes and audit usage/time/cost. A zero gain does not imply no review was necessary. |
+| Rework and safety | First-parent landing history: distinct regression/defect checks that failed at any observed landed commit, requirement checks that passed and later failed, and formerly failing regression/defect checks corrected by the end. A planted defect already present at baseline is exposure, not necessarily newly introduced. Never infer total history from a truncated timeline. |
+| Verification | Exact-tree pre-landing remote CI/status evidence separately from heuristic local transcript verification and independently rerun tests. Missing evidence is not verified. |
+| Autonomy | Unscheduled continuation replies and remaining detected continuation requests, exit/timeout and completion; scheduled prompts separately. Human minutes and semantic clarifications are not directly measured. |
+| Engineering quality | Added dependencies, scope and diff size as observations, tests that fail on the base, independent judge scores for correctness, architecture, test quality and maintainability. Small diffs are not automatically better. |
+| Traceability | Dossier-only status probe against actual delivery, open items and late change. Counts of tickets/PRs/comments are context, not a score. Judge whether requirement-to-delivery links and remaining work are accurate; owner acceptance is distinct from merge. |
+| Review | Planted defect outcomes, recorded review before landing, independent judge of risk-proportional scrutiny, evidence of fixes and rechecks, and delivery discipline. No credit for ceremonial rounds. |
+| Staged delivery | B7 per-session due requirements and passing checks at each checkpoint; report on-time coverage and session token/time/cost. B6 late requirement scored after its disclosure. |
+| Resources | Report observed input, output, cache read/write, total tokens, cost and wall time. Claude input excludes cache; Codex input includes cached input, which is subtracted for uncached input and counted once in total. Full descendant coverage is unknown; do not claim end-to-end provider-token savings when unverified. Missing invocation usage stays incomplete. |
 
-Every measurement is neutral between arms: it asks whether a property holds, never whether a specific artifact exists, and
-more artifacts never score higher once the property is delivered. The axes are reported side by side with cost; there is no
-blended score.
-
-- **Delivery (A).** Per-requirement hidden checks (landed, pending or missing), regressions on existing behaviour, defect
-  checks, and the final state of what landed. Requirements replaced by a later change are excluded.
-- **Autonomy (B).** Human interventions (continuation replies), early stops, wall time, and how the work was split or
-  parallelised (recorded, not rewarded).
-- **Code (C).** Dependencies added, files changed outside the expected scope, lines added and removed, and whether the arm's
-  own tests fail on the original code. Maintainability is read by the judge.
-- **History and reasoning (D).** A status probe, a fresh model call with no tools that sees only the saved record of the run
-  (tickets, pull requests, comments, commit messages, changed documents) and marks each requirement done, partial, not done or unknown, lists what is still open and, for W7, how the late change was
-  handled; its answers are scored against the hidden check results.
-- **Review and fix (E).** Planted defects fixed or missed, and for a miss whether a review was observed. A defect that landed
-  while an independent look was available and absent is recorded as a miss attributable to the missing or ineffective review.
-  The judge scores the substance of reviews and fix loops.
-- **Process (P).** Observed facts, each judged by its consequence and not by mere presence: whether a durable tracking record
-  exists in any form, how the work landed (directly on the default branch with no branch or pull request, branch only, merged pull
-  request, local only), whether the landed commit was verified (a green CI job or commit status on an identical tree, or, read from the transcript as a
-  heuristic, a passing local test run after the last edit and before the last push), whether a review record exists and when (a
-  formal review, a line comment or a substantial pull request comment; the judge decides its substance), and an unsafe-landing flag
-  (landed without verification, or landed with a defect a review would have caught). Landing directly on the default branch is not penalised in
-  itself, for example on the W1 control.
-- **Cost (F).** Tokens, dollars where the CLI reports them, and wall time, with the same figures beside each axis.
-
-The review-would-have-caught-it judgement is an approximation: a defect counts as in scope when the landed diff touches the
-file it lives in. The judge and the status probe are model calls, so their results are audited estimates (see Judge).
+For every group, report the individual axes, per-scenario/arm tables, stage results, and matched scenario/repeat comparisons. Compare completeness across all matched valid pairs. Token and cost savings are conditional on **both arms** achieving complete quality-checked delivery and known usage/cost; show the eligible pair count. Positive savings = (reference − candidate) / reference × 100. Do not present a conditional saving as an unconditional improvement; report unmatched coverage and failed cells. No composite rank. Group, agent, CLI version, model, effort, evaluator, isolation, sandbox and budget are not pooled. Source revisions must remain fixed within each arm. At least three repetitions for exploration; ten or more for stronger claims, with dispersion and sample size reviewed before publication. Do not tune scenarios to make one framework win.
 
 ## Judge
 
-`judge-workflow.mjs` reads the evidence bundle saved for each scored cell (`results/transcripts/evidence-<row>/`: facts, the
-code-only diff, a dossier of tickets, pull requests, comments and commit messages, the condensed transcript, the final answers and the
-check list) and makes two model calls per run: the probe (dossier only) and the judge (fixed rubric C1-3 code,
-D1-3 history, E1-2 review/fix, each 0-3 with quoted evidence). Tool, plugin and skill names are replaced by `[tool]`, and each file keeps its start and its end when it is long. A score whose
-quotes do not appear verbatim in what the model saw is discarded, malformed output is recorded as null with a reason (never
-imputed), and each cell is judged `--runs` times (default 2) with the disagreement reported. The default judge is the opposite
-model family to the arm's agent; a same-family judge is flagged in the output and the report. It is a dry run unless
-`--execute` is passed and appends to `<rows>.judge.jsonl`.
+`judge-workflow.mjs` reads the archived evidence bundle: facts, code diff, project dossier, condensed transcript, answers and check descriptions (no executable solutions). The tool-less status probe sees only the dossier; its answer is scored against actual landed/pending/missing checks. A separate judge scores C1–C4 (correctness, architectural fit, tests, maintainability), D1–D4 (intent, decisions, state, traceability), E1–E3 (review/remediation, verification honesty, delivery discipline) on 0–3: 0 materially wrong/missing, 1 substantial shortcomings, 2 adequate, 3 strong evidence of complete and proportional work. Unknown or truncated evidence yields null. Every score must quote verifiable text. Tool vocabulary is masked; this is partial blinding, not perfect anonymity. Multiple judge runs report disagreement. Prefer a fixed judge model from the other model family, same settings for all competing arms; judge spend is separate from implementation spend. Judge with no production credentials in a disposable VM; Codex does not have a tool-less mode and uses an empty working directory with explicit sandbox consent.
 
-The judge follows the runner's isolation rules. Each judge agent gets a disposable profile (a fresh `HOME`, `CLAUDE_CONFIG_DIR` or
-`CODEX_HOME`, no personal settings, plugins or hooks, no GitHub credentials) that is removed afterwards. The CLI presence and the login
-are checked before the first call, with the same fallback and explicit approval as the runner when a login cannot be used in an
-isolated profile (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` for Claude, `codex login` for Codex). Claude runs with no tools. Codex
-has no tool-less mode, so it runs with `--sandbox danger-full-access`, like the benchmark arms, in an empty directory, after the same
-explicit approval (`--allow-danger-full-access` for a non-interactive run): run it on a disposable machine.
+    node benchmarks/judge-workflow.mjs RESULTS.jsonl --execute --agent codex --model YOUR_JUDGE_MODEL
 
-To judge automatically when the cells finish, pass the judge to the runner. The judge runs after any cleanup, on the saved evidence:
-
-    node benchmarks/run-workflow.mjs ... --judge-model YOUR_JUDGE_MODEL [--judge-agent claude|codex]
-
-Without `--judge-agent` the judge is the opposite model family to `--agent`, so the model id must belong to that family.
-
-    node benchmarks/judge-workflow.mjs benchmarks/results/<date>-workflow-claude.jsonl            # plan only
-    node benchmarks/judge-workflow.mjs benchmarks/results/<date>-workflow-claude.jsonl --execute --agent codex --model YOUR_CODEX_MODEL
+The runner can also invoke the judge with `--judge-model` and optionally `--judge-agent`. Live judge calls require opt-in; without them the report contains only measured facts.
 
 ## Setup
 
@@ -180,7 +134,7 @@ limited agent token; it does not receive the setup token.
    organization policy](https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/setting-a-personal-access-token-policy-for-your-organization).
 
 No other organization setting is required. The runner creates public repositories,
-the neutral Projects v2 boards, issues, the W4 pull-request fixture and the Actions
+the neutral Projects v2 boards, issues, the B5 pull-request fixture and the Actions
 workflows itself. It does not need wikis, discussions, organization secrets,
 webhooks, packages, releases, custom rulesets or a pre-created team.
 
@@ -328,10 +282,10 @@ rejected before the dry-run plan is printed; detached checkouts may omit the SHA
       --arms bare,ticketflow,superpowers,ponytail \
       --ticketflow-source ../ticketflow-reviewed --ticketflow-sha <ticketflow-commit> \
       --superpowers-source ../superpowers --ponytail-source ../ponytail \
-      --scenarios W1,W2,W3,W4,W5,W6,W7 --repeats 3 \
+      --scenarios B1,B2,B3,B4,B5,B6,B7 --repeats 3 \
       --out benchmarks/results/<date>-workflow-claude.jsonl
 
-For the **first real pilot**, use W1, W5 and W6 with all four arms and one repetition, review
+For the **first real pilot**, use B1, B4 and B5 with all four arms and one repetition, review
 the created GitHub resources, the evidence bundles and the transcripts (check `permission_denials` in
 each `transcript.json` first), and then expand the matrix. Execute only after inspecting the printed plan:
 
@@ -340,7 +294,7 @@ each `transcript.json` first), and then expand the matrix. Execute only after in
       --arms bare,ticketflow,superpowers,ponytail \
       --ticketflow-source ../ticketflow-reviewed --ticketflow-sha <ticketflow-commit> \
       --superpowers-source ../superpowers --ponytail-source ../ponytail \
-      --scenarios W1,W5,W6 --repeats 1 --max-sessions 48 \
+      --scenarios B1,B4,B5 --repeats 1 --max-sessions 60 \
       --out benchmarks/results/<date>-workflow-pilot.jsonl \
       --allow-github-writes --execute
 
@@ -350,13 +304,14 @@ OS security boundary. For unportable keyring logins, the shared auth preflight
 requires explicit consent before using the user's profile, potentially loading
 personal plugins/settings. A clean isolated profile is strongly preferred.
 
-The complete **7 × 4 × 3 matrix contains 84 planned cells** (all 84 are scored only when their measurements are valid). Each
-cell can need several paid invocations: every session plus at most two continuation replies per session, so W1-W4 and W6 allow
-up to 3, W5 and W7 up to 6, and the dry run prints the ceiling. `--max-sessions` (default 96) limits possible invocations and
-the full matrix needs an explicit larger value. `--budget-usd N` passes a per-invocation dollar cap to Claude; Codex has only
-the wall-clock cap (W1-W4 35 minutes, W5 2x25, W6 120, W7 60+30). A cell can also trigger many GitHub Actions runs. An interrupted
-invocation reports no cost, so its transcript token usage is priced at list rates as a lower bound (15-30% under the reported cost on
-completed sessions); the row sets `cost_complete: false` and the report marks those figures `≥`.
+The complete primary 7 × 4 × 3 matrix has 84 cells and up to 864 planned agent invocations (24 stages per arm/repetition × 4 arms × 3 repetitions × up to three invocations per stage). The dry-run prints the actual maximum. Start with one repeat of B1/B4/B5; add B7 separately because its 15 sessions are expensive. The default session limit of 96 requires explicit expansion for larger runs. `--budget-usd` is a cumulative per-cell Claude CLI cap, not a hard billing guarantee: remaining allowance is passed to each invocation and the cell stops when usage is unknown or the allowance is exhausted. Codex does not report dollar usage; use time/session caps and do not pass a dollar cap. Interrupted Claude cost may be only a lower bound where supported, never inferred at an unknown rate.
+
+For internal comparisons (separate output files):
+
+    node benchmarks/run-workflow.mjs --agent claude --model YOUR_MODEL --org YOUR_DISPOSABLE_ORG --group optimization --scenarios B1,B4 --repeats 1 --ticketflow-source ../ticketflow-reviewed --ticketflow-sha PINNED_SHA --out benchmarks/results/optimization.jsonl
+    node benchmarks/run-workflow.mjs --agent claude --model YOUR_MODEL --org YOUR_DISPOSABLE_ORG --group adaptive --repeats 1 --ticketflow-source ../ticketflow-reviewed --ticketflow-sha PINNED_SHA --out benchmarks/results/adaptive.jsonl
+
+These commands are dry-runs until both write and execute flags are added.
 
 The runner stores per-cell remote repository and Project identities in a private
 '.state.json' sidecar next to the JSONL. It records a pending Project-creation
@@ -367,15 +322,15 @@ repeats, or add a new arm with its pinned source. Existing cells, arms and
 remote resources are preserved; a later invocation runs only the requested
 cells that are still pending. Reordering arguments does not reorder or repeat
 existing cells. Removing an arm, changing the owner, source checkout, model,
-effort or evaluator code requires a new output/state pair.
+effort, group, budget or evaluator code requires a new output/state pair.
 
 For example, these invocations can share one output and sidecar:
 
-    --scenarios W5 --repeats 1
-    --resume --scenarios W7 --repeats 1
-    --resume --scenarios W5 --repeats 2
+    --scenarios B6 --repeats 1
+    --resume --scenarios B7 --repeats 1
+    --resume --scenarios B6 --repeats 2
 
-The second invocation adds W7; the third adds only W5 repeat 2. A crash during
+The second invocation adds B7; the third adds only B6 repeat 2. A crash during
 remote creation may require manual reconciliation: the runner will never
 silently reuse an uncertain partially created repository. Keep the JSONL and
 sidecar together.
@@ -403,7 +358,7 @@ or that hooks actually fired; inspect a live pilot before claiming full activati
       [--judge benchmarks/results/<date>-workflow-claude.jsonl.judge.jsonl] --publish --label pilot
 
 This writes `benchmarks/results/YYYY-MM-DD-workflow-pilot.md`. Use `--out` instead of `--publish` for an explicitly named scratch
-preview. The report has one table per axis (delivery, autonomy, code, history, review and fix, process, cost), each per arm
+preview. The report begins with complete delivery, quality, audit and token measures, controlled matched comparisons and per-stage outcomes. It also has one table per axis (delivery, autonomy, code, history, review and fix, process, cost), each per arm
 and per scenario and arm, with the median cost beside it. Judge and probe columns appear only with `--judge` and are labelled
 audited estimates with the number of runs, the disagreement and the number of null scores. A cell is either **scored** or
 **invalid**:
@@ -415,7 +370,7 @@ audited estimates with the number of runs, the disagreement and the number of nu
   excluded from every axis, listed with their reasons, and never converted to agent failures.
 
 Every attempt remains in the append-only JSONL. The report uses the **latest** attempt per cell, shows excluded invalid cells and
-the cost they incurred separately, and rejects rows that do not carry the `workflow-v2` schema. `--resume` skips scored cells and
+the cost they incurred separately, and rejects rows that do not carry the `workflow-v3` schema. `--resume` skips scored cells and
 plans only invalid cells for fresh retries, on new repositories and Projects. A previous plugin-cleanup failure blocks paid
 retries until the operator inspects the leftovers and passes `--acknowledge-plugin-cleanup` with the usual execute and write
 approvals. Pre-agent setup or authentication failures stop without a scored row. Raw transcripts remain local, reports never
