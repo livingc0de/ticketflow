@@ -1,4 +1,4 @@
-# GitHub side
+# GitHub Side
 
 Every write comes after a shown dry run and a yes. Run the scripts of the installed runtime (`.ticketflow/scripts/`) from the repo root.
 
@@ -19,7 +19,7 @@ When the config has a `project`:
 2. On a yes, `node .ticketflow/scripts/project.mjs setup`. A created project's number goes into `.ticketflow/config.json`; validate the config again.
 3. Exit 1 after applying: report what is left. Exit 2: stop.
 
-## Deferred-checks issue
+## Deferred-Checks Issue
 
 When the interview chose one: `gh issue create --title "Deferred live verification checklist" --body-file -` (a short description on stdin), then put the number in `deferred_checks_issue`; run `node .ticketflow/scripts/project.mjs add <number>` only for a configured Project.
 

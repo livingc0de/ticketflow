@@ -1,4 +1,4 @@
-# Checks and report
+# Checks and Report
 
 1. Run `node .ticketflow/scripts/doctor.mjs`. Fix every `fail`, or record why it stays. A warning is listed in the report.
 2. Report to the owner:

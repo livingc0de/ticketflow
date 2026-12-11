@@ -2,7 +2,7 @@
 
 Start from `<TF>/core/templates/config.json` and write the result to `.ticketflow/config.json` (the schema is `<TF>/core/docs/CONFIG.md`). Detect first; show one table of detected values and recommended defaults, highlighting choices that need the owner. Confirm the configuration once, grouping unresolved independent choices rather than asking about each default. Never invent a value you could not detect: leave the default and say so.
 
-| Config row | How to detect or recommend |
+| Config Row | How to Detect or Recommend |
 |---|---|
 | `repo`, `default_branch` | `gh repo view --json nameWithOwner,defaultBranchRef`; an empty new repo returns an empty branch name: use the local `git init -b` branch (`main`). No question |
 | `agents` | `.claude/` or CLAUDE.md: claude; `.codex/`: codex; `.cursor/`: cursor; `.gemini/` or GEMINI.md: gemini; `.opencode/` or `opencode.json(c)`: opencode; `.github/agents/` or `.github/copilot-instructions.md`: copilot; `.agents/hooks.json`: antigravity; plus yourself. `.agents/` alone says nothing (several tools read it) |

@@ -1,4 +1,4 @@
-# New repository
+# New Repository
 
 - Do this in section 1, then go on with section 2 (interview) through section 4. No git: `git init -b main`; files that already exist must be committed before `doctor --preflight` passes (its `tree` check). Until the initial push, a full `doctor` fails only its `protection` line (no default branch yet): expected.
 - No `origin`: offer `gh repo create <owner>/<name> --private --source . --remote origin` (ask for the owner and name). Rulesets on a private repo need a Pro or Team plan; say so.

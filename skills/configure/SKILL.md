@@ -3,7 +3,7 @@ name: configure
 description: Use when asked to discover, explain, recommend, add or remove TicketFlow practices or reconfigure an installed repository's engineering conventions.
 ---
 
-# Configure TicketFlow practices
+# Configure TicketFlow Practices
 
 Read START.md's rules first. Do not change application architecture, mode, permissions or GitHub state merely to choose practices.
 
