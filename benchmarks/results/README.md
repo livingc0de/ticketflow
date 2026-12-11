@@ -1,6 +1,6 @@
 # Published Benchmark Results
 
-This directory is the repository-facing index for benchmark results. Each real publication is a dated, sanitized Markdown report such as `2026-11-10-workflow-pilot.md`; no simulated metrics belong here. Previous results have been retired because the implementation changed. Publish new results only from real sessions against a pinned reviewed revision. Keep primary, optimization, adaptive and practices comparisons in separate controlled groups; do not mix earlier evaluator fingerprints or present hypotheses as measured savings.
+This directory is the repository-facing index for benchmark results. Each real publication is a dated, sanitized Markdown report such as `2026-11-10-workflow-pilot.md`; no simulated metrics belong here. Publish new results only from real sessions against a pinned reviewed revision. Keep primary, optimization, adaptive and practices comparisons in separate controlled groups; do not mix different evaluator fingerprints or present hypotheses as measured savings.
 
 Generate a report from a retained session file with:
 

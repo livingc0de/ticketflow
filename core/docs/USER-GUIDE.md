@@ -61,7 +61,7 @@ node .ticketflow/scripts/mode.mjs get
 node .ticketflow/scripts/mode.mjs set quick
 ```
 
-For new setup, prefer Quick for routine delivery and leave Projects/practices disabled unless useful. Advanced is the compatibility default when no mode is specified; off is for standalone techniques. The mode command previews conflicts and restores files after an apply failure. Land the config and generated changes through existing protections. For full off, there is a second step after landing: plan and explicitly apply release of only the TicketFlow status requirement. Review any legacy OpenCode ask rules, customized guard commands and stale custom instructions. Effective inherited rules are checked; a remaining gate requirement or unreadable protection state must be reported. Ordinary GitHub rules and checks stay. See [full off procedure](WORKFLOW.md#modes) and [gate release](CI-GATE.md#releasing-the-gate-ticketflow-fully-off). Restart existing agent sessions so they do not act on old loaded instructions. Off does not delete the installation or old tickets. A fresh off setup installs only the runtime/standalone entry points; it does not create CI, issue forms, host permissions or hooks, or configure GitHub labels, projects or protections.
+For new setup, prefer Quick for routine delivery and leave Projects/practices disabled unless useful. Advanced is the default when no mode is specified; off is for standalone techniques. The mode command previews conflicts and restores files after an apply failure. Land the config and generated changes through existing protections. For full off, there is a second step after landing: plan and explicitly apply release of only the TicketFlow status requirement. Review unowned permission rules, customized guard commands and conflicting custom instructions. Effective inherited rules are checked; a remaining gate requirement or unreadable protection state must be reported. Ordinary GitHub rules and checks stay. See [full off procedure](WORKFLOW.md#modes) and [gate release](CI-GATE.md#releasing-the-gate-ticketflow-fully-off). Restart existing agent sessions so they do not act on old loaded instructions. Off does not delete the installation or old tickets. A fresh off setup installs only the runtime/standalone entry points; it does not create CI, issue forms, host permissions or hooks, or configure GitHub labels, projects or protections.
 
 ## 3. Everyday Requests
 
@@ -125,14 +125,14 @@ Review bots and human reviewers are observed, not triggered by TicketFlow. You c
 - Prefer quick where appropriate; do not lower verification or review floors just to save tokens.
 - The [token budget guide](TOKEN-BUDGET.md) explains bounded output, usage reporting and the optional adaptive-efficiency practice. Local learning can import explicitly approved captures and suggest repeated command repairs or unused Claude tools. No extra model calls, raw transcript persistence or automatic host settings changes. Recent local evidence rolls forward automatically; original captures are not deleted.
 
-## 7. Upgrade, Disable or Remove
+## 7. Manage the Installation
 
 | Goal | Procedure |
 |---|---|
-| Update to a chosen release | Ask "update TicketFlow to vX.Y.Z"; review the sync PR and follow after-merge steps |
+| Update to a chosen release | Follow the [upgrade procedure](UPGRADING.md) |
 | Change practices | Say "configure TicketFlow practices"; confirm add/remove/keep choices, review the configuration PR, then restart the host |
 | Change agents | Edit config through sync, resolve conflicts and restart the host |
-| Pause all automatic TicketFlow | Set off, land config, release the TicketFlow gate with approval, check legacy integration |
+| Pause all automatic TicketFlow | Set off, land config, release the TicketFlow gate with approval, check unowned integration |
 | Restore enabled workflow | Set advanced or quick, land changes and restore the gate |
 | Remove TicketFlow | Follow the [uninstall guide](UNINSTALL.md): off, remote gate release, clear approved local learning state, backup-first cleanup, ordinary CI |
 

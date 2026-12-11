@@ -23,7 +23,7 @@ test('audit gains compare adjacent checkpoints; unknown checkpoints are not zero
 });
 test('groups compare one variable at a time',()=>{
  assert.equal(GROUPS.primary.arms.length,4);
- assert.deepEqual(settings('ticketflow'),{mode:'quick',verify:'tiered',projects:false,adaptive:false});
+ assert.deepEqual(settings('ticketflow'),{mode:'quick',verify:'tiered',projects:false,adaptive:false,practices:[]});
  assert.equal(settings('ticketflow-advanced').mode,'advanced');assert.equal(settings('ticketflow-adaptive').adaptive,true);
  assert.throws(()=>selectComparison('adaptive',['bare'],['B7']),/arm outside/);
  assert.throws(()=>selectComparison('adaptive',['ticketflow'],['B1']),/scenario outside/);

@@ -55,8 +55,6 @@ These are hypotheses to test, not predicted results or promises that TicketFlow 
 
 Read each result in this order: (1) completeness, quality and regressions, (2) stage-by-stage delivery and rework, (3) verification, autonomy and traceability, (4) independent code/architecture assessments, (5) resource use at equivalent outcomes. A higher quality arm may be worth higher cost; a more expensive arm with no demonstrated improvement may not be. Report the concrete delta on each axis, including uncertainty, rather than inventing a conversion from quality to dollars or a composite score. For B4/B5 include both initial and final audit results; for B7/P6 show the cumulative and per-stage profile, even if it is unfavorable to the candidate.
 
-The manual E3–E9 probes are documented in [SCENARIOS.md](SCENARIOS.md). They answer whether safety and recovery mechanisms behave correctly in real GitHub state; they are pass/fail protocol checks, not comparative token experiments.
-
 ## Comparison Groups
 
 | Group | Arms | Scenarios | What Changes |
@@ -358,7 +356,7 @@ For internal comparisons (separate output files):
     node benchmarks/run-workflow.mjs --agent claude --model YOUR_MODEL --org YOUR_DISPOSABLE_ORG --group optimization --scenarios B1,B4 --repeats 1 --ticketflow-source ../ticketflow-reviewed --ticketflow-sha PINNED_SHA --out benchmarks/results/optimization.jsonl
     node benchmarks/run-workflow.mjs --agent claude --model YOUR_MODEL --org YOUR_DISPOSABLE_ORG --group adaptive --repeats 1 --ticketflow-source ../ticketflow-reviewed --ticketflow-sha PINNED_SHA --out benchmarks/results/adaptive.jsonl
 
-For the practice comparison, start with a small two-arm pilot. The pinned checkout must contain the selected practices (for example the 0.9.5 runtime or a later reviewed commit). A new benchmark runner can evaluate an older pinned runtime as long as it contains those practices:
+For the practice comparison, start with a small two-arm pilot. The pinned checkout must contain the selected practices. The runner and pinned runtime can be different checkouts, provided the runtime contains the required practices:
 
 ```bash
 MODEL=YOUR_MODEL

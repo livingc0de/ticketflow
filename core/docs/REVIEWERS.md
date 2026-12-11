@@ -92,7 +92,7 @@ highest tier is Critical, a ticket has the `Security` label, a path always needs
   (a renamed file counts as test or docs only when both of its names are);
 - the file list is incomplete or a code file has no readable line count (binary, empty or mode-only changes; in the fix delta this holds for every file). Known limit: a binary that was renamed and changed can report no line count and look like a pure rename.
 
-**Fix delta.** If the only reasons to require a review are size-related, a small fix delta since a previously submitted non-blocking internal review can be self-checked. GitHub's commit ID, not a `Reviewed head:` line, establishes which head was reviewed. A native `CHANGES_REQUESTED` on the earlier review cannot be answered by a self-check. A new independent review is required instead. Existing optional `Self-check head:` markers are still recognized to avoid mistaking earlier self-checks for independent reviews.
+**Fix delta.** If the only reasons to require a review are size-related, a small fix delta since a previously submitted non-blocking internal review can be self-checked. GitHub's commit ID, not a `Reviewed head:` line, establishes which head was reviewed. A native `CHANGES_REQUESTED` on the earlier review cannot be answered by a self-check. A new independent review is required instead. Optional `Self-check head:` markers identify self-checks so they are not mistaken for independent reviews.
 
 The self-check is a submitted GitHub review on the exact head, usually posted in this suggested format:
 

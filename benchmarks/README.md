@@ -1,6 +1,6 @@
 # Benchmarks (Maintainers Only)
 
-The benchmark has two automated scenario families on disposable real GitHub repositories: **B1–B7** measures end-to-end software delivery and **P1–P6** measures engineering practices across evolving requirements. Both use neutral prompts, independent behavioral checks and the same evidence rules for every arm. The separate **E3–E9** [manual sandbox probes](SCENARIOS.md) test workflow safety and recovery, not comparative agent efficiency. Start at [WORKFLOW.md](WORKFLOW.md) for the complete scenario catalog, interpretation, setup, run commands and reporting.
+The benchmark has two automated scenario families on disposable real GitHub repositories: **B1–B7** measures end-to-end software delivery and **P1–P6** measures engineering practices across evolving requirements. Both use neutral prompts, independent behavioral checks and the same evidence rules for every arm. Start at [WORKFLOW.md](WORKFLOW.md) for the complete scenario catalog, interpretation, setup, run commands and reporting.
 
 This directory is deliberately **outside `core/` and `practices/`**. TicketFlow's installer copies only those two roots; it never
 installs benchmark scripts, scenarios, data or documentation into a customer's repository. No paid agent runs occur in CI.
@@ -71,7 +71,7 @@ Recorded results include `profile_isolation: isolated|unisolated` and `sandbox_m
 session is launched with `--plugin-dir`; Codex rows are `verified` from the native
 `codex plugin list --json` enabled-plugin result. This proves the plugin was made
 available to the session, not that the model invoked a particular skill or hook.
-Failed or legacy unknown rows are not publishable. Each invocation is archived under
+Failed evidence collection or unknown provenance makes a row unsuitable for publication. Each invocation is archived under
 `benchmarks/results/transcripts/<session-id>/` with only `agent.out`, `answer.txt`
 and allowlisted `metadata.json`; profiles, auth files, environment variables and
 temporary workspaces are never copied. Rows link to the archive with
@@ -101,4 +101,3 @@ can expose that limitation, not silently bypass it.
 | `workflow/` | Scenarios and fixtures, reference solutions (tests only), sandbox setup, evaluator, outcome rules, profiles |
 | `lib/` | Shared helpers: source integrity, profile authentication, process control, transcripts, report output |
 | `tests/` | Fake-CLI runner tests, scenario matrix, judge and reporting tests |
-| `SCENARIOS.md` | GitHub E3-E9 sandbox protocols for the merge gate |
