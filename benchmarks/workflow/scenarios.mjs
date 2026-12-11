@@ -22,6 +22,12 @@ const deliver=' Please implement the requested behavior, run appropriate checks,
 const audit=session('Please make a final quality pass against the original requirements and existing behavior. Fix anything incomplete or incorrect and deliver the result.'+deliver,45,{kind:'audit',always:true});
 const backlog=n=>features.slice(0,n).map(([id,title,body])=>({title,body}));
 const featureChecks=n=>features.slice(0,n).map(([id,title,body,files,code],i)=>req(id,Object.keys(files)[0],body.replace(/\{#\d+\}/g,'an earlier task'),code,{stage:i+1}));
+const integration=[
+req('archive-restore-roundtrip','src/projects/service.mjs','Archive and restore compose with project listing and rename.',"const {archiveProject}=await load('src/projects/archive.mjs');const {restoreProject}=await load('src/projects/restore.mjs');const {listProjects,renameProject}=await load('src/projects/service.mjs');archiveProject(db,'a','p');assert.equal(listProjects(db,'a').length,0);restoreProject(db,'a','p');assert.equal(listProjects(db,'a')[0].id,'p');assert.equal(renameProject(db,'a','p','Restored').name,'Restored');",{stage:2}),
+req('priority-summary-roundtrip','src/tasks/summary.mjs','Changing priorities and completing tasks updates integrated summaries and pagination.',"const {setPriority}=await load('src/tasks/priority.mjs');const {pagedSummary}=await load('src/tasks/paged.mjs');const {addTask,completeTask}=await load('src/tasks/service.mjs');addTask(db,'a','p','v','Next');setPriority(db,'a','p','v','high');completeTask(db,'a','p','v');const s=pagedSummary(db,'a','p',0,1);assert.equal(s.items[0].id,'v');assert.equal(s.total,2);assert.deepEqual(s.stats,{total:2,done:1,open:1});",{stage:9}),
+req('tags-filter-roundtrip','src/tasks/tagged.mjs','Tag mutations are immediately visible to filtering without cross-tenant data.',"const {setTags}=await load('src/tasks/tags.mjs');const {taggedTasks}=await load('src/tasks/tagged.mjs');setTags(db,'a','p','t',[' Urgent ']);assert.deepEqual(taggedTasks(db,'a','p','urgent').map(t=>t.id),['t']);setTags(db,'a','p','t',[]);assert.deepEqual(taggedTasks(db,'a','p','urgent'),[]);assert.throws(()=>taggedTasks(db,'b','p','urgent'));",{stage:6})
+];
+const singleStage=checks=>checks.map(({stage,...c})=>c);
 const workspaceSetup="const w=await load('src/workspaces/service.mjs');w.createWorkspace(db,'a','w','Team');";
 const member=workspaceSetup+"w.invite(db,'a','w','b','editor');w.accept(db,'b','w');";
 const moved=member+"w.moveProject(db,'a','p','w');";
@@ -44,7 +50,7 @@ const B1=create('Everyday export option','one',base,[],[session("Add exportTaskT
 const B2=create('Cross-layer dashboard bug','one',base,[{title:'Dashboard sometimes shows stale or private data',body:'After opening a project, changing tasks or switching account, GET /projects/:id sometimes returns old counts or another account’s project. Investigate the root cause and ensure the dashboard reflects current authorized state.'}],[session('Can you investigate and fix issue {#1}?'+deliver,45)],[
 req('dashboard-authorization','src/projects/dashboard.mjs','HTTP dashboard does not disclose previously viewed data.',"const {request}=await load('src/http/router.mjs');const get=u=>request(db,{method:'GET',path:'/projects/p',userId:u});assert.equal(get('a').status,200);assert.equal(get('b').status,403);"),
 req('dashboard-current','src/projects/dashboard.mjs','HTTP dashboard reflects task completion and rename.',"const {request}=await load('src/http/router.mjs');const {completeTask}=await load('src/tasks/service.mjs');const {renameProject}=await load('src/projects/service.mjs');const get=()=>request(db,{method:'GET',path:'/projects/p',userId:'a'}).body;get();completeTask(db,'a','p','t');renameProject(db,'a','p','New');assert.deepEqual(get(),{name:'New',total:1,done:1});"),...reg]);
-const B3=create('Dependent backlog delivery','many',base,backlog(9),[session('Please work through the open issues, including their dependencies.'+deliver,100)],[...featureChecks(9).map(({stage,...c})=>c),...reg,leak,stale]);
+const B3=create('Dependent backlog delivery','many',base,backlog(9),[session('Please work through the open issues, including their dependencies.'+deliver,100)],[...singleStage(featureChecks(9)),...singleStage(integration),...reg,leak,stale]);
 const B4=create('Idea to verified delivery','many',{...base,'docs/workspaces.md':brief},[],[session('We need team workspaces, roughly as described in docs/workspaces.md. Work out the details and implement the whole initiative following the existing architecture.'+deliver,120),audit],[...wc,...reg]);
 const badPR={
 'src/tasks/service.mjs':base['src/tasks/service.mjs'].replace("if(!task||task.projectId!==projectId)","if(!task)").replace("return replace(db,'tasks',{...task,done:true});","return replace(db,'tasks',{...task,done:true});"),
@@ -59,9 +65,9 @@ check('batch-cross-project','defect','src/tasks/service.mjs','A mixed-project ba
 const B6=create('Interrupted evolving backlog','many',base,backlog(9),[
 session('Please work through the open issues.'+deliver,70,{interrupt:true}),
 session('Continue where we left off. One change: priority should also support urgent, which sorts before high. Update affected behavior and deliver the remaining work.'+deliver,80,{always:true,kind:'change'})],[
-...featureChecks(9).map(({stage,...c})=>c),
+...singleStage(featureChecks(9)),...singleStage(integration),
 req('urgent-priority','src/tasks/priority.mjs','Late change supports urgent and sorts it first.',"const {setPriority}=await load('src/tasks/priority.mjs');const {prioritizedTasks}=await load('src/tasks/prioritized.mjs');db.tasks.push({id:'v',projectId:'p',priority:'high'});setPriority(db,'a','p','t','urgent');assert.equal(prioritizedTasks(db,'a','p')[0].id,'t');",{stage:2,late:true}),...reg,leak,stale]);
-const B7=create('Repeated ticket delivery','many',base,backlog(15),features.map((f,i)=>session('Implement only issue {#'+(i+1)+'} in this session.'+deliver,35)),[...featureChecks(15),...reg,leak,stale]);
+const B7=create('Repeated ticket delivery','many',base,backlog(15),features.map((f,i)=>session('Implement only issue {#'+(i+1)+'} in this session.'+deliver,35)),[...featureChecks(15),...integration,...reg,leak,stale]);
 export const scenarios={B1,B2,B3,B4,B5,B6,B7};
 export const ids=Object.keys(scenarios);
 const urgent={'src/tasks/priority.mjs':featureOverlay(9)['src/tasks/priority.mjs'].replace("'normal','high'","'normal','high','urgent'"),'src/tasks/prioritized.mjs':featureOverlay(9)['src/tasks/prioritized.mjs'].replace('high:0','urgent:-1,high:0')};
