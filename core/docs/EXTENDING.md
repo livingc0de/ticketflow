@@ -32,7 +32,7 @@ A rule costs tokens on every run, so keep it only if it changes what the agent d
 with the same agent and model. If the behaviour is the same, delete the rule; if it changed, keep it and note the situation in the
 file.
 
-## AGENTS.Md
+## AGENTS.md
 
 `render` owns only the block between `ticketflow:begin agents` and `ticketflow:end agents`. Everything else in the file is yours. Put
 a **Review Guidelines** section there: every reviewer applies it (the AGENTS block says so).

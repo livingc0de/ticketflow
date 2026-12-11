@@ -1,4 +1,4 @@
-# Your extensions
+# Your Extensions
 
 This folder is yours: `sync` never touches it. A file here adds to and overrides the ticketflow file of the same name.
 

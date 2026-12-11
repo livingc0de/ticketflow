@@ -1,4 +1,4 @@
-# Uninstall TicketFlow from a repository
+# Uninstall TicketFlow from a Repository
 
 Off keeps optional techniques installed; uninstall removes the repository integration. Run from a clean, up-to-date checkout, on a dedicated branch. Preserve history and existing issues, PRs and Project data; deleting historical records is not part of uninstall.
 
