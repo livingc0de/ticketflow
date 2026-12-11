@@ -22,14 +22,14 @@ ticketflow/
     guard.json              Shared guarded-command policy
     docs/                   Portable user, agent and technical reference
   practices/                Optional repo-specific conventions
-  skills/                   Source-only init, sync and upstream procedures
+  skills/                   Source-only init, sync, configure and upstream procedures
   tests/                    Runtime, policy, fixture and documentation tests
   benchmarks/               Source-only evals and report tooling
   .github/workflows/         Source CI, release and upstream review workflows
   .ticketflow/              Source repository's own config/customizations
 ```
 
-In a target repo the installed `core/` becomes `.ticketflow/`, and selected practices are copied to `.ticketflow/practices/`. The three source-only skills, benchmarks and maintainer workflows are not copied as runtime files. Agent entry stubs point to installed canonical procedures or inline their body if the adapter requires it. Repo code and existing architecture are not relocated.
+In a target repo the installed `core/` becomes `.ticketflow/`, and selected practices are copied to `.ticketflow/practices/`. The four source-only skills, benchmarks and maintainer workflows are not copied as runtime files. Agent entry stubs point to installed canonical procedures or inline their body if the adapter requires it. Repo code and existing architecture are not relocated.
 
 | Ownership | Examples | Update behavior |
 |---|---|---|
@@ -67,6 +67,7 @@ Paths are `core/lib/<module>.mjs` in source or `.ticketflow/lib/<module>.mjs` wh
 | Module | Exported API / responsibility |
 |---|---|
 | `cli` | `cli` parses args, loads config and rejects disabled lifecycle commands; `main` handles synchronous/asynchronous errors and exit codes. |
+| `practices` | `catalog`, `recommend`, `PRESETS`: advisory catalog and bounded path-based recommendations; no mutation or model calls. The CLI also reports selected/installed/active state. |
 | `config` | `validate`, `migrate`, `refreshReview`, `loadConfig`, `configPath`, `writeConfigFile`; ConfigError; SCHEMA_VERSION, MIGRATIONS, REVIEW_LIMITS, NEVER_DOCS, ALWAYS_REVIEW, DEFAULT_ALWAYS_REVIEW, CI_FILE_FLOOR, AGENTS, PRACTICES. |
 | `gh` | `api`, `gql`, `isNumber`, GhError. Single GitHub CLI wrapper, throws on nonzero/API GraphQL errors. |
 | `manifest` | `relPath`, `hashBytes`, `hashFile`, `readManifest`, `manifestChanges`, `writeManifest`, `runtimeFiles`, `runtimeState`; MANIFEST_PATH, ManifestError. Installation identity, integrity and drift. |
@@ -110,7 +111,7 @@ See [Security](SECURITY.md), [CI gate](CI-GATE.md) and [Token budget](TOKEN-BUDG
 
 ### Add a practice
 
-Add its name to PRACTICES in config, and `practices/<name>/README.md` with frontmatter name/summary/question/detect. Add a one-line AGENTS snippet; a PR checklist only when the practice genuinely needs a per-PR check. A canonical SKILL.md is optional. Follow the existing practice shape and size tests. Provide explicit extension guidance and origin/credits. Update [Practices](PRACTICES.md), [Configuration](CONFIG.md) and fixtures. It must remain opt-in and off-safe.
+Add its name to PRACTICES in config, update the advisory metadata in `core/lib/practices.mjs` (and presets only if relevant), and `practices/<name>/README.md` with frontmatter name/summary/question/detect. Add a one-line AGENTS snippet; a PR checklist only when the practice genuinely needs a per-PR check. A canonical SKILL.md is optional. Follow the existing practice shape and size tests. Provide explicit extension guidance and origin/credits. Update [Practices](PRACTICES.md), [Configuration](CONFIG.md) and fixtures. It must remain opt-in and off-safe. Test the recommendation signal, installation/removal chain and catalog coverage. Keep the skill under its existing line budget; detailed examples belong in on-demand docs. Never change app code during practice adoption.
 
 ### Add an agent adapter
 
@@ -132,7 +133,7 @@ From the source root:
 node core/scripts/gen-stubs.mjs --check
 node core/scripts/render.mjs core/templates . --check
 node core/scripts/guard.mjs --self-test
-node --test tests/docs-links.test.mjs tests/practices.test.mjs
+node --test tests/docs-links.test.mjs tests/practices.test.mjs tests/practice-discovery.test.mjs
 node --test tests/adaptive-efficiency.test.mjs tests/efficiency.test.mjs tests/capture.test.mjs
 npm test
 ```

@@ -9,7 +9,8 @@ This is the documentation hub for both the source checkout and an installed repo
 | [User guide](USER-GUIDE.md) | Install, choose a mode, work with tickets or without them, update, disable and remove. Includes examples and troubleshooting. |
 | [Workflow](WORKFLOW.md) | Full lifecycle, risk tiers, planning, verification, review, merge, handoff and multiple tickets. |
 | [Project board](PROJECT.md) | Statuses, labels, initiatives, dependencies and ordering. |
-| [Optional practices](PRACTICES.md) | What each practice adds, when to enable it and its extension points. |
+| [Optional practices](PRACTICES.md) | Plain-language benefits, setup examples, recommendations, presets and how to enable/remove each practice. |
+| [Modular architecture](MODULAR-ARCHITECTURE.md) | Technical patterns for config, providers, integration contracts, reusable engines and embedding; read only the section you need. |
 | [Agent tools](TOOLS.md) | Supported hosts, installation, trust settings, roles and verified limitations. |
 | [Upgrading](UPGRADING.md) | Pinned releases, safe updates, configuration migration and held files. |
 | [Uninstall](UNINSTALL.md) | Backup-first removal and remote/manual cleanup. |
