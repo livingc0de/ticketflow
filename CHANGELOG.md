@@ -1,14 +1,48 @@
 # Changelog
 
-## Unreleased
+## 0.9.5
 
-### Modular Engineering Practices and Guided Onboarding
+### Highlights
 
-- Add opt-in config-driven, integration-contracts, reusable-engine and embedded-ui practices. No automatic application restructuring or new dependency. Use one canonical configuration source per value, select file/runtime/hybrid storage, and load only relevant procedures.
-- Strengthen provider adapters: vendor SDKs, endpoints, IDs, credential reads, wire types and error/fallback logic stay at the boundary. Adding or switching a provider must not require caller changes. Support safe discovery and existing composition roots; do not require speculative implementations.
-- Expand runtime settings with cross-field validation, explicit safe defaults/fail-closed behavior, atomic updates, caching and optional history/snapshots.
-- Guided setup explains repo-specific benefits and trade-offs, asks about the intended product for empty repos, and confirms only useful owner-selected practices. Add read-only practice discovery/status and optional presets plus a configure entry point that reuses version-matched sync; existing selections remain unchanged unless approved.
-- Expand user, agent, developer and architecture documentation; add regression tests. No version bump, automatic practice enablement, mandatory model calls or claim of measured token savings.
+- **Four New Optional Engineering Practices.** Configuration-driven architecture, integration contracts, reusable engines and embedded UI join the existing catalog, bringing it to 15 practices. Choose the ones that fit the repository; no application restructuring, additional dependency or practice activation occurs automatically.
+- **Guided Onboarding and Configuration.** Explain TicketFlow's engineering method, delivery workflow and optional practices in plain language. Recommend practices from repository evidence and the intended product, explain benefits and trade-offs, and confirm the owner's choices. For empty repositories, ask only material direction questions.
+- **Stricter Provider Isolation.** Keep vendor SDKs, endpoints, credentials, IDs, wire types, errors and selection logic at the adapter boundary. Adding or switching a provider must not require changes to callers.
+- **End-to-End Delivery Benchmarks.** Evaluate quality-checked delivery, not token counts alone, through neutral scenarios, independent checks, staged delivery, review and rework evidence.
+
+### Modular Engineering
+
+- `config-driven`: assign one canonical, validated authority per changeable value. Support file-based, runtime-managed and hybrid configurations; keep secrets and true implementation invariants separate. Use versioned definitions and deterministic processing where reproducibility warrants them.
+- `integration-contracts`: define ownership, versioning, compatibility, authentication, callback safety and shared contract checks across independently evolving components and repositories.
+- `reusable-engine`: separate a reusable core from consumer-specific commercial and presentation policies; validate consumer profiles, resolve overrides and enforce tenant isolation where relevant. Portable cores and alternate transports are optional techniques, not general requirements.
+- `embedded-ui`: support host-controlled branding, theme, locale, navigation and lifecycle through custom elements, iframes or SDKs as appropriate, with explicit trust boundaries and accessibility checks.
+- Expand `provider-adapters` with safe discovery or centralized registration, normalized capabilities and errors, scoped credentials, explicit fallback and contract tests. Avoid speculative implementations and unnecessary frameworks.
+- Expand `runtime-settings` with cross-field validation, explicit safe defaults or fail-closed behavior, atomic updates, cache freshness and optional audit/version history.
+
+### Practice Discovery and Workflow Efficiency
+
+- Add the `configure` skill and read-only `practices.mjs list|recommend|status` commands, including JSON output and advisory minimal, modular, web, SaaS and platform presets. Recommendations use repository signals without additional model calls or writing configuration.
+- Preserve existing selections by default. Apply only confirmed changes through version-matched sync, reusing existing manifest, conflict handling and generated integration procedures. Turning a practice off removes its managed files and routing without refactoring application code or deleting custom extensions.
+- Load only relevant practice procedures and reference sections. Omit irrelevant PR checks or mark them not applicable. The existing operating modes and verification, review and merge safety floors remain intact.
+
+### Delivery Benchmark Redesign
+
+- Replace the previous workload set with B1–B7: everyday export changes, cross-layer bugs, dependent backlogs, idea-to-delivery work, review and remediation, interrupted evolving work and longitudinal delivery across fresh sessions.
+- Separate native framework comparisons (bare agent, Superpowers, Ponytail and TicketFlow), Quick versus Advanced optimization, and adaptive-efficiency comparisons. Use pinned sources, fresh repositories, neutral prompts and matched repetitions.
+- Measure integrated functional delivery, independent quality and regression checks, first-pass and audit results, rework, verification, autonomy, traceability, review discipline and per-session resource usage. Require equivalent complete quality-checked delivery before comparing efficiency savings; disclose missing evidence and failed cells.
+- Add reusable application fixtures, comparison groups, normalized usage metrics, checkpoint evaluation and regression tests. Benchmarks remain maintainer-only and paid evaluations are opt-in. No new measured savings or ranking is claimed.
+
+### Documentation and Maintenance
+
+- Extend the README and version-matched user, agent, developer, configuration, command, extension, upgrade and practice guides. Add an on-demand modular architecture reference with practical examples.
+- Standardize document headings, navigation, diagram labels, table headings and applicable PR display labels in Title Case while preserving technical identifiers and existing workflow contracts.
+- Extend regression coverage for practice discovery, configuration validation, opt-in installation and removal, scoped review checks and generated integration. Keep practice defaults empty and the existing configuration schema unchanged.
+
+### What You Need to Do When Upgrading From 0.9.0
+
+- Ask your coding agent to update TicketFlow to `v0.9.5`, or run the version-matched `sync` skill. Review and land the generated upgrade PR, follow any applicable after-merge steps, then restart your agent.
+- Existing mode, practice selections and custom extensions are preserved. No new practice is enabled by default and no configuration migration is required.
+- To explore the new options, ask to configure TicketFlow practices. Confirm only the practices that fit your project; for existing integrations, plan any necessary refactor separately rather than treating adoption as a mandatory migration.
+- Maintainers running benchmarks should use new output/state files for the redesigned B1–B7 suite. Do not mix old results with the new evaluator or claim measured savings without comparable evidence.
 
 ## 0.9.0
 
