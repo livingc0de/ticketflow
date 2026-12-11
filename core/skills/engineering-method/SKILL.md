@@ -23,6 +23,8 @@ Read the relevant code and scoped docs. Clear request: proceed. If intent or a c
 
 Prefer not adding a speculative feature, then reuse existing code, standard library, native platform feature, existing dependency, and finally new code. Count maintenance, not just lines. Cover callers, config, tests and validation; preserve security, data-loss protection and accessibility. A deliberate limitation gets `shortcut: <limit>, <when to revisit>`, never for a required behaviour or safety gap.
 
+Keep changeable values in one authority and isolate real external dependencies behind small seams; modular by default, never speculative. Apply only enabled practices relevant to the request/diff; load their procedure or reference on demand, not the entire catalog. Treat inapplicable practice checks as not applicable, without extra work.
+
 For structural changes consult `.ticketflow/docs/ARCHITECTURE.md` and use its walk test only when useful. Preserve existing layout unless migration is justified and approved.
 
 ## 3. Test and debug

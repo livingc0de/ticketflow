@@ -1,57 +1,40 @@
 ---
 name: runtime-settings
-description: Use when introducing a configurable value (threshold, limit, price, flag, provider order, URL, retention or grace period), reading a setting, adding, renaming or deleting a settings key, or handling env vars and credentials.
+description: Use when introducing or changing an operational setting, settings schema, seed, runtime store, cache, migration, administrator edit or setting reader.
 ---
 
 # Runtime settings
 
-Read `.ticketflow/custom/runtime-settings.md` first if it exists; it adds to and overrides this file. It names the store, the seed file, the schema and the readers of this repo.
+Read `.ticketflow/custom/runtime-settings.md` first if it exists; it adds to and overrides this file. It names the store, seed, schema and readers of this repo.
 
-Operational values live in a settings store that is read at runtime, with a safe default. They are not constants in code.
+Operational values that need authorized updates without a deployment belong in a runtime store. File-based config remains suitable for release-bound values; use config-driven guidance if selected. No mandatory database, storage engine or admin UI.
 
-## What is not a setting
+## Model and authority
 
-- **Secrets and credentials.** They live in env or a secret store, as one JSON map per category (for example one map of provider keys per provider category). Never in the settings store, never in a client bundle.
-- **True invariants** (protocol constants, enum values) are not configuration.
-- **Per-user preferences** belong in profile or preference data.
+- One definition per key: stable name, typed value, description, unit, default and bounds where relevant. Validate individual values and applicable cross-setting rules. Unknown keys must be rejected or reported, not silently dropped.
+- An idempotent seed inserts missing keys without overwriting operator changes. Changing existing defaults requires an explicit migration or operator update.
+- Store secrets in env/secret storage, never settings; true invariants stay in code and per-user preferences in profile data.
+- Use one authoritative runtime reader, not direct store/env access from features. Choose a safe default only where safe; invalid/unavailable critical settings (authorization, billing, entitlements, etc.) fail closed rather than silently reverting to file defaults.
 
-## Model
+## Read and update
 
-- One source lists the keys: a seed or bootstrap file with a default and a description per key. A schema validates the whole tree and decides what is required. Keys the schema does not know must fail or be reported, not be dropped silently.
-- An idempotent apply step inserts missing keys and never overwrites a value an operator changed. A changed default therefore needs an explicit update on each existing environment.
-- Keys are namespaced (`category/sub/name`). Values are typed.
+Read per call/job through the runtime context; a bounded TTL cache may avoid repeated storage reads. Define freshness, invalidation after edits, and behavior on outage. Boot-only settings declare restart requirements. Expose only an authorized public subset to clients, not the raw settings store.
 
-## Read a setting
+For admin edits, authorize the operator, validate the entire proposed merged set, then atomically apply related changes and invalidate cache. Use audit history (actor, time, changed keys, redacted values) where operational risk warrants it; never log secrets. For reproducible long-lived results, validate and activate an immutable definition snapshot, and persist the version/hash with the result.
 
-- Read per call or per job, through the app's runtime context, with a short TTL cache. Never copy a setting into a constant, a constructor or a module-level variable at boot: it goes stale.
-- A setting that only takes effect at boot (for example provider order) says so in its description, and changing it needs a restart.
-- Feature code never queries the store or the process env directly.
-- Clients get a public subset through an endpoint. Never expose a key the client does not need, and never read the table from a browser.
+## Add, change or remove a key
 
-## Add a key
-
-Do every step in one PR:
-1. Default and description in the seed.
-2. Type and validation in the schema.
-3. A reader, read per call.
-4. Regenerate any derived SQL or docs.
-5. Apply it to every shared environment before the merge when a deploy follows the merge; record what you ran in the PR.
-6. A test that proves the code reads the setting and not a literal.
-7. An operator note in the docs only if the key needs one.
-
-## Remove or rename a key
-
-Delete the row only after no deployed code reads it. Grep the key everywhere, including admin editors and docs. A rename is an add, a switch of readers, then a removal.
+1. Update the canonical definition, validation, accessor, and generated artifacts/docs where used.
+2. Plan an additive seed/migration before dependent deployment, without overriding existing values; apply to shared environments only through the authorized rollout process, and record pending steps.
+3. Test that features consume the runtime value and reject invalid configuration; check cross-field and cache behavior where relevant.
+4. A rename is add, switch readers, then remove once no deployed consumer uses the old key. Include admin editors and docs.
 
 ## Stack notes
 
-- Postgres: a `settings` table with a jsonb value keyed by `category/sub/name`.
-- Supabase: no browser reads of the table; serve the public subset from an endpoint.
-- Next.js: a server-side cache with a TTL; client components get props, not the store.
-- NestJS: an injected runtime context whose settings tree reloads on the TTL; read it per call.
+Postgres JSONB, a KV store, database records, spreadsheet or existing configuration service can all work. Use the existing stack. Schema-driven administration may generate controls and validation from the same definitions instead of maintaining duplicate UI rules.
 
 ## Done when
 
-- [ ] No new literal limit, threshold, flag or URL remains in the diff.
-- [ ] Seed, schema, reader and test exist, and the drift test (if any) passes.
-- [ ] No secret was added to the store.
+- [ ] One runtime authority, schema/seed/accessor and relevant behavior tests; no duplicated fallback literal.
+- [ ] Safe failure, update/cache semantics and any pending rollout steps are explicit.
+- [ ] No secrets or unauthorized settings changes.

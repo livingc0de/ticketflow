@@ -1,1 +1,1 @@
-- Configurable values are runtime settings, never constants; secrets are never settings: `.ticketflow/practices/runtime-settings/SKILL.md`.
+- Operational settings have one validated runtime authority; fail closed where unsafe to default, keep secrets separate. See `.ticketflow/practices/runtime-settings/SKILL.md`.
