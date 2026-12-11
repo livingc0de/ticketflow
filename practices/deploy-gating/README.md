@@ -5,11 +5,11 @@ question: Does this repo deploy automatically?
 detect: wrangler.*, fly.toml, vercel.json or netlify.toml; a Dockerfile together with deploy/; .github/workflows/*deploy*; or a set deploy_branch. Recommend yes on any of them.
 ---
 
-# Practice: deploy-gating
+# Practice: Deploy Gating
 
 Rules for repos where a merge reaches users without a human deploy step. No skill: the rules are short.
 
-## What enabling it adds
+## What Enabling It Adds
 
 One AGENTS line (`.ticketflow/practices/deploy-gating/README.md` is its source). No PR line.
 
@@ -28,11 +28,11 @@ One AGENTS line (`.ticketflow/practices/deploy-gating/README.md` is its source).
 - After a merge, check the build result before smoke testing (`.ticketflow/custom/post-merge.md`). A docs-only merge may start no build.
 - Runtime secrets live in the host's secret store and are never synced from the repo.
 
-## CI hint
+## CI Hint
 
 A `check_run` workflow on the default branch that opens an assigned issue when the builder's check ends in anything but success. Pass event values through `env`, never interpolate them into the script. It needs CI minutes, so the post-merge check remains the backstop.
 
-## Extend it
+## Extend It
 
 Describe your host, the guard, the rollback and the alert in `.ticketflow/custom/deploy-gating.md` and `.ticketflow/custom/post-merge.md`.
 

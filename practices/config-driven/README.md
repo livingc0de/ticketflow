@@ -5,15 +5,15 @@ question: Separate changeable values from implementation?
 detect: Config files/loaders, configurable product rules or planned application settings; recommend for new configurable applications.
 ---
 
-# Practice: config-driven
+# Practice: Configuration-Driven Architecture
 
 Avoid changing feature code to adjust a price, limit, brand, rule or locale. A small project may need one file; larger applications can split by ownership and use a runtime store only where useful.
 
-## What enabling it adds
+## What Enabling It Adds
 
 - A focused skill, a short routing rule and a relevant PR check. No application scaffolding or mandatory new tooling.
 
-## Extend it
+## Extend It
 
 Record existing paths, decisions and verification in `.ticketflow/custom/config-driven.md`. Link to authoritative project documents instead of copying them.
 

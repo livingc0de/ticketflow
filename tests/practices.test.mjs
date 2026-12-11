@@ -49,8 +49,8 @@ test('README frontmatter is strict key: value with name, summary, question and d
 test('README has Origin, SKILL has Done when, and line budgets hold', () => {
     for (const n of PRACTICES) {
         const readme = read(n, 'README.md')
-        assert.match(readme, /\n## What enabling it adds\n/, `${n}: What enabling it adds`)
-        assert.match(readme, /\n## Extend it\n/, `${n}: Extend it`)
+        assert.match(readme, /\n## What Enabling It Adds\n/, `${n}: What Enabling It Adds`)
+        assert.match(readme, /\n## Extend It\n/, `${n}: Extend It`)
         assert.match(readme, /\n## Origin\n\n\S[^\n]*\n$/, `${n}: Origin`)
         assert.ok(lines(readme).length <= (n === 'analytics-events' ? 40 : 60), `${n}/README.md: ${lines(readme).length} lines`)
         if (NO_SKILL.has(n)) continue
