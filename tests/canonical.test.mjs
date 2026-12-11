@@ -199,7 +199,7 @@ test('the ticketflow repo root has no plugin.json, hooks.json, rules/ or GEMINI.
 test('every agent has an action map; the maps for the other tools point claude and codex users to theirs; no map is one tool\'s name for another', () => {
     for (const n of AGENTS) assert.ok(maps.some((m) => m.path === `agents-map/${n}.md`), n)
     for (const n of ['claude', 'codex']) assert.match(text(`agents-map/${n}.md`), /Loaded by another tool \(Cursor, Copilot and OpenCode also read `\.claude\/`; Cursor reads `\.codex\/agents`\)\? Use `\.ticketflow\/agents-map\/<your tool>\.md`, or `generic\.md`\./)
-    for (const n of AGENTS) assert.match(text(`agents-map/${n}.md`), new RegExp(`^# Action map: `), n)
+    for (const n of AGENTS) assert.match(text(`agents-map/${n}.md`), new RegExp(`^# Action Map: `), n)
 })
 
 test('the skills and roles stay agent-neutral: none names a front-door tool or its config file', () => {

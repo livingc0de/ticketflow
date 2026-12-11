@@ -43,14 +43,14 @@ The goal is not to maximize the number of agents, steps or checks. It is to use 
 
 ```mermaid
 flowchart LR
-    A["Your request"] --> B["Ticket"]
-    B --> C["Plan by risk"]
+    A["Your Request"] --> B["Ticket"]
+    B --> C["Plan by Risk"]
     C --> D["Implement"]
     D --> E["Verify"]
     E --> F["Review"]
     F --> G["Merge"]
     G --> H["In Review"]
-    H --> I["Owner accepts: Done"]
+    H --> I["Owner Accepts: Done"]
     F -->|Findings| D
 ```
 

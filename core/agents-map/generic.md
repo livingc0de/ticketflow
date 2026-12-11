@@ -1,4 +1,4 @@
-# Action map: any other agent
+# Action Map: Any Other Agent
 
 The canonical skills and roles name actions. Without sub-agents, do them like this.
 

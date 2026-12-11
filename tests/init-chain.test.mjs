@@ -71,7 +71,7 @@ test('with practices: skills, rule stubs, AGENTS and PR lines appear; turning on
     assert.ok(!existsSync(join(dir, '.claude/skills/domain-guides')), 'domain-guides has no skill')
     const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
     assert.match(agents, /Enabled practices[\s\S]*\.ticketflow\/practices\/i18n\/SKILL\.md[\s\S]*read each `docs\/agents\/\*\.md` guide/)
-    assert.match(readFileSync(join(dir, '.github/PULL_REQUEST_TEMPLATE.md'), 'utf8'), /### Practice checks\n\n- \[ \] .*i18n/)
+    assert.match(readFileSync(join(dir, '.github/PULL_REQUEST_TEMPLATE.md'), 'utf8'), /### Practice Checks\n\n- \[ \] .*i18n/)
     let r = doctor(dir)
     assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /ok practices: i18n, domain-guides, live-verify/)
 

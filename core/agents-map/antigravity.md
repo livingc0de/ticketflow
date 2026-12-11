@@ -1,4 +1,4 @@
-# Action map: Antigravity
+# Action Map: Antigravity
 
 The canonical skills and roles name actions. In Antigravity, do them like this. `config.models.antigravity ?? config.models.default` maps a model class (`strong`, `standard`, `light`) to a tier (`pro` or `flash`); a `null` means: do not choose.
 

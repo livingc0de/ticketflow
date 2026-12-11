@@ -112,7 +112,7 @@ export function templateVars(cfg, { runtimeRel, practices = [] }) {
         tiered_local_gate: tiered ? `      - name: Validate Local Gate\n        if: github.event_name == 'pull_request' && steps.scope.outputs.route == 'local'\n        env:\n          GH_TOKEN: \${{ github.token }}\n          HEAD_SHA: \${{ github.event.pull_request.head.sha }}\n        run: |\n          result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/status" --jq '.statuses | map(select(.context == ${q(cfg.gate.context)})) | .[0] | [.state, .description] | @tsv') || exit 1\n          case "$result" in\n            $'success\\tLocal run on '*|$'success\\tLocal quick run on '*|$'success\\tLocal check on '*|$'success\\tInherited from '*) echo 'Local gate verified; full CI skipped' ;;\n            *) echo 'Local gate missing or not green: run local-verify on the exact head before marking the PR ready' >&2; exit 1 ;;\n          esac` : '',
         verify_steps: steps,
         practice_agents: rules.length ? `\nEnabled practices (procedures in \`${runtimeRel}/practices/\`):\n\n${rules.join('\n')}\n\nUse only procedures relevant to this change; do not load unrelated practices.` : '',
-        practice_pr: checks.length ? `\n### Practice checks\n\n${checks.join('\n')}\n\n<!-- Keep applicable checks only; remove irrelevant lines or mark them not applicable. Record actual verification, never assume a pass. -->` : '',
+        practice_pr: checks.length ? `\n### Practice Checks\n\n${checks.join('\n')}\n\n<!-- Keep applicable checks only; remove irrelevant lines or mark them not applicable. Record actual verification, never assume a pass. -->` : '',
         codex_rules: codexRules(cfg, { scriptsDir: `${runtimeRel}/scripts` }).replace(/\n$/, ''),
     }
 }

@@ -405,7 +405,7 @@ test('practices: the AGENTS block and the PR template get exactly the enabled pr
     assert.equal(r.status, 0, r.stderr)
     const agents = t.read('AGENTS.md'), pr = t.read('.github/PULL_REQUEST_TEMPLATE.md')
     assert.ok(agents.includes('Enabled practices (procedures in `.ticketflow/practices/`):\n\n' + [lineOf('i18n', 'agents-rules.md'), lineOf('database', 'agents-rules.md'), lineOf('deploy-gating', 'agents-rules.md')].join('\n') + '\n\nUse only procedures relevant to this change; do not load unrelated practices.\n<!-- ticketflow:end agents -->'))
-    assert.ok(pr.includes('### Practice checks\n\n' + [lineOf('i18n', 'pr-checklist.md'), lineOf('database', 'pr-checklist.md')].join('\n') + '\n\n<!-- Keep applicable checks only; remove irrelevant lines or mark them not applicable. Record actual verification, never assume a pass. -->\n<!-- ticketflow:end head -->'), 'deploy-gating has no PR line')
+    assert.ok(pr.includes('### Practice Checks\n\n' + [lineOf('i18n', 'pr-checklist.md'), lineOf('database', 'pr-checklist.md')].join('\n') + '\n\n<!-- Keep applicable checks only; remove irrelevant lines or mark them not applicable. Record actual verification, never assume a pass. -->\n<!-- ticketflow:end head -->'), 'deploy-gating has no PR line')
     assert.equal(t.run('--check').status, 0)
     assert.doesNotMatch(t.run().stdout, /wrote/)   // merging twice is idempotent
     const none = repo()

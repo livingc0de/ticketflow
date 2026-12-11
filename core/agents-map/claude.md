@@ -1,4 +1,4 @@
-# Action map: Claude Code
+# Action Map: Claude Code
 
 `config.models.claude ?? config.models.default` maps a class (`strong`, `standard`, `light`) to a model id; `null` means leave `model` out. Pass a Claude-native alias (`opus`, `sonnet`, `haiku`) when it is accepted, else the current full id; never invent a version, use the session model instead.
 

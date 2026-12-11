@@ -29,7 +29,7 @@ With the **installed** runtime run `node .ticketflow/scripts/doctor.mjs --local`
 - Otherwise offer (a) move the edit to `.ticketflow/custom/` or outside the managed block, then restore the file (recommended); or (b) keep the file with `--keep <path>` (not for stubs; runtime.mjs takes every kept path, render.mjs only the rendered files among them).
 - Present all held/edited files in one decision table, including previously held files. Confirm only changes or unresolved choices.
 
-## 4. Migrate the config
+## 4. Migrate the Config
 
 A sync does not reorganize a repository or replace its existing context architecture. If this upgrade changes context routing, check the affected existing guides/entry points using the read-only adoption survey in `<TF>/skills/init/existing-repo.md`; otherwise reuse the previous decisions and skip the survey. Recommend any material restructure separately and do not implement it without the owner's approval.
 

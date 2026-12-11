@@ -1,4 +1,4 @@
-# Action map: Cursor
+# Action Map: Cursor
 
 The canonical skills and roles name actions. In Cursor, do them like this. `config.models.cursor ?? config.models.default` maps a model class (`strong`, `standard`, `light`) to a model id; a `null` id means: leave `model` out (the subagent inherits).
 
