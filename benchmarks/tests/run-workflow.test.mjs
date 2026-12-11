@@ -56,7 +56,7 @@ if [ "$1" = "api" ] && [ "$2" = "graphql" ]; then
   case "$*" in
     *deleteProjectV2*) id=$(printf '%s\\n' "$@" | sed -n 's/^id=//p'); printf '{"data":{"deleteProjectV2":{"projectV2":{"id":"%s"}}}}\\n' "$id" ;;
     *createProjectV2*) printf '{"data":{"createProjectV2":{"projectV2":{"id":"PVT_456","number":7}}}}\\n' ;;
-    *) if [ "$FIND_PROJECT" = "1" ]; then if [ "$FIND_PROJECT_WRONG_REPO" = "1" ]; then printf '{"data":{"organization":{"id":"O_123","projectsV2":{"nodes":[{"id":"PVT_777","number":9,"title":"Workflow cleanup-run W1 bare 1","repositories":{"nodes":[{"nameWithOwner":"example-benchmark-org/other-repo"}],"pageInfo":{"hasNextPage":false}}}],"pageInfo":{"hasNextPage":${projectPage}}}},"user":null}}\\n'; else printf '{"data":{"organization":{"id":"O_123","projectsV2":{"nodes":[{"id":"PVT_777","number":9,"title":"Workflow cleanup-run W1 bare 1","repositories":{"nodes":[{"nameWithOwner":"example-benchmark-org/app-cleanup-w1-bare-1"}],"pageInfo":{"hasNextPage":false}}}],"pageInfo":{"hasNextPage":${projectPage}}}},"user":null}}\\n'; fi; else printf '{"data":{"organization":{"id":"O_123","projectsV2":{"nodes":[],"pageInfo":{"hasNextPage":false}}},"user":null,"repository":{"id":"R_123"}}}\\n'; fi ;;
+    *) if [ "$FIND_PROJECT" = "1" ]; then if [ "$FIND_PROJECT_WRONG_REPO" = "1" ]; then printf '{"data":{"organization":{"id":"O_123","projectsV2":{"nodes":[{"id":"PVT_777","number":9,"title":"Workflow cleanup-run B1 bare 1","repositories":{"nodes":[{"nameWithOwner":"example-benchmark-org/other-repo"}],"pageInfo":{"hasNextPage":false}}}],"pageInfo":{"hasNextPage":${projectPage}}}},"user":null}}\\n'; else printf '{"data":{"organization":{"id":"O_123","projectsV2":{"nodes":[{"id":"PVT_777","number":9,"title":"Workflow cleanup-run B1 bare 1","repositories":{"nodes":[{"nameWithOwner":"example-benchmark-org/app-cleanup-b1-bare-1"}],"pageInfo":{"hasNextPage":false}}}],"pageInfo":{"hasNextPage":${projectPage}}}},"user":null}}\\n'; fi; else printf '{"data":{"organization":{"id":"O_123","projectsV2":{"nodes":[],"pageInfo":{"hasNextPage":false}}},"user":null,"repository":{"id":"R_123"}}}\\n'; fi ;;
   esac
   exit 0
 fi
@@ -85,16 +85,16 @@ exit 1
   writeFileSync(join(bin,'gh'),script);chmodSync(join(bin,'gh'),0o755);return bin;
 };
 const cleanupFixture=(dir,{mode='organization',owner='example-benchmark-org',missingCell=false,project=true,phase='completed'}={})=>{
-  const file=join(dir,'cleanup.jsonl'),cell={id:'W1',arm:'bare',repeat:1,key:'W1|bare|1'};
-  const second={id:'W2',arm:'bare',repeat:1,key:'W2|bare|1'};
-  const record={repo:owner+'/'+'app-'+'cleanup-w1-bare-1',phase,
-    projectTitle:'Workflow cleanup-run W1 bare 1',cleanup:{project:project?'pending':'not-created',repo:'pending'}};
+  const file=join(dir,'cleanup.jsonl'),cell={id:'B1',arm:'bare',repeat:1,key:'B1|bare|1'};
+  const second={id:'B2',arm:'bare',repeat:1,key:'B2|bare|1'};
+  const record={repo:owner+'/'+'app-'+'cleanup-b1-bare-1',phase,
+    projectTitle:'Workflow cleanup-run B1 bare 1',cleanup:{project:project?'pending':'not-created',repo:'pending'}};
   if(!project)record.project_creation={status:'pending',title:record.projectTitle,repo:record.repo};
   if(project)record.project={id:'PVT_123',number:1,owner,owner_type:mode==='personal'?'user':'organization'};
   writeFileSync(file+'.state.json',JSON.stringify({version:3,runId:'cleanup-run',identity:{mode,owner},schedule:missingCell?[cell,second]:[cell],cells:{[cell.key]:record}},null,2));
   return file;
 };
-const args=(file,selected='W1',repeats='1',arms='bare')=>[runner,'--agent','claude','--model','benchmark-test-model',
+const args=(file,selected='B1',repeats='1',arms='bare')=>[runner,'--agent','claude','--model','benchmark-test-model',
   '--org','example-benchmark-org','--arms',arms,'--scenarios',selected,'--repeats',repeats,'--out',file];
 test('workflow rejects the removed --owner option',()=>withTemp(dir=>{
   const file=join(dir,'runs.jsonl');
@@ -104,7 +104,7 @@ test('workflow rejects the removed --owner option',()=>withTemp(dir=>{
 test('personal dry-run discovers the gh account without workflow token variables',()=>withTemp(dir=>{
   const file=join(dir,'runs.jsonl'),bin=fakeGh(dir),ghLog=join(dir,'gh.log');
   const result=spawnSync(process.execPath,[runner,'--agent','claude','--model','benchmark-test-model','--mode','personal',
-    '--arms','bare','--scenarios','W1','--repeats','1','--out',file],{cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog},timeout:30000});
+    '--arms','bare','--scenarios','B1','--repeats','1','--out',file],{cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog},timeout:30000});
   assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/"target_mode": "personal"/);assert.match(result.stdout,/"owner": "bench-user"/);
   assert.doesNotMatch(readFileSync(ghLog,'utf8'),/single-gh-token/);assert.ok(!existsSync(file));
 }));
@@ -153,15 +153,15 @@ test('cleanup-only deletes exact recorded resources without starting an agent',(
     WORKFLOW_BENCH_SETUP_TOKEN:'setup-token',WORKFLOW_BENCH_AGENT_TOKEN:'agent-token'},timeout:30000});
   assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/"resources_cleaned": 1/);
   const state=JSON.parse(readFileSync(file+'.state.json','utf8'));assert.equal(state.cleanup.status,'completed');
-  const log=readFileSync(ghLog,'utf8');assert.match(log,/api graphql/);assert.match(log,/repo delete example-benchmark-org\/app-cleanup-w1-bare-1/);assert.doesNotMatch(log,/orgs\/.*delete|organization.*delete/);
+  const log=readFileSync(ghLog,'utf8');assert.match(log,/api graphql/);assert.match(log,/repo delete example-benchmark-org\/app-cleanup-b1-bare-1/);assert.doesNotMatch(log,/orgs\/.*delete|organization.*delete/);
 }));
 test('cleanup-only resumes after a repository deletion failure',()=>withTemp(dir=>{
   const file=cleanupFixture(dir),bin=fakeGh(dir),baseEnv={...env,PATH:bin+':'+process.env.PATH,GH_LOG:join(dir,'gh.log'),
     WORKFLOW_BENCH_SETUP_TOKEN:'setup-token',WORKFLOW_BENCH_AGENT_TOKEN:'agent-token',FAIL_REPO_DELETE:'1'};
   const failed=spawnSync(process.execPath,[runner,'--lifecycle','cleanup-only','--out',file,'--allow-github-writes'],{cwd:root,encoding:'utf8',env:baseEnv,timeout:30000});
-  assert.equal(failed.status,2);let state=JSON.parse(readFileSync(file+'.state.json','utf8'));assert.equal(state.cells['W1|bare|1'].cleanup.project,'deleted');assert.equal(state.cells['W1|bare|1'].cleanup.repo,'pending');
+  assert.equal(failed.status,2);let state=JSON.parse(readFileSync(file+'.state.json','utf8'));assert.equal(state.cells['B1|bare|1'].cleanup.project,'deleted');assert.equal(state.cells['B1|bare|1'].cleanup.repo,'pending');
   const retried=spawnSync(process.execPath,[runner,'--lifecycle','cleanup-only','--out',file,'--allow-github-writes'],{cwd:root,encoding:'utf8',env:{...baseEnv,FAIL_REPO_DELETE:'0'},timeout:30000});
-  assert.equal(retried.status,0,retried.stderr);state=JSON.parse(readFileSync(file+'.state.json','utf8'));assert.equal(state.cleanup.status,'completed');assert.equal(state.cells['W1|bare|1'].cleanup.repo,'deleted');
+  assert.equal(retried.status,0,retried.stderr);state=JSON.parse(readFileSync(file+'.state.json','utf8'));assert.equal(state.cleanup.status,'completed');assert.equal(state.cells['B1|bare|1'].cleanup.repo,'deleted');
 }));
 test('organization paid mode requires both split credentials before remote setup',()=>withTemp(dir=>{
   const file=join(dir,'runs.jsonl');
@@ -172,11 +172,11 @@ test('organization paid mode requires both split credentials before remote setup
 test('personal paid mode requires acknowledgment and emits its account warning',()=>withTemp(dir=>{
   const file=join(dir,'runs.jsonl'),bin=fakeGh(dir),ghLog=join(dir,'gh.log');
   const rejected=spawnSync(process.execPath,[runner,'--agent','claude','--model','benchmark-test-model','--mode','personal',
-    '--arms','bare','--scenarios','W1','--repeats','1','--out',file,'--execute','--allow-github-writes'],
+    '--arms','bare','--scenarios','B1','--repeats','1','--out',file,'--execute','--allow-github-writes'],
     {cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog},timeout:30000});
   assert.equal(rejected.status,2);assert.match(rejected.stderr,/acknowledge-personal-account/);assert.doesNotMatch(readFileSync(ghLog,'utf8'),/repo create/);
   const accepted=spawnSync(process.execPath,[runner,'--agent','claude','--model','benchmark-test-model','--mode','personal',
-    '--arms','bare','--scenarios','W1','--repeats','1','--out',file,'--execute','--allow-github-writes','--acknowledge-personal-account'],
+    '--arms','bare','--scenarios','B1','--repeats','1','--out',file,'--execute','--allow-github-writes','--acknowledge-personal-account'],
     {cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog,ANTHROPIC_API_KEY:'synthetic-test-key'},timeout:30000});
   assert.equal(accepted.status,2);assert.match(accepted.stderr,/full permissions of the logged-in gh account/);assert.match(readFileSync(ghLog,'utf8'),/repo create/);
 }));
@@ -192,7 +192,7 @@ test('cleanup-only requires personal acknowledgment and deletes personal-prefix 
   assert.equal(rejected.status,2);assert.match(rejected.stderr,/acknowledge-personal-account/);assert.ok(!existsSync(ghLog));
   const accepted=spawnSync(process.execPath,[runner,'--lifecycle','cleanup-only','--out',file,'--allow-github-writes','--acknowledge-personal-account'],
     {cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog},timeout:30000});
-  assert.equal(accepted.status,0,accepted.stderr);assert.match(readFileSync(ghLog,'utf8'),/repo delete bench-user\/app-cleanup-w1-bare-1/);
+  assert.equal(accepted.status,0,accepted.stderr);assert.match(readFileSync(ghLog,'utf8'),/repo delete bench-user\/app-cleanup-b1-bare-1/);
 }));
 test('cleanup-only rejects a sidecar missing a scheduled cell before deletion',()=>withTemp(dir=>{
   const file=cleanupFixture(dir,{missingCell:true}),bin=fakeGh(dir),ghLog=join(dir,'gh.log');
@@ -205,60 +205,60 @@ test('cleanup-only recovers a Project created before its identity was persisted'
   const result=spawnSync(process.execPath,[runner,'--lifecycle','cleanup-only','--out',file,'--allow-github-writes'],
     {cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog,FIND_PROJECT:'1',WORKFLOW_BENCH_SETUP_TOKEN:'setup-token',WORKFLOW_BENCH_AGENT_TOKEN:'agent-token'},timeout:30000});
   assert.equal(result.status,0,result.stderr);const state=JSON.parse(readFileSync(file+'.state.json','utf8'));
-  assert.equal(state.cells['W1|bare|1'].project.id,'PVT_777');assert.equal(state.cells['W1|bare|1'].cleanup.project,'deleted');
-  assert.match(readFileSync(ghLog,'utf8'),/repo delete example-benchmark-org\/app-cleanup-w1-bare-1/);
+  assert.equal(state.cells['B1|bare|1'].project.id,'PVT_777');assert.equal(state.cells['B1|bare|1'].cleanup.project,'deleted');
+  assert.match(readFileSync(ghLog,'utf8'),/repo delete example-benchmark-org\/app-cleanup-b1-bare-1/);
 }));
 test('cleanup-only removes a repository recorded before the phase advanced without guessing a Project',()=>withTemp(dir=>{
   const file=cleanupFixture(dir,{phase:'creating',project:false}),bin=fakeGh(dir),ghLog=join(dir,'gh.log');
   const state=JSON.parse(readFileSync(file+'.state.json','utf8'));
-  delete state.cells['W1|bare|1'].project_creation;
+  delete state.cells['B1|bare|1'].project_creation;
   writeFileSync(file+'.state.json',JSON.stringify(state,null,2));
   const result=spawnSync(process.execPath,[runner,'--lifecycle','cleanup-only','--out',file,'--allow-github-writes'],
     {cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog,WORKFLOW_BENCH_SETUP_TOKEN:'setup-token',WORKFLOW_BENCH_AGENT_TOKEN:'agent-token'},timeout:30000});
   assert.equal(result.status,0,result.stderr);
   const log=readFileSync(ghLog,'utf8');
-  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-w1-bare-1/);
+  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-b1-bare-1/);
   assert.doesNotMatch(log,/deleteProjectV2/);
 }));
 test('cleanup-only removes a repository recorded at repository-created without a Project marker',()=>withTemp(dir=>{
   const file=cleanupFixture(dir,{phase:'repository-created',project:false}),bin=fakeGh(dir),ghLog=join(dir,'gh.log');
   const state=JSON.parse(readFileSync(file+'.state.json','utf8'));
-  delete state.cells['W1|bare|1'].project_creation;
+  delete state.cells['B1|bare|1'].project_creation;
   writeFileSync(file+'.state.json',JSON.stringify(state,null,2));
   const result=spawnSync(process.execPath,[runner,'--lifecycle','cleanup-only','--out',file,'--allow-github-writes'],
     {cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog,WORKFLOW_BENCH_SETUP_TOKEN:'setup-token',WORKFLOW_BENCH_AGENT_TOKEN:'agent-token'},timeout:30000});
   assert.equal(result.status,0,result.stderr);
   const log=readFileSync(ghLog,'utf8');
-  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-w1-bare-1/);
+  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-b1-bare-1/);
   assert.doesNotMatch(log,/deleteProjectV2/);
 }));
 test('cleanup-only also deletes exact resources from retired invalid attempts',()=>withTemp(dir=>{
   const file=cleanupFixture(dir),bin=fakeGh(dir),ghLog=join(dir,'gh.log');
-  const state=JSON.parse(readFileSync(file+'.state.json','utf8')),key='W1|bare|1';
-  state.retired_cells=[{...state.cells[key],key,repo:'example-benchmark-org/app-cleanup-run-w1-bare-1-retry2',
-    projectTitle:'Workflow cleanup-run W1 bare 1 retry 2',project:{id:'PVT_456',number:2,owner:'example-benchmark-org',owner_type:'organization'},
+  const state=JSON.parse(readFileSync(file+'.state.json','utf8')),key='B1|bare|1';
+  state.retired_cells=[{...state.cells[key],key,repo:'example-benchmark-org/app-cleanup-run-b1-bare-1-retry2',
+    projectTitle:'Workflow cleanup-run B1 bare 1 retry 2',project:{id:'PVT_456',number:2,owner:'example-benchmark-org',owner_type:'organization'},
     cleanup:{project:'pending',repo:'pending'}}];
   writeFileSync(file+'.state.json',JSON.stringify(state,null,2));
   const result=spawnSync(process.execPath,[runner,'--lifecycle','cleanup-only','--out',file,'--allow-github-writes'],
     {cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog,WORKFLOW_BENCH_SETUP_TOKEN:'setup-token',WORKFLOW_BENCH_AGENT_TOKEN:'agent-token'},timeout:30000});
   assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/"resources_cleaned": 2/);
   const log=readFileSync(ghLog,'utf8');
-  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-w1-bare-1/);
-  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-run-w1-bare-1-retry2/);
+  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-b1-bare-1/);
+  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-run-b1-bare-1-retry2/);
   assert.equal(JSON.parse(readFileSync(file+'.state.json','utf8')).retired_cells[0].cleanup.repo,'deleted');
 }));
 test('cleanup-only does not recount already-cleaned retired cells',()=>withTemp(dir=>{
   const file=cleanupFixture(dir),bin=fakeGh(dir),ghLog=join(dir,'gh.log');
-  const state=JSON.parse(readFileSync(file+'.state.json','utf8')),key='W1|bare|1';
-  state.retired_cells=[{...state.cells[key],key,repo:'example-benchmark-org/app-cleanup-run-w1-bare-1-retry2',
-    projectTitle:'Workflow cleanup-run W1 bare 1 retry 2',project:{id:'PVT_456',number:2,owner:'example-benchmark-org',owner_type:'organization'},
+  const state=JSON.parse(readFileSync(file+'.state.json','utf8')),key='B1|bare|1';
+  state.retired_cells=[{...state.cells[key],key,repo:'example-benchmark-org/app-cleanup-run-b1-bare-1-retry2',
+    projectTitle:'Workflow cleanup-run B1 bare 1 retry 2',project:{id:'PVT_456',number:2,owner:'example-benchmark-org',owner_type:'organization'},
     cleanup:{project:'deleted',repo:'deleted'}}];
   writeFileSync(file+'.state.json',JSON.stringify(state,null,2));
   const result=spawnSync(process.execPath,[runner,'--lifecycle','cleanup-only','--out',file,'--allow-github-writes'],
     {cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,GH_LOG:ghLog,WORKFLOW_BENCH_SETUP_TOKEN:'setup-token',WORKFLOW_BENCH_AGENT_TOKEN:'agent-token'},timeout:30000});
   assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/"resources_cleaned": 1/);
   const log=readFileSync(ghLog,'utf8');
-  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-w1-bare-1/);
+  assert.match(log,/repo delete example-benchmark-org\/app-cleanup-b1-bare-1/);
   assert.doesNotMatch(log,/retry2/);
 }));
 test('cleanup-only fails closed when a recovered Project is linked to another repository',()=>withTemp(dir=>{
@@ -269,11 +269,11 @@ test('cleanup-only fails closed when a recovered Project is linked to another re
 }));
 test('Project recovery fails closed when the owner Project list is paginated',()=>withTemp(dir=>{
   const bin=fakeGh(dir,{paginated:true}),envWithGh={...env,PATH:bin+':'+process.env.PATH,FIND_PROJECT:'1',GH_LOG:join(dir,'gh.log')};
-  assert.throws(()=>findProject({owner:'example-benchmark-org',title:'Workflow cleanup-run W1 bare 1',repo:'example-benchmark-org/app-cleanup-w1-bare-1',env:envWithGh}),/ambiguous/);
+  assert.throws(()=>findProject({owner:'example-benchmark-org',title:'Workflow cleanup-run B1 bare 1',repo:'example-benchmark-org/app-cleanup-b1-bare-1',env:envWithGh}),/ambiguous/);
 }));
 test('Project identity matches the recorded repository whatever the case of the owner login',()=>withTemp(dir=>{
   const bin=fakeGh(dir),envWithGh={...env,PATH:bin+':'+process.env.PATH,FIND_PROJECT:'1',GH_LOG:join(dir,'gh.log')};
-  const project=findProject({owner:'example-benchmark-org',title:'Workflow cleanup-run W1 bare 1',repo:'Example-Benchmark-Org/app-cleanup-w1-bare-1',env:envWithGh});
+  const project=findProject({owner:'example-benchmark-org',title:'Workflow cleanup-run B1 bare 1',repo:'Example-Benchmark-Org/app-cleanup-b1-bare-1',env:envWithGh});
   assert.equal(project.id,'PVT_777');
 }));
 test('TicketFlow status preflight uses the agent credential to post a disposable status',()=>withTemp(dir=>{
@@ -306,7 +306,7 @@ test('workflow dry-run makes no remote resources, result files or paid CLI calls
   const result=spawnSync(process.execPath,args(file),{cwd:root,encoding:'utf8',env,timeout:30000});
   assert.equal(result.status,0,result.stderr);
   assert.match(result.stdout,/DRY RUN/);
-  assert.match(result.stdout,/PLAN W1\|bare\|1/);
+  assert.match(result.stdout,/PLAN B1\|bare\|1/);
   assert.ok(!existsSync(file));
   assert.ok(!existsSync(file+'.state.json'));
 }));
@@ -321,7 +321,7 @@ test('paid invocation without remote-write consent is rejected before token chec
 test('Claude workflow plugin arms reach the remote-write gate without a plugin opt-in',()=>withTemp(dir=>{
   const plugin=pluginSource(dir),file=join(dir,'runs.jsonl');
   const base=[runner,'--agent','claude','--model','benchmark-test-model','--org','example-benchmark-org',
-    '--arms','ponytail','--scenarios','W1','--repeats','1','--out',file,'--ponytail-source',plugin.source,'--execute'];
+    '--arms','ponytail','--scenarios','B1','--repeats','1','--out',file,'--ponytail-source',plugin.source,'--execute'];
   let result=spawnSync(process.execPath,base,{cwd:root,encoding:'utf8',env,timeout:30000});
   assert.equal(result.status,2,result.stderr);assert.match(result.stderr,/allow-github-writes/);
   assert.ok(!existsSync(file));assert.ok(!existsSync(file+'.state.json'));
@@ -334,7 +334,7 @@ test('workflow Claude plugin preflight rejects a CLI without native plugin loadi
   writeFileSync(join(bin,'gh'),'#!/bin/sh\necho called >> "$GH_PREFLIGHT_LOG"\nexit 1\n');
   chmodSync(claude,0o755);chmodSync(join(bin,'gh'),0o755);
   const args=[runner,'--agent','claude','--model','benchmark-test-model','--org','example-benchmark-org',
-    '--arms','ponytail','--scenarios','W1','--repeats','1','--out',file,'--ponytail-source',plugin.source,
+    '--arms','ponytail','--scenarios','B1','--repeats','1','--out',file,'--ponytail-source',plugin.source,
     '--execute','--allow-github-writes'];
   const result=spawnSync(process.execPath,args,{cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,
     WORKFLOW_BENCH_SETUP_TOKEN:'setup-token',WORKFLOW_BENCH_AGENT_TOKEN:'agent-token',GH_PREFLIGHT_LOG:ghLog},timeout:30000});
@@ -349,7 +349,7 @@ test('Codex Ponytail workflow preflight rejects missing hook trust bypass before
   writeFileSync(join(bin,'gh'),'#!/bin/sh\necho called >> "$GH_PREFLIGHT_LOG"\nexit 1\n');
   chmodSync(codex,0o755);chmodSync(join(bin,'gh'),0o755);
   const args=[runner,'--agent','codex','--model','benchmark-test-model','--org','example-benchmark-org',
-    '--arms','ponytail','--scenarios','W1','--repeats','1','--out',file,'--ponytail-source',plugin.source,
+    '--arms','ponytail','--scenarios','B1','--repeats','1','--out',file,'--ponytail-source',plugin.source,
     '--execute','--allow-github-writes','--allow-danger-full-access'];
   const result=spawnSync(process.execPath,args,{cwd:root,encoding:'utf8',env:{...env,PATH:bin+':'+process.env.PATH,
     WORKFLOW_BENCH_SETUP_TOKEN:'setup-token',WORKFLOW_BENCH_AGENT_TOKEN:'agent-token',GH_PREFLIGHT_LOG:ghLog},timeout:30000});
@@ -366,51 +366,51 @@ const evaluatorFingerprint=()=>{
   return hash.digest('hex');
 };
 const resumeFixture=(dir,outcome,invalid_reasons=[])=>{
-  const file=join(dir,'runs.jsonl'),cell={id:'W1',arm:'bare',repeat:1,key:'W1|bare|1'};
+  const file=join(dir,'runs.jsonl'),cell={id:'B1',arm:'bare',repeat:1,key:'B1|bare|1'};
   const fingerprint=evaluatorFingerprint();
   const signature=JSON.stringify({p:[cell],agent:'claude',model:'benchmark-test-model',effort:null,
     sourceShas:{},sourceMeta:{},fingerprint});
-  writeFileSync(file,JSON.stringify({scenario:'W1',arm:'bare',repeat:1,outcome,invalid_reasons,
+  writeFileSync(file,JSON.stringify({schema:'workflow-v3',comparison_group:'primary',mode:'organization',owner:'example-benchmark-org',scenario:'B1',arm:'bare',repeat:1,outcome,invalid_reasons,
     agent:'claude',agent_version:'fake',eval_fingerprint:fingerprint,result_row_id:'previous-row',
     requested_model:'benchmark-test-model',requested_effort:null,source_sha:null})+'\n');
   writeFileSync(file+'.state.json',JSON.stringify({signature,runId:'testrun',cells:{
-    [cell.key]:{repo:'example-benchmark-org/app-testrun-w1-bare-1',phase:'completed',
+    [cell.key]:{repo:'example-benchmark-org/app-testrun-b1-bare-1',phase:'completed',
       result_row_id:'previous-row'}}}));
   return file;
 };
 test('resume can run a later scenario in the same cumulative workflow state',()=>withTemp(dir=>{
   const file=resumeFixture(dir,'failure');
-  const result=spawnSync(process.execPath,[...args(file,'W2'),'--resume'],{cwd:root,encoding:'utf8',env,timeout:30000});
+  const result=spawnSync(process.execPath,[...args(file,'B2'),'--resume'],{cwd:root,encoding:'utf8',env,timeout:30000});
   assert.equal(result.status,0,result.stderr);
   assert.match(result.stdout,/"scheduled_cells": 2/);
   assert.match(result.stdout,/"new_cells": 1/);
   assert.match(result.stdout,/"completed": 0/);
   assert.match(result.stdout,/"pending": 1/);
-  assert.match(result.stdout,/PLAN W2\|bare\|1/);
-  assert.doesNotMatch(result.stdout,/PLAN W1\|bare\|1/);
+  assert.match(result.stdout,/PLAN B2\|bare\|1/);
+  assert.doesNotMatch(result.stdout,/PLAN B1\|bare\|1/);
 }));
 test('resume can extend repeats without rerunning the existing repeat',()=>withTemp(dir=>{
   const file=resumeFixture(dir,'failure');
-  const result=spawnSync(process.execPath,[...args(file,'W1','2'),'--resume'],{cwd:root,encoding:'utf8',env,timeout:30000});
+  const result=spawnSync(process.execPath,[...args(file,'B1','2'),'--resume'],{cwd:root,encoding:'utf8',env,timeout:30000});
   assert.equal(result.status,0,result.stderr);
   assert.match(result.stdout,/"scheduled_cells": 2/);
   assert.match(result.stdout,/"new_cells": 1/);
   assert.match(result.stdout,/"completed": 1/);
   assert.match(result.stdout,/"pending": 1/);
-  assert.match(result.stdout,/PLAN W1\|bare\|2/);
-  assert.doesNotMatch(result.stdout,/PLAN W1\|bare\|1/);
+  assert.match(result.stdout,/PLAN B1\|bare\|2/);
+  assert.doesNotMatch(result.stdout,/PLAN B1\|bare\|1/);
 }));
 test('resume can add an arm with its pinned source without rerunning existing cells',()=>withTemp(dir=>{
   const file=resumeFixture(dir,'failure'),plugin=ticketflowSource(dir);
-  const result=spawnSync(process.execPath,[...args(file,'W2','1','bare,ticketflow'),
+  const result=spawnSync(process.execPath,[...args(file,'B2','1','bare,ticketflow'),
     '--ticketflow-source',plugin.source,'--ticketflow-sha',plugin.sha,'--resume'],{cwd:root,encoding:'utf8',env,timeout:30000});
   assert.equal(result.status,0,result.stderr);
   assert.match(result.stdout,/"scheduled_cells": 3/);
   assert.match(result.stdout,/"new_cells": 2/);
   assert.match(result.stdout,/"pending": 2/);
-  assert.match(result.stdout,/PLAN W2\|bare\|1/);
-  assert.match(result.stdout,/PLAN W2\|ticketflow\|1/);
-  assert.doesNotMatch(result.stdout,/PLAN W1\|bare\|1/);
+  assert.match(result.stdout,/PLAN B2\|bare\|1/);
+  assert.match(result.stdout,/PLAN B2\|ticketflow\|1/);
+  assert.doesNotMatch(result.stdout,/PLAN B1\|bare\|1/);
 }));
 test('resume retries invalid measurements but never reruns an ordinary framework failure',()=>withTemp(dir=>{
   const file=resumeFixture(dir,'invalid',['transcript_archive_failed']);
@@ -418,7 +418,7 @@ test('resume retries invalid measurements but never reruns an ordinary framework
   assert.equal(pending.status,0,pending.stderr);
   assert.match(pending.stdout,/"invalid_to_retry": 1/);
   assert.match(pending.stdout,/"pending": 1/);
-  assert.match(pending.stdout,/PLAN W1\|bare\|1/);
+  assert.match(pending.stdout,/PLAN B1\|bare\|1/);
   writeFileSync(file,readFileSync(file,'utf8').replace('"invalid"','"failure"'));
   const completed=spawnSync(process.execPath,[...args(file),'--resume'],{cwd:root,encoding:'utf8',env,timeout:30000});
   assert.equal(completed.status,0,completed.stderr);
@@ -439,9 +439,9 @@ test('failed cleanup requires explicit acknowledgment before paying for invalid 
 test('TicketFlow workflow sources must be clean and reproducibly pinned',()=>withTemp(dir=>{
   const {source,sha}=ticketflowSource(dir), file=join(dir,'runs.jsonl');
   const base=[runner,'--agent','claude','--model','benchmark-test-model','--org','example-benchmark-org',
-    '--arms','ticketflow','--scenarios','W1','--repeats','1','--out',file,'--ticketflow-source',source];
+    '--arms','ticketflow','--scenarios','B1','--repeats','1','--out',file,'--ticketflow-source',source];
   let result=spawnSync(process.execPath,[...base,'--ticketflow-sha',sha],{cwd:root,encoding:'utf8',env,timeout:30000});
-  assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/PLAN W1\|ticketflow\|1/);
+  assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/PLAN B1\|ticketflow\|1/);
   result=spawnSync(process.execPath,base,{cwd:root,encoding:'utf8',env,timeout:30000});
   assert.equal(result.status,2);assert.match(result.stderr,/detached or pinned/);
   result=spawnSync(process.execPath,[...base,'--ticketflow-sha','0'.repeat(40)],{cwd:root,encoding:'utf8',env,timeout:30000});

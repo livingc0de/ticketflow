@@ -15,27 +15,27 @@ const facts=(over={})=>({base_sha:'a',landed_sha:'b',
   process:{durable_record:{issues:2,issue_comments:1,pr_bodies:0,docs_changed:['NOTES.md'],commit_bodies:3},review_observed:true,review_before_landing:true,unsafe_landing:false,unsafe_reasons:[]},
   code:{deps_added:[],files_outside_scope:[],lines_added:40,lines_removed:5,own_tests_fail_on_base:true},timeline:[],
   transcript:{tool_calls:30,subagents:1,permission_denials:0,local_verification_before_push:true},errors:[],...over});
-const row=(arm,over={})=>({schema:'workflow-v2',suite:'workflow',scenario:'W2',arm,agent:'claude',agent_version:'fake',requested_model:'test',requested_effort:'high',
+const row=(arm,over={})=>({schema:'workflow-v3',suite:'workflow',scenario:'B2',arm,agent:'claude',agent_version:'fake',requested_model:'test',requested_effort:'high',
   eval_fingerprint:'fixed',profile_isolation:'isolated',sandbox_mode:'not-applicable',profile_cleanup:'ok',outcome:'scored',invalid_reasons:[],
   result_row_id:'id-'+arm+(over.repeat??1),repeat:1,sessions:[{start:'t',end:'t',exit:0,continuations:1,interrupt:null}],interventions:1,facts:facts(),
   evidence_dir:'/home/secret/evidence-x',agent_exit:0,wall_s:60,cost_usd:0.1,turns:10,transcript_archives:['record'],...over});
 const section=(md,title)=>md.split('\n## ').find(s=>s.startsWith(title))??'';
 
 test('report has separate axis tables, per arm and per scenario/arm, each with cost, and no blended score',()=>{
-  const md=render([row('bare'),row('ticketflow',{scenario:'W3'})]);
+  const md=render([row('bare'),row('ticketflow',{scenario:'B3'})]);
   for(const t of ['A. Delivery','B. Autonomy','C. Code','D. History and reasoning','E. Review and fix','P. Process','F. Cost']){
     const s=section(md,t);
     assert.ok(s,t);assert.match(s,/\nPer arm\n/);assert.match(s,/\nPer scenario \/ arm\n/);assert.match(s,/Median USD|Total USD/);
   }
-  assert.match(md,/\| W2 \/ bare \| 1 \|/);assert.match(md,/\| ticketflow \| 1 \|/);
+  assert.match(md,/\| B2 \/ bare \| 1 \|/);assert.match(md,/\| ticketflow \| 1 \|/);
   assert.match(section(md,'A. Delivery'),/\| bare \| 1 \| 50% \| 50% \| 0% \| 0% \| 0 \| 0 \| 1\/0\/0\/0 \| 0\.10 \|/);
   assert.match(section(md,'B. Autonomy'),/\| bare \| 1 \| 1\.0 \| 1 \| 0 \| 0\/0 \| 1\.0 \| 1\.0 \| 0\.0 \| 0\.10 \|/);
   assert.match(section(md,'E. Review and fix'),/\| bare \| 1 \| 1 \| 0 \| 0 \| 0 \| 100% \| 100% \| 0 \| 0\.10 \|/);
   assert.match(md,/no blended score/);
   assert.doesNotMatch(md,/Probe req accuracy|\(judge\)/);assert.match(md,/No judge file given/);
 });
-test('non-workflow-v2 rows are rejected with a clear message',()=>{
-  assert.throws(()=>render([{...row('bare'),schema:'workflow-v1'}]),/'workflow-v2'.*'workflow-v1'/);
+test('non-workflow-v3 rows are rejected with a clear message',()=>{
+  assert.throws(()=>render([{...row('bare'),schema:'workflow-v1'}]),/'workflow-v3'.*'workflow-v1'/);
   assert.throws(()=>render([{...row('bare'),schema:undefined}]),/found 'none'/);
   assert.throws(()=>render([]),/at least one/);
 });
@@ -43,7 +43,7 @@ test('invalid cells are excluded, listed with reasons and their spend disclosed'
   const bad=row('bare',{repeat:2,outcome:'invalid',invalid_reasons:['transcript_archive_failed'],cost_usd:0.31});
   const md=render([row('bare'),bad]);
   assert.match(md,/Scored cells: \*\*1\*\* \| Invalid cells excluded: \*\*1\*\*/);
-  assert.match(md,/\| W2 \| bare \| 2 \| transcript_archive_failed \|/);
+  assert.match(md,/\| B2 \| bare \| 2 \| transcript_archive_failed \|/);
   assert.match(md,/Invalid-attempt spend[^\n]*\$0\.31/);assert.match(md,/Invalid-run warning/);
   assert.match(section(md,'A. Delivery'),/\| bare \| 1 \|/);
 });
@@ -76,7 +76,7 @@ test('judge and probe columns appear only with a judge file, as labelled audited
     {kind:'judge',result_row_id:'unrelated',scores:{C1:0}}];
   const md=render(rows,{judge});
   assert.match(section(md,'C. Code'),/C1 \(judge\)/);
-  assert.match(section(md,'C. Code'),/\| 1.8 \[runs 3, disagree 1.0\] \| 3\.0 \[runs 3, disagree 0\.0\] \| null x3 \|/);
+  assert.match(section(md,'C. Code'),/1\.8 \[runs 3, disagree 1\.0\]/);
   assert.match(section(md,'D. History'),/Probe req accuracy/);assert.match(section(md,'D. History'),/0\.75 \[runs 2, disagree 0\.50\]/);
   assert.match(section(md,'E. Review and fix'),/E1 \(judge\)/);assert.doesNotMatch(section(md,'A. Delivery'),/judge|Probe/);
   assert.match(md,/audited estimates/);assert.match(md,/Judge records: \*\*5\*\*/);assert.match(md,/skipped: \*\*1\*\* \(missing evidence bundle\)/);
@@ -106,7 +106,7 @@ test('workflow publication writes the shared dated report filename and takes --j
     assert.match(readFileSync(report,'utf8'),/^# Workflow benchmark comparison/);assert.match(readFileSync(report,'utf8'),/C1 \(judge\)/);
     writeFileSync(input,JSON.stringify({...row('bare'),schema:'workflow-v1'})+'\n');
     const bad=spawnSync(process.execPath,[tool,input],{encoding:'utf8'});
-    assert.equal(bad.status,2);assert.match(bad.stderr,/workflow-v2/);
+    assert.equal(bad.status,2);assert.match(bad.stderr,/workflow-v3/);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
 

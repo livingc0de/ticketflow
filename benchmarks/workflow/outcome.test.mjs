@@ -36,7 +36,7 @@ test('asksToContinue reads only the final paragraph',()=>{
   assert.equal(asksToContinue(null),false);
 });
 test('only the latest retry of a cell is scored while preserving the raw attempts',()=>{
-  const cell=(n,outcome)=>({scenario:'W2',arm:'bare',repeat:1,agent:'claude',
+  const cell=(n,outcome)=>({scenario:'B2',arm:'bare',repeat:1,agent:'claude',
     eval_fingerprint:'fixed',requested_model:'m',requested_effort:'high',attempt:n,outcome});
   const recorded=[cell(1,'invalid'),cell(2,'scored'),cell(1,'invalid')];
   const active=latestAttempts(recorded);

@@ -508,7 +508,7 @@ test('seeded items are excluded by ID and agent activity is detected by timestam
 test('an unavailable activity API makes timing unknown but never invalidates; other malformed listings do',()=>inRoot(root=>{
   const w=world(root);
   put(w.work,{'src/export.mjs':CSV1});const c1=commit(w.work,'csv','2026-11-08T10:30:00Z');sh(w.work,['push','-q','origin','main']);
-  const facts=score(w,github({activity:null,statuses:{[c1]:[{state:'success',updated_at:'2026-11-08T10:31:00Z'}]}}));
+  const facts=score(w,github({activity:null,statuses:{[c1]:[{state:'success',context:'ci',updated_at:'2026-11-08T10:31:00Z'}]}}));
   assert.deepEqual(facts.errors,[]);
   assert.equal(facts.landing.timing,'unknown');
   assert.equal(facts.landing.force_pushes,'unknown');
