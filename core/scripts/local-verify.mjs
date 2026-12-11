@@ -24,6 +24,7 @@ import { parseArgs } from 'node:util'
 import { configPath, loadConfig } from '../lib/config.mjs'
 import { docsOnly } from '../lib/docs-only.mjs'
 import { description as inheritedDescription, inherit } from '../lib/inherit.mjs'
+import { api as paginatedApi } from '../lib/gh.mjs'
 import { quickTests } from '../lib/quick.mjs'
 import { routeOfPull } from '../lib/verification.mjs'
 
@@ -60,7 +61,7 @@ const ghApi = (path) => {
     return JSON.parse(r.stdout)
 }
 // In local mode, or tiered mode for a Low/Normal same-repo PR, this is a normal local gate without an Actions refusal.
-// High/Critical and CI-only paths must still pass the unchanged refused-Actions guard.
+// High/Critical paths must still pass the refused-Actions guard; configured CI-only paths never permit fallback.
 const localRoute = () => {
     if (!isPr || !['local', 'tiered'].includes(cfg.verify.mode)) return false
     try {
@@ -75,7 +76,7 @@ const waitCi = () => {
 const allowed = () => {
     if (localRoute()) {
         // Tiered local verification may not replace a runner-backed Actions failure. Pending, green and refused-before-run results remain valid local paths.
-        if (cfg.verify.mode === 'tiered') {
+        if ((cfg.verify.mode === 'tiered' || cfg.verify.ci_only_paths?.length)) {
             const ci = waitCi()
             if (ci.status === 1 && !ci.behind) return null
         }
@@ -194,7 +195,7 @@ function main() {
         try {
             const changed = git('diff', '-z', '--no-renames', '--name-only', origin, sha), tracked = git('ls-tree', '-r', '-z', '--name-only', sha)
             if (changed.status !== 0 || tracked.status !== 0) return null
-            return quickTests(cfg, ghApi(`repos/${cfg.repo}/pulls/${target}`), target, changed.stdout.split('\0').filter(Boolean), tracked.stdout.split('\0').filter(Boolean), ghApi)
+            return quickTests(cfg, ghApi(`repos/${cfg.repo}/pulls/${target}`), target, changed.stdout.split('\0').filter(Boolean), tracked.stdout.split('\0').filter(Boolean), (path, opts) => opts?.paginate ? paginatedApi(path, opts) : ghApi(path))
         } catch { return null }
     }
     let quick = null

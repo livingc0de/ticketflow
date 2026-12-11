@@ -37,7 +37,7 @@ export function inherit(api, cfg, pr, head) {
     const gate = (sha) => get(`commits/${sha}/status?per_page=100`).statuses.find((s) => s.context === cfg.gate.context)
     const validFiles = (files) => Array.isArray(files) && files.length < CAP && files.every((f) => typeof f?.filename === 'string' && f.filename.length > 0)
     const docs = (files) => validFiles(files) && docsOnly(names(files), cfg)
-    const ciFiles = [...CI_FILE_FLOOR, ...cfg.gate.ci_files]
+    const ciFiles = [...CI_FILE_FLOOR, ...cfg.gate.ci_files, ...(cfg.verify?.ci_only_paths ?? [])]
 
     if (prHead() !== head) return { no: `not the head of a pull request into ${base}` }
     const main = baseHead()

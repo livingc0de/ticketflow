@@ -31,6 +31,12 @@
 - Measure integrated functional delivery, independent quality and regression checks, first-pass and audit results, rework, verification, autonomy, traceability, review discipline and per-session resource usage. Require equivalent complete quality-checked delivery before comparing efficiency savings; disclose missing evidence and failed cells.
 - Add reusable application fixtures, comparison groups, normalized usage metrics, checkpoint evaluation and regression tests. Benchmarks remain maintainer-only and paid evaluations are opt-in. No new measured savings or ranking is claimed.
 
+### General Repository Compatibility
+
+- Add optional CI-only path rules for real full Actions verification, including renames and refusal handling, and risk-based review for explicitly authorized ticketless PRs.
+- Allow repositories to move full verification ahead of merge when quick selection would otherwise require a post-merge run; preserve fast covered changes and existing defaults.
+- Check shared external resources during parallel orchestration and verify repository-owned integration tests during sync. Cover representative consumer configurations with synthetic regression fixtures.
+
 ### Documentation and Maintenance
 
 - Extend the README and version-matched user, agent, developer, configuration, command, extension, upgrade and practice guides. Add an on-demand modular architecture reference with practical examples.

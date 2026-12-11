@@ -88,7 +88,7 @@ export function laneOfPull(cfg, pull, pr) {
     const issues = tickets.map((n) => [n, api(`repos/${cfg.repo}/issues/${n}`)])
     const labels = issues.flatMap(([, i]) => i.labels.map((l) => l.name ?? l))
     const lane = minimumLane(files, labels, cfg)
-    const extra = [...(tickets.length ? [] : ['no "Ticket #N" in the PR title or body']), ...issues.filter(([, i]) => i.pull_request).map(([n]) => `#${n} is a pull request, not a ticket`), ...(files.length === pull.changed_files ? [] : ['the file list is incomplete'])]
+    const extra = [...(tickets.length || cfg.ticketless_policy === 'risk-based' ? [] : ['no "Ticket #N" in the PR title or body']), ...issues.filter(([, i]) => i.pull_request).map(([n]) => `#${n} is a pull request, not a ticket`), ...(files.length === pull.changed_files ? [] : ['the file list is incomplete'])]
     const partial = files.length !== pull.changed_files   // an incomplete list hides the size and the paths: the class goes up
     const reviewer = { cls: partial || lane.reviewer.cls === 'strong' ? 'strong' : 'standard', why: [...lane.reviewer.why, ...(partial ? ['the file list is incomplete'] : [])] }
     const flow = flowOf(cfg, issues.map(([, i]) => i.labels.map((l) => l.name ?? l)))   // a pull request that names no ticket runs the advanced flow

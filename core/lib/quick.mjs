@@ -17,6 +17,7 @@ import { parseArgs } from 'node:util'
 import { configPath, DEFAULT_ALWAYS_REVIEW, loadConfig } from './config.mjs'
 import { docsOnly } from './docs-only.mjs'
 import { api } from './gh.mjs'
+import { requiresRealCI } from './verification.mjs'
 import { alwaysReviewHit, codeFiles, flowOf, names, TEST, TEST_FILE, tierOf, ticketsOf } from './risk.mjs'
 
 // a test file proper: test_*, *.test.*, *_spec.*, ...; a path in a tests directory that is not one (a helper, a fixture) is shared support
@@ -58,10 +59,21 @@ export function quickTests(cfg, pull, pr, changed, tracked, read = api) {
     if (cfg.verify.quick_command === null || cfg.mode === 'off') return null
     const tickets = ticketsOf(pull)
     if (!tickets.length) return null
-    const perTicket = tickets.map((n) => read(`repos/${cfg.repo}/issues/${n}`).labels.map((l) => l.name ?? l))
+    const perTicket = tickets.map((n) => {
+        const issue = read(`repos/${cfg.repo}/issues/${n}`)
+        if (issue.pull_request || !Array.isArray(issue.labels)) throw new Error('unreadable ticket')
+        return issue.labels.map((l) => l.name ?? l)
+    })
     if (flowOf(cfg, perTicket) !== 'quick') return null
     const sel = selectTests(changed, tracked, cfg)
-    return sel.ok ? sel : null
+    if (!sel.ok) return null
+    if (cfg.verify.ci_only_paths?.some((re) => changed.some((n) => re.test(n)))) return null
+    if (cfg.verify.full_before_merge || cfg.verify.ci_only_paths?.length) {
+        const files = read(`repos/${cfg.repo}/pulls/${pr}/files`, { paginate: true })
+        if (!Array.isArray(files) || !Number.isSafeInteger(pull.changed_files) || files.length !== pull.changed_files || files.some((f) => typeof f?.filename !== 'string' || !f.filename || (f.status === 'renamed' && !f.previous_filename)) || requiresRealCI(cfg, pull, files)) return null
+        if (cfg.verify.full_before_merge && fullRunReasons(files, perTicket.flat(), cfg, selectTests(files.flatMap(names), tracked, cfg)).length) return null
+    }
+    return sel
 }
 
 /**
@@ -91,6 +103,17 @@ export function fullRunReasons(files, labels, cfg, selection) {
     const uncovered = [...selection.unmatched, ...stubbed]
     if (uncovered.length) out.push(`code without a matching existing test: ${uncovered.slice(0, 5).join(', ')}`)
     return [...new Set(out)]
+}
+
+/** Revalidate a quick status against current policy at wait and merge; no extra tree read unless opted in. */
+export function quickGateAllowed(cfg, pull, found, read = api) {
+    if (found.flow !== 'quick') return false
+    if (requiresRealCI(cfg, pull, found.files)) return false
+    if (!cfg.verify.full_before_merge) return true
+    if (!Array.isArray(found.files) || !Number.isSafeInteger(pull.changed_files) || found.files.length !== pull.changed_files || found.files.some((f) => typeof f?.filename !== 'string' || !f.filename || (f.status === 'renamed' && !f.previous_filename))) return false
+    const tree = read(`repos/${cfg.repo}/git/trees/${pull.head.sha}?recursive=1`)
+    if (tree.truncated || !Array.isArray(tree.tree)) return false
+    return fullRunReasons(found.files, found.labels, cfg, selectTests(found.files.flatMap(names), tree.tree.filter((t) => t.type === 'blob').map((t) => t.path), cfg)).length === 0
 }
 
 const isMain = () => { try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href } catch { return false } }

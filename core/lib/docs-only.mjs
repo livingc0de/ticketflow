@@ -17,7 +17,7 @@ import { configPath, loadConfig, NEVER_DOCS } from './config.mjs'
 const CONTROL = /[\u0000-\u001f\u007f]/
 
 export const docsOnly = (paths, cfg) => {
-    const code = [...NEVER_DOCS, ...cfg.docs_only.code]
+    const code = [...NEVER_DOCS, ...cfg.docs_only.code, ...(cfg.verify?.ci_only_paths ?? [])]
     return paths.length > 0 && paths.every((p) => cfg.docs_only.docs.some((r) => r.test(p)) && !code.some((r) => r.test(p)) && !CONTROL.test(p))
 }
 

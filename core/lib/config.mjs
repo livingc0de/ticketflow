@@ -125,12 +125,15 @@ const parse = section({
     repo: [repo, REQUIRED],
     default_branch: [ref, REQUIRED],
     mode: [oneOf('advanced', 'quick', 'off'), 'advanced'],
+    ticketless_policy: [oneOf('review', 'risk-based'), 'review'],
     verify: [section({
         mode: [oneOf('ci', 'tiered', 'local'), REQUIRED],
         install: [shellText, ''],
         command: [(v, p) => (str(v, p).trim() === '' ? fail(`${p} must not be blank`) : shellText(v, p)), REQUIRED],
         timeout_min: [int(1, 360), 45],
         quick_command: [orNull(quickCommand), null],
+        ci_only_paths: [list(regex()), []],
+        full_before_merge: [bool, false],
     }), REQUIRED],
     gate: [section({
         context: [gateName, 'CI / Gate'],

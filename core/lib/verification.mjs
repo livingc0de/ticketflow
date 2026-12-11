@@ -20,9 +20,18 @@ export function validGateSource(route, description) {
     return route === 'local' ? localGate(description) : ciGate(description)
 }
 
+/** Configured CI-only paths require a real full Actions run, even in local mode. Unknown metadata cannot waive the policy. */
+export function requiresRealCI(cfg, pull, files) {
+    const patterns = cfg.verify.ci_only_paths ?? []
+    if (!patterns.length) return false
+    return !Number.isSafeInteger(pull?.changed_files) || pull.changed_files < 1 || !Array.isArray(files) || files.length !== pull.changed_files || files.some((f) => typeof f?.filename !== 'string' || !f.filename || (f.status === 'renamed' && (typeof f.previous_filename !== 'string' || !f.previous_filename)) || names(f).some((n) => patterns.some((re) => re.test(n))))
+}
+export const realCIGate = (description = '') => /^Actions run #\d+\b/.test(description) && !/docs only/i.test(description)
+
 /** Pure decision. Tier labels are the policy; only changes to the verification machinery itself override them. */
 export function verificationRoute(cfg, pull, files, issues) {
     if (cfg.mode === 'off') return { route: 'ci', reason: 'mode off' }   // TicketFlow is off: the full suite runs in Actions
+    if (requiresRealCI(cfg, pull, files)) return { route: 'ci', reason: 'configured CI-only paths or incomplete metadata', realCI: true }
     if (cfg.verify.mode === 'local') {
         // Local verification is only safe for heads in the configured repository.
         if (!pull?.head?.repo?.full_name || pull.head.repo.full_name !== pull.base?.repo?.full_name)
@@ -34,7 +43,7 @@ export function verificationRoute(cfg, pull, files, issues) {
     if (!pull?.head?.repo?.full_name || pull.head.repo.full_name !== pull.base?.repo?.full_name)
         return { route: 'ci', reason: 'fork or unavailable head repository' }
     const tickets = ticketsOf(pull)
-    if (!tickets.length || issues.length !== tickets.length || issues.some((x) => !x || x.pull_request || !Array.isArray(x.labels)))
+    if ((!tickets.length && cfg.ticketless_policy !== 'risk-based') || issues.length !== tickets.length || issues.some((x) => !x || x.pull_request || !Array.isArray(x.labels)))
         return { route: 'ci', reason: 'ticket or labels unavailable' }
     if (!Number.isSafeInteger(pull.changed_files) || pull.changed_files < 1 ||
         !Array.isArray(files) || files.length !== pull.changed_files ||
@@ -53,11 +62,12 @@ export function verificationRoute(cfg, pull, files, issues) {
 /** Read the exact PR, file list and named tickets; an unreadable input is never assumed safe for local. */
 export function routeOfPull(cfg, pull, pr, read = api) {
     if (cfg.mode === 'off') return { route: 'ci', reason: 'mode off' }
-    if (cfg.verify.mode === 'local') return verificationRoute(cfg, pull, null, null)
-    if (cfg.verify.mode !== 'tiered') return { route: 'ci', reason: 'configured CI mode' }
+    const configured = Boolean(cfg.verify.ci_only_paths?.length)
+    if (cfg.verify.mode !== 'tiered' && !configured) return verificationRoute(cfg, pull, null, null)
     const tickets = ticketsOf(pull)
-    if (!tickets.length) return { route: 'ci', reason: 'no named ticket' }
+    if (!configured && !tickets.length && cfg.ticketless_policy !== 'risk-based') return { route: 'ci', reason: 'no named ticket' }
     const files = read(`repos/${cfg.repo}/pulls/${pr}/files`, { paginate: true })
+    if (requiresRealCI(cfg, pull, files) || cfg.verify.mode !== 'tiered') return verificationRoute(cfg, pull, files, [])
     const issues = tickets.map((n) => read(`repos/${cfg.repo}/issues/${n}`))
     return verificationRoute(cfg, pull, files, issues)
 }
