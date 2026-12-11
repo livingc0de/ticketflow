@@ -13,7 +13,15 @@
 
 TicketFlow is an **agent-neutral engineering and delivery framework** for GitHub repositories. Tell your coding agent what you want to build, and TicketFlow gives it a consistent way to understand the request, plan the change, implement it, verify the result, handle reviews and hand it back to you.
 
-It combines an engineering method, risk-based orchestration, context architecture and token efficiency in one repository-local toolkit. Use the complete ticket workflow, a lighter quick flow, or just the standalone techniques you need.
+It brings three complementary layers into one repository-local toolkit:
+
+| Layer | What it provides |
+|---|---|
+| Engineering method | Proportional planning, modular design, root-cause debugging, meaningful tests and evidence |
+| Delivery workflow | Optional GitHub tickets, orchestration, implementation, verification, review and handoff |
+| Engineering practices | Opt-in conventions tailored to the project, from configuration and providers to reusable platforms |
+
+Use the complete ticket workflow, a lighter quick flow, or just the standalone techniques you need. Practices do not turn a simple task into an architecture migration.
 
 **Your existing repository. Your preferred agent. Your CI and review tools. No extra hosted service.**
 
@@ -166,15 +174,19 @@ Learning adds **no model calls or external dependencies**. It is disabled by def
 
 ### Optional practices
 
-Enable the conventions that fit your stack, not all of them.
+Enable conventions that fit your product, not all of them. The agent guides you through the choices and explains why each recommendation helps your particular repository; you don't need to understand TicketFlow first.
 
 | Practice | Helps with |
 |---|---|
 | Live verification | Browser flows, screenshots, assertions and deferred checks |
-| Runtime settings | Configurable values, validation and drift |
+| Configuration-driven architecture | Changeable values in typed, validated files, runtime stores or both |
+| Runtime settings | Operator changes without a deploy, safe failure and drift |
 | i18n | Translation and locale-aware behavior |
 | Database | Schema, migrations and data safety |
-| Provider adapters | Replaceable external services |
+| Provider adapters | Strictly isolated external services; change adapter and config, not callers |
+| Integration contracts | Compatible interfaces between independent repositories and services |
+| Reusable engines | Shared processing with consumer-specific profiles and policies |
+| Embedded UI | Host-controlled branding, theme, locale and custom-element/iframe integration |
 | API endpoints | Consistent validation, authorization and errors |
 | UI screens | Reusable UI patterns, responsive behavior and accessibility |
 | Domain guides | Path-scoped product context |
@@ -182,7 +194,7 @@ Enable the conventions that fit your stack, not all of them.
 | Analytics events | Consistent event tracking |
 | Adaptive efficiency | Local session learning and token optimization |
 
-[Complete practices catalog](core/docs/PRACTICES.md)
+[Complete practices catalog](core/docs/PRACTICES.md) · [Modular architecture examples](core/docs/MODULAR-ARCHITECTURE.md)
 
 ## Getting started
 
@@ -209,9 +221,9 @@ Open your repo in the agent and say:
 
 > Set up TicketFlow in this repository.
 
-The setup detects existing code and context structure, test commands, CI, agent instructions and GitHub configuration. It asks about meaningful choices, preserves unowned files, copies a pinned release and prepares the integration for review. GitHub changes and setup landing require your approval.
+The setup detects existing code and context structure, test commands, CI, agent instructions and GitHub configuration. For a blank repository it asks about your intended product and stack. It explains the benefit and trade-off of useful practices, and enables only those you confirm. It preserves unowned files, copies a pinned release and prepares the integration for review. GitHub changes and setup landing require your approval.
 
-Already using TicketFlow? Say **"update TicketFlow"** to prepare a versioned update rather than reinstalling. The features documented on an unreleased branch are not available in a tagged consumer install until released and synced.
+Already using TicketFlow? Say **"configure TicketFlow practices"** to revisit your selection on the installed release, or **"update TicketFlow"** to prepare a versioned update rather than reinstalling. The features documented on an unreleased branch are not available in a tagged consumer install until released and synced.
 
 [Step-by-step setup](core/docs/USER-GUIDE.md#1-get-started) · [Updating and ownership](core/docs/UPGRADING.md)
 
@@ -228,6 +240,8 @@ You do not need to memorize commands. Tell the agent what you want.
 | "Fix this locally, no ticket or PR" | Local engineering method without delivery ceremony |
 | "Review my branch" | Diff review with findings and concrete fixes |
 | "Audit this repository" | Ranked improvement opportunities with evidence |
+| "Which practices would help this app?" | Read-only recommendations with repository-specific reasons |
+| "Configure TicketFlow practices" | Confirm selected changes and prepare a reviewable configuration PR |
 | "Work through #12, #13 and #14" | Bounded multi-ticket orchestration |
 | "Continue the children of #10" | Resume from GitHub |
 | "List shortcuts" | Surface deliberate technical debt and revisit triggers |

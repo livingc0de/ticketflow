@@ -12,6 +12,10 @@ the releases; `VERSION` is the version source.
 `custom/`, which are the repo's. `gen-stubs` writes the agent stubs and `render` the managed blocks of the generated GitHub and agent
 files ([CONFIG.md](CONFIG.md)). Your extensions are never touched ([EXTENDING.md](EXTENDING.md)).
 
+## Change optional practices
+
+Ask to configure TicketFlow practices. Listing and recommendations are read-only; confirmed changes run the same conflict-safe sync process on the installed source tag by default. Select a newer release explicitly if it contains a practice you need. Keep unrelated config, custom overrides and previous selections; only requested add/remove changes are applied. Disabling a practice removes its managed runtime files, skill stubs and checklist/routing entries, not your application code or custom files. A disabled installation can retain selected practices without automatically activating them. Restart the host after landing.
+
 ## Switching the mode
 
 `node .ticketflow/scripts/mode.mjs set <advanced|quick|off>` validates the config, writes `mode` and renders the managed integration and regenerates installed stubs when canonical files exist. The command previews both generation steps before writing and restores affected files if a later step fails. Resolve reported conflicts and retry. Run it in an inactive checkout; inspect the diff before landing. Older Claude manifests may mark identical preexisting permissions as owned; review those before switching off. New installs record only entries actually added. Commit both on a branch and merge the pull request: The scripts and `local-verify` use the default branch's config, and the CI scope step the base side of the pull request. No sync is needed. A config without `mode` is `advanced`.

@@ -15,13 +15,20 @@ An on-demand routing reference for coding agents and humans configuring them. Do
 |---|---|---|---|
 | init | Owner requests setup | Repo survey and confirmed config → setup files, PR and approved remote setup | Source `skills/init/SKILL.md` |
 | sync | Owner requests update | Installed manifest and requested release → upgrade PR and after-merge actions | Source `skills/sync/SKILL.md` |
+| configure | Owner asks which practices help or to change selections | Repository evidence + intended product + confirmed changes → advisory report or version-matched sync PR | Source `skills/configure/SKILL.md` |
 | upstream | Maintainer requests review or monthly issue | Pinned upstream baseline → reviewed changes, follow-up tickets and updated baseline | Source `skills/upstream/SKILL.md` |
 | create-ticket | File, triage, split, record decision or unrelated work | Existing issues, repo facts, requirements → scoped issue/initiative with labels | Runtime `skills/create-ticket/SKILL.md` |
 | implement-ticket | Implement or resume a ticket | Issue, comments, labels, tier → exact-head verified PR, review and In Review handoff | Runtime `skills/implement-ticket/SKILL.md` |
 | engineering-method | Code, debugging, test, review or audit | Scoped code and request → smallest complete change or report with evidence | Runtime `skills/engineering-method/SKILL.md` |
 | orchestrate-tickets | Explicit multi-ticket list, tracker or backlog | Bounded GitHub queue → per-ticket lead results and resume line | Runtime `skills/orchestrate-tickets/SKILL.md` |
 
-Runtime paths are relative to `.ticketflow/` in consumer repos, or `core/` in TicketFlow source. The three source skills stay with the plugin/source and are not installed as runtime procedures. For optional practice skills see [Practices](PRACTICES.md). Off suppresses the three runtime lifecycle stubs and automatic practice stubs; standalone roles/skills are explicit-only. Claude's skill also disables automatic model invocation.
+Runtime paths are relative to `.ticketflow/` in consumer repos, or `core/` in TicketFlow source. The four source skills stay with the plugin/source and are not installed as runtime procedures. For optional practice skills see [Practices](PRACTICES.md). Off suppresses the three runtime lifecycle stubs and automatic practice stubs; standalone roles/skills are explicit-only. Claude's skill also disables automatic model invocation.
+
+### Practice routing
+
+Read the selected practice's stub and canonical skill only when the task touches its concern. Use the short AGENTS rules as routing cues; do not preload the practice catalog, all procedures or the technical examples. A planning brief identifies only relevant practice paths and repo-specific decisions; the implementer and reviewer use those same paths. Review relevant behavior and boundaries, not a checklist ceremony. Inapplicable PR checks are explicitly not applicable; do not claim unrun checks. The user guide and [Modular architecture](MODULAR-ARCHITECTURE.md) are lookup material.
+
+For setup or reconfiguration, explain benefits in plain language and ground recommendations in code evidence or the owner's intended product. A recommendation is not permission to change configuration or application code. See [Practices](PRACTICES.md).
 
 ### Implement-ticket: choose only the relevant detail file
 

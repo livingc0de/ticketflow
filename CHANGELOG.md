@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Modular engineering practices and guided onboarding
+
+- Add opt-in config-driven, integration-contracts, reusable-engine and embedded-ui practices. No automatic application restructuring or new dependency. Use one canonical configuration source per value, select file/runtime/hybrid storage, and load only relevant procedures.
+- Strengthen provider adapters: vendor SDKs, endpoints, IDs, credential reads, wire types and error/fallback logic stay at the boundary. Adding or switching a provider must not require caller changes. Support safe discovery and existing composition roots; do not require speculative implementations.
+- Expand runtime settings with cross-field validation, explicit safe defaults/fail-closed behavior, atomic updates, caching and optional history/snapshots.
+- Guided setup explains repo-specific benefits and trade-offs, asks about the intended product for empty repos, and confirms only useful owner-selected practices. Add read-only practice discovery/status and optional presets plus a configure entry point that reuses version-matched sync; existing selections remain unchanged unless approved.
+- Expand user, agent, developer and architecture documentation; add regression tests. No version bump, automatic practice enablement, mandatory model calls or claim of measured token savings.
+
 ## 0.9.0
 
 ### Reliability and workflow refinements

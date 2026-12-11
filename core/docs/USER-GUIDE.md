@@ -2,6 +2,8 @@
 
 TicketFlow gives coding agents a consistent engineering method and, when enabled, a GitHub delivery workflow. You can use it for a single bug, a multi-ticket initiative, a local experiment or an architecture review. You do not need to learn the CLI to use it: plain-language requests are the usual interface.
 
+TicketFlow has three layers: a common engineering method, a configurable delivery workflow, and optional practices that help agents preserve application architecture and conventions. A practice is not a separate workflow or a requirement to use a specific framework.
+
 ## 1. Get started
 
 **Requirements:** a Git repository, GitHub CLI `gh` 2.48+ authenticated with the needed repository, Project and workflow scopes, Node.js 18.9+, Git, a shell and GNU `timeout` (macOS: `brew install coreutils`). The preflight checks these. GitHub administration rights are needed only for changes to protection that you approve. A normal project may use any language or build system.
@@ -12,13 +14,19 @@ Install the plugin for your host using [Agent tools](TOOLS.md), or point a gener
 |---|---|---|
 | Preflight | Check tools, repository, current branch and authentication | Resolve failures |
 | Existing-repo survey | Inspect existing context structure, CI, agent instructions and Project | Keep architecture by default; approve any proposed changes |
-| Interview | Detect build/test commands, agents, models, board, labels and practices | Confirm detected values and select optional features |
+| Interview | Detect build/test commands, agents, models, board, labels; explain which practices help your project and why | Confirm the options you want, or decline them |
 | Generate | Copy versioned runtime; generate stubs and managed integration blocks | Resolve collisions with your files; never overwrite silently |
 | GitHub preparation | Show plans for labels, Project and deferred checks | Approve remote writes |
 | Setup PR | Existing repos get a reviewable PR; a new repo has its own confirmed initial-push procedure | Review and approve landing |
 | After landing | Plan branch protection; finish host trust and Project automation | Approve protection changes and restart agent |
 
 Keep existing framework folders, monorepo boundaries, architecture docs and instructions. TicketFlow does not require numbered directories or an ICM-specific directory layout. See [Context architecture](ARCHITECTURE.md).
+
+### Choose practices without learning the jargon
+
+For example, if the repo sends email through an external service, the agent may recommend **Provider adapters** so a future vendor switch changes one adapter and config instead of the contact form. If prices change without a release, it may recommend **Runtime settings**; if a site only needs editable release-time values, file-based configuration is enough. An empty repo gets a few direction questions about the product, data, external services, languages, deployment and embedding. You can answer tentatively and revisit later.
+
+The agent presents evidence or planned needs, benefits, trade-offs and optional choices. Nothing is enabled without confirmation. See the [complete practice catalog](PRACTICES.md) for all 15 choices and examples. No automatic refactor, database or extra dependency is part of setup.
 
 ## GitHub Free and unprotected repositories
 
@@ -113,7 +121,7 @@ Review bots and human reviewers are observed, not triggered by TicketFlow. You c
 
 - Set repository options in `.ticketflow/config.json` ([all keys](CONFIG.md)).
 - Keep your own review guidelines in AGENTS.md outside the managed block. Put skill-specific additions in `.ticketflow/custom/<name>.md` ([extension guide](EXTENDING.md)).
-- Enable only relevant [practices](PRACTICES.md). Use scoped existing docs instead of copying broad instructions into every prompt.
+- Ask "configure TicketFlow practices" to add/remove selected [practices](PRACTICES.md); the agent explains the benefits, preserves current selections and uses the installed release unless you choose an upgrade. Use scoped existing docs instead of copying broad instructions into every prompt.
 - Prefer quick where appropriate; do not lower verification or review floors just to save tokens.
 - The [token budget guide](TOKEN-BUDGET.md) explains bounded output, usage reporting and the optional adaptive-efficiency practice. Local learning can import explicitly approved captures and suggest repeated command repairs or unused Claude tools. No extra model calls, raw transcript persistence or automatic host settings changes. Recent local evidence rolls forward automatically; original captures are not deleted.
 
@@ -122,7 +130,8 @@ Review bots and human reviewers are observed, not triggered by TicketFlow. You c
 | Goal | Procedure |
 |---|---|
 | Update to a chosen release | Ask "update TicketFlow to vX.Y.Z"; review the sync PR and follow after-merge steps |
-| Change agents or practices | Edit config, sync, resolve conflicts and restart the host |
+| Change practices | Say "configure TicketFlow practices"; confirm add/remove/keep choices, review the configuration PR, then restart the host |
+| Change agents | Edit config through sync, resolve conflicts and restart the host |
 | Pause all automatic TicketFlow | Set off, land config, release the TicketFlow gate with approval, check legacy integration |
 | Restore enabled workflow | Set advanced or quick, land changes and restore the gate |
 | Remove TicketFlow | Follow the [uninstall guide](UNINSTALL.md): off, remote gate release, clear approved local learning state, backup-first cleanup, ordinary CI |
