@@ -2,7 +2,7 @@
 // Read-only practice discovery from a source clone or installed runtime.
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadConfig } from '../lib/config.mjs'
 import { catalog, recommend, PRESETS } from '../lib/practices.mjs'
@@ -14,7 +14,7 @@ function dependencies(root, paths) {
         const file = join(root, p)
         try {
             const real = realpathSync(file)
-            const rel = relative(realRoot, real)
+            const rel = relative(realRoot, real).split(sep).join('/')
             if (rel.startsWith('..') || rel !== p || !lstatSync(real).isFile() || lstatSync(real).size > 256000) continue
             const pkg = JSON.parse(readFileSync(real, 'utf8'))
             for (const key of ['dependencies', 'devDependencies', 'peerDependencies']) for (const name of Object.keys(pkg[key] ?? {})) names.add(name)
@@ -35,7 +35,8 @@ try {
         rows = recommend(paths, { preset: values.preset, enabled: cfg?.practices, dependencies: dependencies(root, paths) })
     } else if (command === 'status') {
         if (!cfg) throw new Error('no .ticketflow/config.json: run init first')
-        const runtime = existsSync(join(root, 'core/scripts/practices.mjs')) && existsSync(join(root, 'skills/init/SKILL.md')) ? 'core' : '.ticketflow'
+        const source = existsSync(join(root, 'core/scripts/practices.mjs')) && existsSync(join(root, 'skills/init/SKILL.md'))
+        const runtime = source ? '.' : '.ticketflow'
         rows = rows.map(row => ({ ...row, enabled: cfg.practices.includes(row.name), installed: existsSync(join(root, runtime, 'practices', row.name)), active: cfg.mode !== 'off' && cfg.practices.includes(row.name) && existsSync(join(root, runtime, 'practices', row.name)) }))
     }
     if (values.json) console.log(JSON.stringify({ mode: cfg?.mode ?? null, presets: PRESETS, practices: rows }, null, 2))

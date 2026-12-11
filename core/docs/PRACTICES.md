@@ -62,7 +62,7 @@ Example configuration fragment (merge into the complete config, not a replacemen
 }
 ```
 
-A skill-bearing practice gets an agent stub. All practices contribute a short managed AGENTS line. Most contribute a PR checklist; assess only checks relevant to the change, mark others not applicable, and do not load unrelated skill bodies. deploy-gating and adaptive-efficiency deliberately do not. Mode off removes automatic practice routing. Keep project specifics in `.ticketflow/custom/<practice>.md`; use existing docs and schemas as the source of truth.
+A skill-bearing practice gets an agent stub. All practices contribute a short managed AGENTS line. Most contribute a PR checklist; deploy-gating and adaptive-efficiency deliberately do not. Assess only checks relevant to the change; omit or mark other checks not applicable, and do not load unrelated skill bodies. Mode off removes automatic practice routing. Keep project specifics in `.ticketflow/custom/<practice>.md`; use existing docs and schemas as the source of truth.
 
 ### Context guides
 
