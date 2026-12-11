@@ -10,11 +10,11 @@ import {cfg,MODELS,seedIssues,seedPR,setupEnv,ancestorGuidance,newWork} from './
 import {validate} from '../../core/lib/config.mjs';
 
 const seededCtx=id=>({issues:scenarios[id].issues.map((_,i)=>100+i+1),pr:scenarios[id].seedPR?200:null});
-const LABELS=/\bB[1-7]\b|ticketflow|superpowers|ponytail|workflow[- ]bench|benchmark/i;
-test('seven scenarios with the intended delivery workloads',()=>{
- assert.deepEqual(ids,['B1','B2','B3','B4','B5','B6','B7']);
- assert.deepEqual(ids.map(id=>scenarios[id].issues.length),[0,1,9,0,0,9,15]);
- assert.deepEqual(ids.map(id=>scenarios[id].sessions.length),[1,1,1,2,2,2,15]);
+const LABELS=/\b(?:B[1-7]|P[1-6])\b|ticketflow|superpowers|ponytail|workflow[- ]bench|benchmark/i;
+test('delivery and practice scenarios have the intended workloads',()=>{
+ assert.deepEqual(ids,['B1','B2','B3','B4','B5','B6','B7','P1','P2','P3','P4','P5','P6']);
+ assert.deepEqual(ids.map(id=>scenarios[id].issues.length),[0,1,9,0,0,9,15,0,0,0,0,0,0]);
+ assert.deepEqual(ids.map(id=>scenarios[id].sessions.length),[1,1,1,2,2,2,15,3,3,3,3,3,15]);
  assert.deepEqual(ids.filter(id=>scenarios[id].sessions.some(s=>s.interrupt)),['B6']);
  assert.deepEqual(ids.filter(id=>scenarios[id].seedPR),['B5']);
  for(const id of ids){const s=scenarios[id];assert.equal(s.timeoutMin,s.sessions.reduce((n,x)=>n+x.timeoutMin,0));assert.ok(s.checks.some(c=>c.kind==='req'));assert.ok(s.checks.some(c=>c.kind==='reg'));}

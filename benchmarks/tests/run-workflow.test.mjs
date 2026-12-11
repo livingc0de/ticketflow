@@ -518,4 +518,5 @@ test('optimization and adaptive groups have controlled dry-run matrices',()=>wit
  const opt=run('optimization',['--scenarios','B1']);assert.equal(opt.status,0,opt.stderr);assert.match(opt.stdout,/PLAN B1\|ticketflow\|1/);assert.match(opt.stdout,/PLAN B1\|ticketflow-advanced\|1/);
  const adapt=run('adaptive');assert.equal(adapt.status,0,adapt.stderr);assert.match(adapt.stdout,/PLAN B7\|ticketflow-adaptive\|1/);assert.doesNotMatch(adapt.stdout,/PLAN B1/);
  assert.equal(run('adaptive',['--scenarios','B1']).status,2);
+ const p=run('practices',['--arms','ticketflow','--scenarios','P1,P6']);assert.equal(p.status,0,p.stderr);assert.match(p.stdout,/PLAN P1\|ticketflow\|1/);assert.match(p.stdout,/PLAN P6\|ticketflow\|1/);assert.equal(run('primary',['--scenarios','P1']).status,2);
 }));

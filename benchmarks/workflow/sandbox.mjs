@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
+import { practicesFor } from './comparison.mjs';
 import { fixture, scenarios, fillIssue } from './scenarios.mjs';
 
 export function setupEnv({token=process.env.WORKFLOW_BENCH_SETUP_TOKEN,base=process.env}={}) {
@@ -44,9 +45,9 @@ export const MODELS={
   claude:{strong:'opus',standard:'sonnet',light:'haiku'},
   codex:{strong:'gpt-5.6-sol',standard:'gpt-5.6-terra',light:'gpt-5.6-luna'}
 };
-export const cfg=(repo,owner,number,agent='claude',title='Workflow benchmark',variant='ticketflow')=>({
+export const cfg=(repo,owner,number,agent='claude',title='Workflow benchmark',variant='ticketflow',id)=>({
   schema_version:2,repo,default_branch:'main',mode:variant==='ticketflow-advanced'?'advanced':'quick',verify:{mode:'tiered',command:'npm test'},
-  project:null,agents:[agent],practices:variant==='ticketflow-adaptive'?['adaptive-efficiency']:[],
+  project:null,agents:[agent],practices:practicesFor(variant,id),
   models:{[agent]:MODELS[agent]??{strong:null,standard:null,light:null}}
 });
 const gitPush=(dir,env,ref)=>{
@@ -195,8 +196,8 @@ export function probeCommitStatusWrite({repo,sha,env=setupEnv(),context='preflig
     '-f','description=status write check'],{env});
   return context;
 }
-export function installTicketFlow({repo,dir,source,agent,owner,projectNumber,title,variant='ticketflow',issues=[],env=setupEnv()}) {
-  write(dir,'.ticketflow/config.json',JSON.stringify(cfg(repo,owner,projectNumber,agent,title,variant)));
+export function installTicketFlow({repo,dir,source,agent,owner,projectNumber,title,variant='ticketflow',id,issues=[],env=setupEnv()}) {
+  write(dir,'.ticketflow/config.json',JSON.stringify(cfg(repo,owner,projectNumber,agent,title,variant,id)));
   sh('node',[join(source,'core/scripts/runtime.mjs'),source,dir],{cwd:dir,env});
   sh('node',[join(dir,'.ticketflow/scripts/gen-stubs.mjs'),join(dir,'.ticketflow'),dir],{cwd:dir,env});
   sh('node',[join(dir,'.ticketflow/scripts/render.mjs'),join(dir,'.ticketflow/templates'),dir],{cwd:dir,env});
