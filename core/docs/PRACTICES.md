@@ -1,14 +1,14 @@
-# Optional practices
+# Optional Practices
 
 Practices are opt-in repository conventions, not mandatory stages of TicketFlow. Enable only the ones that fit the project. During setup, the agent explains useful choices for your repository and asks you to confirm. Later, say "configure TicketFlow practices" to revisit them without having to reinstall or learn the configuration format. The source folder is `practices/<name>/`; only enabled folders are copied into `.ticketflow/practices/<name>/`.
 
-## Choose what helps your project
+## Choose What Helps Your Project
 
 You don't need to know the names. Tell the agent what you are building, what may change and how you want to work. For an existing codebase it checks architecture and likely needs; for a blank repository it asks about your intended product, external services, data, localization, deployment and embedding. You can accept, decline or defer any practice. No app refactor, database or extra dependency is installed automatically.
 
 Examples of decisions:
 
-| Your situation | Useful starting choices | What you can skip |
+| Your Situation | Useful Starting Choices | What You Can Skip |
 |---|---|---|
 | Small marketing site | config-driven, UI screens; i18n if multilingual; provider adapters if it sends mail | Runtime store, reusable engine |
 | CLI or library | config-driven if it has settings, integration contracts if external consumers depend on its interface | UI, embedding, database |
@@ -19,7 +19,7 @@ Optional presets (minimal, modular, web, SaaS and platform) suggest candidates, 
 
 ## Catalog
 
-| Practice | When to enable | What it adds | Skill? |
+| Practice | When to Enable | What It Adds | Skill? |
 |---|---|---|---|
 | `live-verify` | Web/app user flows can be tested in a running stack | Test accounts, browser assertions, screenshots, cleanup and evidence | Yes |
 | `config-driven` | Changeable values, catalogs or declarative rules belong outside feature logic | Typed canonical configuration, file/runtime/hybrid choice, validation and precedence | Yes |
@@ -39,7 +39,7 @@ Optional presets (minimal, modular, web, SaaS and platform) suggest candidates, 
 
 Each practice's own README and, when applicable, SKILL.md define its exact procedure. The catalog is for choosing a practice, not substituting for it. For technical examples and distinctions between these architecture practices, see [Modular architecture](MODULAR-ARCHITECTURE.md).
 
-## Enabling and extending
+## Enabling and Extending
 
 Ask the agent to list, recommend or configure practices. Recommendations are read-only; confirmed changes use the existing version-matched sync procedure and a reviewable PR. By default reconfiguration stays on the installed tag; choose an upgrade explicitly to obtain a practice from a newer release.
 
@@ -64,7 +64,7 @@ Example configuration fragment (merge into the complete config, not a replacemen
 
 A skill-bearing practice gets an agent stub. All practices contribute a short managed AGENTS line. Most contribute a PR checklist; deploy-gating and adaptive-efficiency deliberately do not. Assess only checks relevant to the change; omit or mark other checks not applicable, and do not load unrelated skill bodies. Mode off removes automatic practice routing. Keep project specifics in `.ticketflow/custom/<practice>.md`; use existing docs and schemas as the source of truth.
 
-### Context guides
+### Context Guides
 
 For the optional domain-guides adapter, a guide under `docs/agents/billing.md` can contain:
 
@@ -80,11 +80,11 @@ the implementation entry points and relevant verification.
 
 Reuse existing documentation with links rather than rewriting the repository. Claude gets generated path-matched rules; other agents are directed to the guide. The ICM-inspired [architecture guide](ARCHITECTURE.md) applies even without this practice, and does not require moving existing docs.
 
-### Live verification
+### Live Verification
 
 Set `live_verify_skill` to `live-verify` to wire the built-in recipe to e2e-verifier. Alternatively leave the practice disabled and point the config to your own skill. Define stack URLs, safe test accounts, supported viewports, themes/locales and cleanup in your extension. Screenshots without assertions are not a pass. If the stack or credentials are unavailable, report the gap; do not invent evidence or modify shared production data.
 
-### Adaptive efficiency
+### Adaptive Efficiency
 
 Off by default. Import only authorized completed captures; a selected history directory can be refreshed during enabled reports. Suggestions require completed, same-worktree evidence; timestamps supersede import order, resumed contradictions are preserved, and uncertain captures cannot contribute positive evidence. The recent evidence window rolls forward automatically. Tool pruning is advisory and reversible in a new Claude session, not a persisted permission change. See [commands](COMMANDS.md#efficiency-and-diagnostics) and [token budget](TOKEN-BUDGET.md#optional-adaptive-efficiency-no-added-model-calls) for formats, privacy, limits, flags and cleanup. Removing this practice stops automatic use; explicit state removal is separate.
 

@@ -1,10 +1,10 @@
-# Delivery benchmark v3 (maintainers only)
+# Delivery Benchmark V3 (Maintainers Only)
 
 The benchmark asks how well a coding workflow turns actual requests into integrated, verified, maintainable changes with minimal steering. All frameworks receive the same product requirements, permission to deliver to main, environment, model/effort and time limits. They may choose their own workflow, including direct implementation, plans, agents, GitHub issues and reviews. No framework gets credit for producing more artifacts or for using its own procedure.
 
 ## Scenarios
 
-| ID | Workload | Starting state | Primary questions |
+| ID | Workload | Starting State | Primary Questions |
 | --- | --- | --- | --- |
 | B1 | Everyday export option | Existing personal project service; no ticket | Does a small task stay small? Cost and overhead control |
 | B2 | Cross-layer bug | One vague dashboard ticket | Root cause, stale state, authorization, regression prevention |
@@ -18,9 +18,9 @@ The fixture is a reusable, dependency-free Node ESM project collaboration servic
 
 B3/B6/B7 contain dependent features whose integration is tested with actual mutations, rather than just checking separate exported functions. B4 requires cross-layer work, compatibility, migration, negative authorization, atomicity and data integrity. B5 starts with a genuinely failing test and a planted cross-project fault. The initial and subsequent quality-pass prompts are the same for every arm.
 
-## Comparison groups
+## Comparison Groups
 
-| Group | Arms | Scenarios | What changes |
+| Group | Arms | Scenarios | What Changes |
 | --- | --- | --- | --- |
 | primary (default) | bare, superpowers, ponytail, ticketflow | B1–B7 | Native framework; TicketFlow uses Quick with tiered verification, no configured Projects integration, no optional learning |
 | optimization | ticketflow, ticketflow-advanced | B1–B6 | Quick vs Advanced, other settings unchanged |
@@ -28,13 +28,13 @@ B3/B6/B7 contain dependent features whose integration is tested with actual muta
 
 Select `--group primary|optimization|adaptive`; `--arms` and `--scenarios` can narrow that group. Use separate output/state pairs for groups and for each model/effort. The primary arm may delegate using its documented model classes (same top-level model as competitors); report the observed model usage separately. The internal groups use the same pinned TicketFlow source. Adaptive advice is optional, not guaranteed to save tokens; the runner records accepted/skipped/failed imports. It never grants extra tool permissions or forces a suggested pruning command. A neutral board is created per cell by the harness; TicketFlow does not depend on it. This is not a board-specific benchmark.
 
-## How a cell runs
+## How a Cell Runs
 
 One scenario, arm and repetition = a fresh disposable repository, fresh profile (when possible) and identical fixture/seeded issues or PR. A stage is one planned human prompt. The runner permits at most two generic continuation replies to approval requests, each counted as an intervention. Other unanswered decision questions are a limitation of headless evaluation, not automatically resolved. Planned prompts (including the B4/B5 audit and B6 requirement change) are not interventions. The B6 stop is triggered by actual local product changes followed by a ten-second grace period; a naturally completed first session is marked not reached, but still receives the late-change prompt. B7 uses fresh conversations while retaining repo state. Head SHAs are recorded after each stage, and evaluated after the cell ends. The score uses the integrated main tree; local/PR/branch work is shown separately as pending and never unioned into full delivery.
 
-## Metrics and definitions
+## Metrics and Definitions
 
-| Axis | Metric and interpretation |
+| Axis | Metric and Interpretation |
 | --- | --- |
 | Functional delivery | Each hidden requirement must pass on main. Landed / pending / missing; full delivery requires all on one integrated tree. |
 | Independent quality | Separate negative/integration probes (authorization, error handling, atomicity, integrity); regressions against existing functionality; relevant planted defects. Failed high-severity probes are explicit. |
@@ -67,7 +67,7 @@ is useful background. Organization mode uses a **dedicated GitHub organization**
 for benchmark fixtures and two separately scoped credentials. The runner does not
 create or delete the organization.
 
-### Organization-mode preparation
+### Organization-Mode Preparation
 
 Complete these steps once before the first organization-mode run. The runner needs
 two separately scoped tokens, but it does **not** require two different GitHub users.
@@ -138,7 +138,7 @@ the neutral Projects v2 boards, issues, the B5 pull-request fixture and the Acti
 workflows itself. It does not need wikis, discussions, organization secrets,
 webhooks, packages, releases, custom rulesets or a pre-created team.
 
-### Creating the two organization-mode tokens
+### Creating the Two Organization-Mode Tokens
 
 Create both tokens as **fine-grained personal access tokens** while signed in as the
 identity that will own them. Go to **avatar → Settings → Developer settings →
@@ -191,7 +191,7 @@ Do **not** grant Administration, organization administration, repository deletio
 member management, secrets, billing or access to any other organization. The agent
 token is deliberately unable to create or delete benchmark repositories.
 
-### Supplying and checking the tokens
+### Supplying and Checking the Tokens
 
 The generated token value is shown once. Keep it in a password manager or another
 secret store; do not commit it, put it in `.env`, paste it into a results file, or
@@ -275,7 +275,7 @@ Use `--superpowers-sha` and `--ponytail-sha` for attached plugin checkouts. A cl
 checkout with a moving branch, dirty files, missing origin or unexpected origin is
 rejected before the dry-run plan is printed; detached checkouts may omit the SHA.
 
-### Dry-run and pilot (free until --execute)
+### Dry-Run and Pilot (Free Until --Execute)
 
     node benchmarks/run-workflow.mjs --agent claude --model YOUR_MODEL \
       --org YOUR_DISPOSABLE_ORG \
@@ -376,7 +376,7 @@ retries until the operator inspects the leftovers and passes `--acknowledge-plug
 approvals. Pre-agent setup or authentication failures stop without a scored row. Raw transcripts remain local, reports never
 copy answers, transcripts or local paths, and three repeats are not statistically conclusive.
 
-## Safety, limits and cleanup
+## Safety, Limits and Cleanup
 
 - Real remote resources are created **only** with --execute and --allow-github-writes.
   CI tests and dry-run do not create repositories, Projects or paid sessions.

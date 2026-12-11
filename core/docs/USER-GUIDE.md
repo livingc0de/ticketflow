@@ -1,16 +1,16 @@
-# User guide
+# User Guide
 
 TicketFlow gives coding agents a consistent engineering method and, when enabled, a GitHub delivery workflow. You can use it for a single bug, a multi-ticket initiative, a local experiment or an architecture review. You do not need to learn the CLI to use it: plain-language requests are the usual interface.
 
 TicketFlow has three layers: a common engineering method, a configurable delivery workflow, and optional practices that help agents preserve application architecture and conventions. A practice is not a separate workflow or a requirement to use a specific framework.
 
-## 1. Get started
+## 1. Get Started
 
 **Requirements:** a Git repository, GitHub CLI `gh` 2.48+ authenticated with the needed repository, Project and workflow scopes, Node.js 18.9+, Git, a shell and GNU `timeout` (macOS: `brew install coreutils`). The preflight checks these. GitHub administration rights are needed only for changes to protection that you approve. A normal project may use any language or build system.
 
 Install the plugin for your host using [Agent tools](TOOLS.md), or point a generic agent at the source repository's `START.md`. Say **"set up TicketFlow in this repository"**. The setup skill downloads the selected tagged version and follows its own instructions.
 
-| Setup step | What happens | Your decision |
+| Setup Step | What Happens | Your Decision |
 |---|---|---|
 | Preflight | Check tools, repository, current branch and authentication | Resolve failures |
 | Existing-repo survey | Inspect existing context structure, CI, agent instructions and Project | Keep architecture by default; approve any proposed changes |
@@ -22,17 +22,17 @@ Install the plugin for your host using [Agent tools](TOOLS.md), or point a gener
 
 Keep existing framework folders, monorepo boundaries, architecture docs and instructions. TicketFlow does not require numbered directories or an ICM-specific directory layout. See [Context architecture](ARCHITECTURE.md).
 
-### Choose practices without learning the jargon
+### Choose Practices Without Learning the Jargon
 
 For example, if the repo sends email through an external service, the agent may recommend **Provider adapters** so a future vendor switch changes one adapter and config instead of the contact form. If prices change without a release, it may recommend **Runtime settings**; if a site only needs editable release-time values, file-based configuration is enough. An empty repo gets a few direction questions about the product, data, external services, languages, deployment and embedding. You can answer tentatively and revisit later.
 
 The agent presents evidence or planned needs, benefits, trade-offs and optional choices. Nothing is enabled without confirmation. See the [complete practice catalog](PRACTICES.md) for all 15 choices and examples. No automatic refactor, database or extra dependency is part of setup.
 
-## GitHub Free and unprotected repositories
+## GitHub Free and Unprotected Repositories
 
 GitHub Free personal and organization accounts can use TicketFlow on public and private repositories. No paid GitHub plan, Copilot subscription or third-party review bot is required. The core workflow uses issues, labels, branches, draft/ready PRs, review comments, commit statuses and ordinary merges. Draft PRs became free for all repositories in May 2025 ([GitHub announcement](https://github.blog/changelog/2025-05-01-draft-pull-requests-are-now-available-in-all-repositories/)).
 
-| Feature | Free-compatible route |
+| Feature | Free-Compatible Route |
 |---|---|
 | Branch protection, rulesets, required reviewers/CODEOWNERS | Optional native enforcement; on unprotected repos, use `merge.mjs`, exact-head checks and agent guardrails. No equivalent hard enforcement. |
 | Actions | Use included minutes, `verify.mode: tiered` for routine local work or `local` for local verification. Eligible refused runs can use the existing exact-head fallback; real failed runs and CI-workflow changes still need real CI. |
@@ -44,9 +44,9 @@ If GitHub explicitly reports that native branch rules are not included in the re
 
 Never interpret the absence of native protection as permission to push directly to the default branch, merge without review or skip verification. A user or tool with write access can bypass TicketFlow outside its scripts; use native protection for independent enforcement where supported. See [security model](SECURITY.md) and [CI gate](CI-GATE.md). GitHub's [plan comparison](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) describes the platform limits.
 
-## 2. Choose your mode
+## 2. Choose Your Mode
 
-| Mode | Use it for | Ticket and review behavior |
+| Mode | Use It For | Ticket and Review Behavior |
 |---|---|---|
 | `advanced` (default) | Full, risk-proportional delivery | Tickets, worktrees, verification, risk-based reviews, default three review/fix rounds |
 | `quick` | Routine delivery with less ceremony | One ticket read, compact claim/handoff, reuse adequate review evidence, default one fix round; quick tests only when configured and safely selected |
@@ -63,9 +63,9 @@ node .ticketflow/scripts/mode.mjs set quick
 
 For new setup, prefer Quick for routine delivery and leave Projects/practices disabled unless useful. Advanced is the compatibility default when no mode is specified; off is for standalone techniques. The mode command previews conflicts and restores files after an apply failure. Land the config and generated changes through existing protections. For full off, there is a second step after landing: plan and explicitly apply release of only the TicketFlow status requirement. Review any legacy OpenCode ask rules, customized guard commands and stale custom instructions. Effective inherited rules are checked; a remaining gate requirement or unreadable protection state must be reported. Ordinary GitHub rules and checks stay. See [full off procedure](WORKFLOW.md#modes) and [gate release](CI-GATE.md#releasing-the-gate-ticketflow-fully-off). Restart existing agent sessions so they do not act on old loaded instructions. Off does not delete the installation or old tickets. A fresh off setup installs only the runtime/standalone entry points; it does not create CI, issue forms, host permissions or hooks, or configure GitHub labels, projects or protections.
 
-## 3. Everyday requests
+## 3. Everyday Requests
 
-| Say this | What you get |
+| Say This | What You Get |
 |---|---|
 | "I have an idea for CSV exports" | Code-informed questions on actual choices, a ticket or initiative |
 | "Create a bug ticket for broken login" | Duplicate check, minimal reproduction and acceptance criteria, labels |
@@ -83,7 +83,7 @@ For new setup, prefer Quick for routine delivery and leave Projects/practices di
 
 The full skill and role catalog is in the [Agent guide](AGENT-GUIDE.md).
 
-## 4. Example: deliver one ticket
+## 4. Example: Deliver One Ticket
 
 Suppose issue #42 asks to add CSV export with an explicit authorization requirement.
 
@@ -97,13 +97,13 @@ Suppose issue #42 asks to add CSV export with an explicit authorization requirem
 
 [Workflow](WORKFLOW.md) has the full tier matrix. [Project board](PROJECT.md) explains every status, label and tracker.
 
-### Decisions and interruptions
+### Decisions and Interruptions
 
 The agent should ask about choices involving scope, data, money, security or other material trade-offs, not choices already settled by the code. A decision can become a separate issue. The coordinator cannot silently decide for you; a lead that needs a decision reports it. To resume, name the original issues or tracker. The queue checks their status, PRs and dependencies before selecting the next work; it does not rely on the previous chat.
 
 Multiple tickets are optional. Default agent budget is three including the coordinator, one ticket at a time; raise parallelism only for genuinely independent work. The Ready backlog is limited to ten by default, ordered by priority. A tracker stops at a dependency or material decision; a list may continue with other eligible tickets.
 
-## 5. Verification and reviews
+## 5. Verification and Reviews
 
 Choose the verification route independently of the workflow mode:
 
@@ -117,7 +117,7 @@ A docs-only or safely inherited result may avoid expensive checks. A configured 
 
 Review bots and human reviewers are observed, not triggered by TicketFlow. You can opt out of notification-only bot activity with `review.ignore_bots`; actual reviews and inline findings still count. It waits up to fifteen minutes from each observed review start and reads actual findings. Small changes may qualify for a self-check; higher risks need independent review. A green status alone is not sufficient. For genuine human independence, use separate non-admin agent credentials and GitHub-required approvals ([Security](SECURITY.md)).
 
-## 6. Customize and reduce costs
+## 6. Customize and Reduce Costs
 
 - Set repository options in `.ticketflow/config.json` ([all keys](CONFIG.md)).
 - Keep your own review guidelines in AGENTS.md outside the managed block. Put skill-specific additions in `.ticketflow/custom/<name>.md` ([extension guide](EXTENDING.md)).
@@ -125,7 +125,7 @@ Review bots and human reviewers are observed, not triggered by TicketFlow. You c
 - Prefer quick where appropriate; do not lower verification or review floors just to save tokens.
 - The [token budget guide](TOKEN-BUDGET.md) explains bounded output, usage reporting and the optional adaptive-efficiency practice. Local learning can import explicitly approved captures and suggest repeated command repairs or unused Claude tools. No extra model calls, raw transcript persistence or automatic host settings changes. Recent local evidence rolls forward automatically; original captures are not deleted.
 
-## 7. Upgrade, disable or remove
+## 7. Upgrade, Disable or Remove
 
 | Goal | Procedure |
 |---|---|
@@ -140,7 +140,7 @@ Sync preserves your custom rules, unowned files and existing architecture. A hel
 
 ## 8. Troubleshooting
 
-| Symptom | First action |
+| Symptom | First Action |
 |---|---|
 | Setup fails | Run `doctor.mjs --preflight`; fix named prerequisite |
 | Generated stubs/settings drift | Run `doctor.mjs --local`; inspect conflicts and regenerate from canonical files |

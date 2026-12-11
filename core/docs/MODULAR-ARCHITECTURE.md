@@ -1,12 +1,12 @@
-# Modular architecture patterns
+# Modular Architecture Patterns
 
 This is an optional technical reference for the architecture practices. Read the applicable section only. The practices themselves are the focused procedures. The goal is to make the next real change easy, not to maximize abstraction.
 
-## Configuration: one authority per value
+## Configuration: One Authority per Value
 
 Start with the questions **who changes it, when must it take effect, and does it affect reproducibility?**
 
-| Value | Typical authority | Why |
+| Value | Typical Authority | Why |
 |---|---|---|
 | API protocol invariant | Code | Part of the implementation contract |
 | Supported locales, product catalog, layout options | Validated file or release configuration | Changes with a release; easy review |
@@ -19,7 +19,7 @@ File-only, runtime-only and hybrid are valid choices. For hybrid, a versioned fi
 
 Use one validated access layer. Where practical derive types and exported schemas from the same definitions, instead of independently maintaining validation and types. Make override precedence explicit (for example default → environment → authorized tenant overrides); restrict which fields can be overridden. Never evaluate arbitrary configuration as code. Avoid relocating unrelated constants.
 
-## Providers: the caller must not know the vendor
+## Providers: The Caller Must Not Know the Vendor
 
 A feature calls a narrow neutral interface. A service factory or composition root chooses the implementation from validated configuration. The adapter handles SDK, request format, credential access, vendor endpoints, webhook verification and normalization. A provider ID belongs in configuration or boundary wiring, not a feature conditional.
 
@@ -39,7 +39,7 @@ Adding an implementation changes the adapter file, config, dependency/credential
 
 A mock is useful to exercise the interface deterministically but not required for every trivial service. A contract test can invoke each implementation through the interface. An import/dependency rule can reject vendor SDKs outside the boundary; a scoped test can also catch direct vendor HTTP calls or vendor IDs in feature code. Do not use a blanket word ban as a substitute for dependency analysis. Add fallback only when needed: timeout after a payment or email send may mean success, so reconcile or use an idempotency key before retrying. Never silently use a mock in production.
 
-## Cross-system integration: ownership before endpoints
+## Cross-System Integration: Ownership Before Endpoints
 
 An independently deployed service or reusable package needs an explicit contract with its consumers. Record the canonical schema or typed interface, owning system, supported versions, authentication, required data, error semantics and compatibility strategy. The producer owns its contract; do not copy it into consumers as independently edited definitions. Reuse shared fixtures or generated clients where practical.
 
@@ -47,7 +47,7 @@ For a new field: add compatibly, release the producer, migrate the consumer, the
 
 Callbacks need their own scoped credentials or authenticated mechanism, validated destination/origin, timeout, replay protection where applicable and safe retry semantics. A public browser-supplied plan, tenant or entitlement is not authorization. Prefer opaque IDs and server-side authorization over trusting client claims. Do not log secrets or unnecessary personal data.
 
-## Reusable engines: business-independent capabilities
+## Reusable Engines: Business-Independent Capabilities
 
 A library or service may supply generic processing, while each consumer owns its own product policy, price, entitlements, branding and presentation. The engine should not import its consumers, hardcode their names or fork its behavior on consumer ID. Start with one real consumer and a narrow contract.
 
@@ -63,7 +63,7 @@ An example consumer profile might contain a stable ID, version, brand name/color
 
 If multiple tenants share deployment, enforce isolation in every resource access, cache key, queue and storage namespace. If only a local library is needed, do not build a tenant subsystem. A portable deterministic core is a technique for real requirements: calculations that must be reproducible or run in different runtimes can be pure functions, with ports for clock, persistence or network effects. It is not a requirement for ordinary applications. Local and remote implementations of the same transport may be useful for previews, offline operation or tests; only build them where demanded.
 
-## Embedding: share behavior, not a duplicated UI
+## Embedding: Share Behavior, Not a Duplicated UI
 
 A custom element or SDK gives tighter integration but executes trusted code in the host context. An iframe isolates origins and may be easier for external or older hosts. Support one or both according to actual consumer needs. Keep common behavior in one implementation.
 
@@ -71,7 +71,7 @@ A small host contract can specify branding, locale, theme, navigation ownership,
 
 For iframe messages, validate exact origin, source, type/version and payload before handling; send private events only to the exact target origin. Restrict frame ancestors and sandbox permissions, avoid secrets or personal data in URLs and public events, and scope sessions to the correct consumer. For script bundles, define compatible versions, integrity/pinning or the explicit moving-channel trust policy. A browser host is not authoritative for permissions.
 
-## Adoption and verification
+## Adoption and Verification
 
 Use the smallest relevant seam; retain existing architecture unless migration has a separate owner-approved scope. A configuration edit should change observable behavior. A provider switch should leave feature code untouched. A contract change should test compatibility. An engine change should work with contrasting consumer profiles when needed. An embed change should exercise its supported hosts and negative trust-boundary cases.
 

@@ -1,4 +1,4 @@
-# Published benchmark results
+# Published Benchmark Results
 
 This directory is the repository-facing index for benchmark results. Each real publication is a dated, sanitized Markdown report such as `2026-11-10-workflow-pilot.md`; no simulated metrics belong here. Previous results have been retired because the implementation changed. Publish new results only from real sessions against the current revision.
 
