@@ -1,4 +1,4 @@
-# Advanced review cycle
+# Advanced Review Cycle
 
 Read only at advanced step 5. `.ticketflow/custom/review-cycle.md` overrides this part if it exists. Quick uses `quick.md` instead.
 

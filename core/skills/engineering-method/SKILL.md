@@ -3,7 +3,7 @@ name: engineering-method
 description: Use when writing, fixing, debugging, refactoring or reviewing code ("fix this bug", "build X", "review this diff", "audit the repo", "list the shortcuts"), and before saying work is done.
 ---
 
-# Engineering method
+# Engineering Method
 
 Read mode first. In `off`, use this only on explicit request, without ticket, branch, PR, forced review or merge policy. Follow repository and user instructions.
 
@@ -13,13 +13,13 @@ Read mode first. In `off`, use this only on explicit request, without ticket, br
 
 For nuanced cases only, read the matching section of `engineering-reference.md` in this skill directory (planning, design, debugging/delegation, verification or reviews). Do not preload it for routine work.
 
-## 1. Understand and plan
+## 1. Understand and Plan
 
 Read the relevant code and scoped docs. Clear request: proceed. If intent or a consequential choice is unclear, ask the one question that matters, with a recommended default or 2-3 real alternatives. Do not reopen settled decisions.
 
 **Plan in proportion.** Dispatch `ticket-planner` with the request, relevant paths and decisions when: (1) high or critical risk; (2) a consequential design choice remains; (3) the change is cross-cutting (subsystems or files with materially coupled behaviour, not just file count); (4) root cause unclear after reproduction and a trace; (5) two failed attempts at the same failure; (6) the user asks. Escalate if scope grows. Otherwise a short inline plan is enough; a trivial change needs no separate plan. Record decisions in the ticket or final report. Standalone work can plan inline if delegation adds no value; ask or escalate on genuine risk.
 
-## 2. Smallest complete change
+## 2. Smallest Complete Change
 
 Prefer not adding a speculative feature, then reuse existing code, standard library, native platform feature, existing dependency, and finally new code. Count maintenance, not just lines. Cover callers, config, tests and validation; preserve security, data-loss protection and accessibility. A deliberate limitation gets `shortcut: <limit>, <when to revisit>`, never for a required behaviour or safety gap.
 
@@ -27,7 +27,7 @@ Keep changeable values in one authority and isolate real external dependencies b
 
 For structural changes consult `.ticketflow/docs/ARCHITECTURE.md` and use its walk test only when useful. Preserve existing layout unless migration is justified and approved.
 
-## 3. Test and debug
+## 3. Test and Debug
 
 - Bug: reproduce and identify the root cause from the full error, recent changes and code trace. Fix the shared cause.
 - Non-trivial logic: see a test fail for the right reason, then pass. For trivial/docs/generated changes verify the effect instead. Test behaviour and trust-boundary negatives.
