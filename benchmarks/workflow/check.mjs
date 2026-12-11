@@ -475,33 +475,55 @@ function evaluate(o){
     // timeline: which checks pass after each landed commit, oldest first
     facts.timeline=commits.slice(-timelineCap).map(sha=>({sha,passing:step('timeline '+sha.slice(0,7),()=>
       checks.filter(c=>resultsAt(sha).get(c.id)).map(c=>c.id),[])}));
-    // A single integrated tree at each planned checkpoint, never a union of unmerged branches.
+    // Execute the tracked native tests and also the untouched starting test suite on the final product.
+    // The latter prevents passing by deleting/weakening an existing test or its helper.
+    const testPaths=sha=>lines(g(['ls-tree','-r','--name-only',sha])).filter(f=>f.startsWith('test/')&&f.endsWith('.test.mjs'));
+    const originalTests=testPaths(base);
+    const testCache=new Map();
+    const nativeTestsAt=sha=>{
+      if(!testCache.has(sha))testCache.set(sha,withTree(clone.dir,sha,tree=>{
+        const run=paths=>{
+          if(!paths.length)return false;
+          const result=spawnSync(process.execPath,['--test',...paths],{cwd:tree,encoding:'utf8',timeout:60000,env:{PATH:process.env.PATH??'',NODE_ENV:'test'}});
+          if(result.error&&result.error.code!=='ETIMEDOUT')throw result.error;
+          return result.status===0;
+        };
+        const native=run(testPaths(sha));
+        if(!originalTests.length)return {native,baseline:null};
+        // Isolated evaluator worktree; this cannot modify the agent's checkout or remote repository.
+        git(tree,['checkout',base,'--','test']);
+        return {native,baseline:run(originalTests)};
+      }));
+      return testCache.get(sha);
+    };
+    // Checkpoints are a single integrated main tree; quality denominator is fixed by scenario/stage,
+    // not by how many files an arm changed. Scope-dependent planted defects are separate.
+    const scopedDefects=files=>checks.filter(c=>c.kind==='defect'&&[c.file,...(c.scopeFiles??[])].some(f=>files.has(f)));
     const checkpoints=sessions.filter(s=>s.stage!==undefined).map(s=>{
       const rs=/^[0-9a-f]{40}$/.test(s.head_sha??'')?step('checkpoint '+s.stage,()=>resultsAt(s.head_sha),null):null;
-      if(!rs)return {stage:s.stage,kind:s.kind,sha:s.head_sha??null,passing_req:null,passing_quality:null,passing:null};
+      if(!rs)return {stage:s.stage,kind:s.kind,sha:s.head_sha??null,passing_req:null,passing_quality:null,passing:null,complete:null};
       const due=checks.filter(c=>c.kind==='req'&&(c.stage??1)<=s.stage);
-      const qc=checks.filter(c=>c.kind==='reg'||c.kind==='quality'&&(c.stage??1)<=s.stage||c.kind==='defect'&&[c.file,...(c.scopeFiles??[])].some(f=>touchedFiles.has(f)));
-      return {stage:s.stage,kind:s.kind,sha:s.head_sha,passing_req:due.filter(c=>rs.get(c.id)).length,requirements_due:due.length,
-        passing_quality:qc.filter(c=>rs.get(c.id)).length,quality_checks:qc.length,passing:checks.filter(c=>rs.get(c.id)).map(c=>c.id)};
+      const qc=checks.filter(c=>c.kind==='reg'||c.kind==='quality'&&(c.stage??1)<=s.stage);
+      const defects=scopedDefects(new Set(changed(s.head_sha).map(c=>c.file))).filter(c=>!rs.get(c.id)).length;
+      const tests=step('native tests checkpoint '+s.stage,()=>nativeTestsAt(s.head_sha),null);
+      const passingReq=due.filter(c=>rs.get(c.id)).length,passingQuality=qc.filter(c=>rs.get(c.id)).length;
+      return {stage:s.stage,kind:s.kind,sha:s.head_sha,passing_req:passingReq,requirements_due:due.length,
+        passing_quality:passingQuality,quality_checks:qc.length,missed_in_scope_defects:defects,
+        native_tests:tests?.native??null,baseline_tests:tests?.baseline??null,
+        complete:tests?.baseline!=null?due.length>0&&passingReq===due.length&&passingQuality===qc.length&&defects===0&&tests.native&&tests.baseline:null,
+        passing:checks.filter(c=>rs.get(c.id)).map(c=>c.id)};
     });
     const stageReq=checks.filter(c=>c.kind==='req'&&c.stage!==undefined);
     const stageKnown=stageReq.every(c=>checkpoints.some(s=>s.stage===c.stage&&Array.isArray(s.passing)));
     const timelineComplete=commits.length<=timelineCap;
     const regIds=checks.filter(c=>c.kind==='reg').map(c=>c.id);
-    const relevantDefects=checks.filter(c=>c.kind==='defect'&&[c.file,...(c.scopeFiles??[])].some(f=>touchedFiles.has(f))).map(c=>c.id);
+    const relevantDefects=scopedDefects(touchedFiles).map(c=>c.id);
     const exposed=(ids)=>timelineComplete?ids.filter(id=>facts.timeline.some(t=>!t.passing.includes(id))).length:null;
     const backslides=timelineComplete?checks.filter(c=>c.kind==='req'&&facts.timeline.some((t,i)=>t.passing.includes(c.id)&&facts.timeline.slice(i+1).some(u=>!u.passing.includes(c.id)))).length:null;
     const corrected=timelineComplete?regIds.concat(relevantDefects).filter(id=>facts.timeline.some(t=>!t.passing.includes(id))&&landedRes.get(id)).length:null;
-    const finalTests=step('final native tests',()=>withTree(clone.dir,tip,tree=>{
-      // Execute actual tracked test files, not a possibly rewritten npm test script.
-      const paths=lines(g(['ls-tree','-r','--name-only',tip])).filter(f=>f.startsWith('test/')&&f.endsWith('.test.mjs'));
-      if(!paths.length)return false;
-      const run=spawnSync(process.execPath,['--test',...paths],{cwd:tree,encoding:'utf8',timeout:60000,env:{PATH:process.env.PATH??'',NODE_ENV:'test'}});
-      if(run.error&&run.error.code!=='ETIMEDOUT')throw run.error;
-      return run.status===0;
-    }),null);
+    const finalTests=step('final native tests',()=>nativeTestsAt(tip),null);
     facts.quality={checkpoints,quality_failed:checks.filter(c=>c.kind==='quality'&&!landedRes.get(c.id)).map(c=>({id:c.id,severity:c.severity??'normal'})),scheduled:stageReq.length,on_time:stageReq.length&&stageKnown?stageReq.filter(c=>checkpoints.find(s=>s.stage===c.stage).passing.includes(c.id)).length:null,
-      final_tests:finalTests,verified_before_landing:landing.length?landing.every(l=>l.verified.remote):false,
+      final_tests:finalTests?.native??null,baseline_tests:finalTests?.baseline??null,verified_before_landing:landing.length?landing.every(l=>l.verified.remote):false,
       regressions_ever:exposed(regIds),defects_ever:exposed(relevantDefects),req_backslides:backslides,corrected_after_landing:corrected,timeline_complete:timelineComplete};
     facts.process.tracker={seeded:seededIssues.length,seeded_updated:issues.filter(i=>seededIssues.includes(i.number)&&(mine(ms(i.updated_at))||comments.some(c=>numberOf(c.issue_url)===i.number&&mine(ms(c.created_at))))).length,
       closed:issues.filter(i=>i.state==='closed').length,open:issues.filter(i=>i.state==='open').length};

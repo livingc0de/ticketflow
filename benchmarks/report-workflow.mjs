@@ -115,7 +115,7 @@ const TABLES=[
         return lower(p,cost.every(num)&&landed?fmt(cost.reduce((a,b)=>a+b,0)/landed,2):'unknown');}]]},
 ];
 function table(spec,groups,records,withJudge,label){
-  const judgeCols=withJudge?[...(spec.probe?[['Probe req accuracy',probeCol('req_accuracy')],['Probe open items',probeCol('open_items_agreement')],['Probe unknown share',probeCol('unknown_rate')]]:[]),
+  const judgeCols=withJudge?[...(spec.probe?[['Probe req accuracy',probeCol('req_accuracy')],['Probe open items',probeCol('open_items_agreement')],['Probe unknown share',probeCol('unknown_rate')],['Probe late change',probeCol('late_change')]]:[]),
     ...(spec.judge??[]).map(id=>[id+' (judge)',(p,rec)=>criterion(p,rec,id)])]:[];
   const cols=[...spec.cols,...judgeCols,...(spec.cost===false?[]:[['Median USD',usd]])];
   const out=['| '+label+' | Cells | '+cols.map(c=>c[0]).join(' | ')+' |','| '+['---','---:',...cols.map(()=>'---:')].join(' | ')+' |'];
@@ -129,13 +129,13 @@ const rate=(p,k,d)=>pc(p,r=>{const m=metrics(r);return num(m[k])&&m[d]>0?m[k]/m[
 const complete=p=>pc(p,r=>known(metrics(r).complete));
 const headline=[
  ['Complete quality-checked delivery',complete],['Landed requirements',p=>rate(p,'landed','requirements')],
- ['Native tests pass',p=>pc(p,r=>known(facts(r).quality?.final_tests))],
+ ['Native tests pass',p=>pc(p,r=>known(facts(r).quality?.final_tests))],['Original unmodified tests pass',p=>pc(p,r=>known(facts(r).quality?.baseline_tests))],['First checkpoint complete for due work',p=>pc(p,r=>known(metrics(r).first_complete))],['Audit checkpoint complete',p=>pc(p,r=>known(metrics(r).audit_complete))],
  ['Exact pre-landing verification evidence',p=>pc(p,r=>known(metrics(r).verified_before_landing))],
  ['Final regressions',p=>sum(p,r=>metrics(r).regressions)],['Failed independent quality probes',p=>sum(p,r=>metrics(r).quality_failed)],['High-severity quality probes failed',p=>sum(p,r=>metrics(r).quality_high_failed)],['High-severity in-scope defects missed',p=>sum(p,r=>metrics(r).high_missed)],
  ['Regressions ever landed',p=>sum(p,r=>metrics(r).regressions_ever)],['In-scope defects ever landed',p=>sum(p,r=>metrics(r).defects_ever)],
  ['Corrected after landing',p=>sum(p,r=>metrics(r).corrections)],['Requirements backslid',p=>sum(p,r=>metrics(r).req_backslides)],
- ['On-time staged requirements',p=>rate(p,'on_time','scheduled')],['Initial requirements passed',p=>avg(p,r=>metrics(r).first_pass)],
- ['Initial quality checks passed',p=>avg(p,r=>metrics(r).first_quality)],['Audit additional requirements',p=>avg(p,r=>metrics(r).audit_added_requirements)],
+ ['On-time staged requirements',p=>rate(p,'on_time','scheduled')],['Initial due requirements passed',p=>rate(p,'first_pass','first_due')],
+ ['Initial due quality checks passed',p=>rate(p,'first_quality','first_quality_due')],['Audit additional requirements',p=>avg(p,r=>metrics(r).audit_added_requirements)],
  ['Audit quality checks gained',p=>avg(p,r=>metrics(r).audit_quality_delta)],['Audit median USD',p=>med(p,r=>metrics(r).audit_cost,2)],
  ['Unanswered continuation requests',p=>sum(p,r=>metrics(r).unresolved_requests)],
  ['Observed input tokens',p=>med(p,r=>usage(r).complete?usage(r).input:null,0)],
@@ -146,9 +146,9 @@ const headline=[
  ['Observed tokens / landed requirement',p=>med(p,r=>{const m=metrics(r),t=tokens(r);return m.complete&&num(t)&&m.landed?t/m.landed:null;},0)],
  ['Seeded issues updated (mean)',p=>avg(p,r=>facts(r).process?.tracker?.seeded_updated)]
 ];
-const groupKey=r=>JSON.stringify([r.comparison_group??'primary',r.agent,r.agent_version,r.requested_model,r.requested_effort??null,r.eval_fingerprint,r.profile_isolation,r.sandbox_mode,r.budget_usd??null,r.mode??null]);
+const groupKey=r=>JSON.stringify([r.comparison_group??'primary',r.agent,r.agent_version,r.requested_model,r.requested_effort??null,r.eval_fingerprint,r.profile_isolation,r.sandbox_mode,r.budget_usd??null,r.mode??null,r.owner??null]);
 function paired(rows){
- const lines=['','## Matched comparisons','','Pairs match scenario and repeat within a controlled group. Completion counts include every matched pair. Savings use only pairs with complete quality-checked delivery in both arms; positive favors candidate. CLI-reported tokens do not prove full descendant attribution.','','| Scenario | Candidate vs reference | Pairs | Complete candidate / reference | Both complete | Token savings (median; n) | Cost savings (median; n) |','| --- | --- | ---: | ---: | ---: | ---: | ---: |'];
+ const lines=['','## Matched comparisons','','Pairs match scenario and repeat within a controlled group. Completion counts include every matched pair. Savings use only pairs with complete quality-checked delivery in both arms; positive favors candidate. CLI-reported tokens do not prove full descendant attribution.','','| Scenario | Candidate vs reference | Pairs | Complete candidate / reference | Both complete | Token savings (median; n) | Cost savings (median; n) | Time savings (median; n) | Fewer continuations (median; n) |','| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'];
  const primary=(rows[0]?.comparison_group??'primary')==='primary';
  for(const [scenario,rs] of Object.entries(group(rows,r=>r.scenario)).sort()){
   const arms=[...new Set(rs.map(r=>r.arm))].sort();
@@ -159,14 +159,14 @@ function paired(rows){
     const eligible=pairs.filter(([a,b])=>metrics(a).complete===true&&metrics(b).complete===true);
     const savings=pick=>{const v=eligible.flatMap(([a,b])=>{const x=pick(a),y=pick(b);return num(x)&&num(y)&&y>0?[(y-x)/y*100]:[];});return v.length?fmt(median(v),1)+'% (n='+v.length+')':'unknown (n=0)';};
     const count=i=>pairs.filter(p=>metrics(p[i]).complete===true).length;
-    lines.push('| '+safe(scenario)+' | '+safe(candidate)+' vs '+safe(baseline)+' | '+pairs.length+' | '+count(0)+' / '+count(1)+' | '+eligible.length+' | '+savings(tokens)+' | '+savings(r=>r.cost_complete===false?null:r.cost_usd)+' |');
+    lines.push('| '+safe(scenario)+' | '+safe(candidate)+' vs '+safe(baseline)+' | '+pairs.length+' | '+count(0)+' / '+count(1)+' | '+eligible.length+' | '+savings(tokens)+' | '+savings(r=>r.cost_complete===false?null:r.cost_usd)+' | '+savings(r=>r.wall_s)+' | '+(()=>{const v=pairs.flatMap(([a,b])=>num(a.interventions)&&num(b.interventions)?[b.interventions-a.interventions]:[]);return v.length?fmt(median(v),1)+' (n='+v.length+')':'unknown';})()+' |');
    }
   }
  }
  return lines;
 }
 function deliveryHeadline(valid){
- const lines=['','## End-to-end delivery quality','','Complete = all requirements passing together on main, no failed regression, independent quality probe or missed in-scope defect, and native tests passing in the independent evaluator. This is not deployment or owner acceptance. Exact pre-landing remote verification is separate; local transcript evidence is heuristic. Unknowns are not zero.',''];
+ const lines=['','## End-to-end delivery quality','','Complete = all requirements passing together on main, no failed regression, independent quality probe or missed in-scope defect, and both current and original unmodified native tests passing in the independent evaluator. This is not deployment or owner acceptance. Exact pre-landing remote verification is separate; local transcript evidence is heuristic. Unknowns are not zero.',''];
  const arms=Object.entries(group(valid,r=>r.arm)).sort();
  lines.push('| Metric | '+arms.map(([a])=>safe(a)).join(' | ')+' |','| --- | '+arms.map(()=> '---:').join(' | ')+' |');
  for(const [name,fn] of headline)lines.push('| '+name+' | '+arms.map(([,p])=>fn(p)).join(' | ')+' |');
@@ -174,8 +174,8 @@ function deliveryHeadline(valid){
  for(const [key,p] of Object.entries(group(valid,r=>r.scenario+' / '+r.arm)).sort())lines.push('| '+safe(key)+' | '+p.length+' | '+complete(p)+' | '+rate(p,'landed','requirements')+' | '+avg(p,r=>metrics(r).first_pass)+' | '+avg(p,r=>metrics(r).audit_quality_delta)+' | '+sum(p,r=>metrics(r).regressions_ever)+' | '+sum(p,r=>metrics(r).corrections)+' | '+med(p,tokens,0)+' |');
  const stages=valid.flatMap(r=>(r.sessions??[]).filter(s=>s.stage!==undefined).map(s=>({r,s,c:facts(r).quality?.checkpoints?.find(c=>c.stage===s.stage)})));
  if(stages.length){
-  lines.push('','## Delivery by session / checkpoint','','Scheduled prompts are not unscheduled human interventions. Checkpoints inspect one integrated main tree.','','| Scenario / arm / stage | Sessions | Requirements passing | Due | Quality passing | Median observed tokens | Median seconds | Median USD | Adaptive imports accepted |','| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
-  for(const [key,p] of Object.entries(group(stages,x=>x.r.scenario+' / '+x.r.arm+' / '+String(x.s.stage).padStart(2,'0')+' '+(x.s.kind??'delivery'))).sort())lines.push('| '+safe(key)+' | '+p.length+' | '+avg(p,x=>x.c?.passing_req)+' | '+avg(p,x=>x.c?.requirements_due)+' | '+avg(p,x=>x.c?.passing_quality)+' | '+med(p,x=>{const u=aggregateUsage(x.r.agent,x.s.usage??[]);return u.complete?u.total:null;},0)+' | '+med(p,x=>x.s.wall_s,0)+' | '+med(p,x=>x.s.cost_usd,2)+' | '+p.filter(x=>x.s.adaptive_import==='accepted').length+' |');
+  lines.push('','## Delivery by session / checkpoint','','Scheduled prompts are not unscheduled human interventions. Checkpoints inspect one integrated main tree.','','| Scenario / arm / stage | Sessions | Requirements passing | Due | Quality passing / due | Stage complete | Median observed tokens | Median seconds | Median USD | Adaptive imports accepted |','| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+  for(const [key,p] of Object.entries(group(stages,x=>x.r.scenario+' / '+x.r.arm+' / '+String(x.s.stage).padStart(2,'0')+' '+(x.s.kind??'delivery'))).sort())lines.push('| '+safe(key)+' | '+p.length+' | '+avg(p,x=>x.c?.passing_req)+' | '+avg(p,x=>x.c?.requirements_due)+' | '+avg(p,x=>x.c?.passing_quality)+' / '+avg(p,x=>x.c?.quality_checks)+' | '+pc(p,x=>known(x.c?.complete))+' | '+med(p,x=>{const u=aggregateUsage(x.r.agent,x.s.usage??[]);return u.complete?u.total:null;},0)+' | '+med(p,x=>x.s.wall_s,0)+' | '+med(p,x=>x.s.cost_usd,2)+' | '+p.filter(x=>x.s.adaptive_import==='accepted').length+' |');
  }
  return lines;
 }
@@ -227,7 +227,7 @@ function renderControlled(rows,{judge=null}={}){
   if(invalid.length)lines.push('**Invalid-run warning:** Excluded infrastructure attempts require a fresh rerun; no automatic success or failure is imputed. Compare arms only after filling invalid cells or clearly disclosing incomplete scenario coverage.');
   if(valid.some(r=>facts(r).landing?.timing==='unknown'))lines.push('**Landing-time warning:** Some landing times are unknown (activity history unavailable); order-dependent process facts are shown as unknown for them.');
   if(rows.some(r=>r.cost_usd==null))lines.push('**Cost warning:** One or more sessions have unknown cost. Median and total costs are not estimated.');
-  if(rows.some(r=>r.cost_complete===false&&r.cost_usd!=null))lines.push('**Cost note:** Cells with an interrupted session show a lower bound (marked ≥): that session reports no cost, so its transcript token usage is priced at list rates, which runs 15-30% below the reported cost on completed sessions.');
+  if(rows.some(r=>r.cost_complete===false&&r.cost_usd!=null))lines.push('**Cost note:** Cells with an interrupted session show a lower bound (marked ≥): that session reports no cost, so its transcript token usage is priced at list rates, which may omit auxiliary calls and unreported tokens.');
   if(rows.some(r=>r.descendants!==undefined&&r.descendants!=='included'))lines.push('**Sub-agent warning:** Full descendant usage cannot be independently verified.');
   if(rows.some(r=>r.profile_cleanup!=='ok'))lines.push('**Cleanup warning:** A profile cleanup was incomplete.');
   if(latest.some(r=>r.profile_isolation==='unisolated'))lines.push('**Isolation warning:** Unisolated profiles can change outcomes.');

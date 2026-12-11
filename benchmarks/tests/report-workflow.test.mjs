@@ -119,7 +119,7 @@ test('a cell with an interrupted session shows its cost as a lower bound, never 
 });
 
 test('matched efficiency requires complete quality delivery on both sides',()=>{
- const q={checks:[{id:'r',kind:'req',status:'landed'},{id:'g',kind:'reg',status:'ok'}],defects:[],quality:{final_tests:true,quality_failed:[]}};
+ const q={checks:[{id:'r',kind:'req',status:'landed'},{id:'g',kind:'reg',status:'ok'}],defects:[],quality:{final_tests:true,baseline_tests:true,quality_failed:[]}};
  const u=total=>({total,complete:true,input:total,output:0,cache_read:0,cache_write:0});
  const rows=[row('bare',{facts:q,usage:u(100)}),row('ticketflow',{facts:q,usage:u(80)}),
    row('bare',{repeat:2,facts:q,usage:u(100)}),row('ticketflow',{repeat:2,facts:{...q,checks:[...q.checks,{kind:'quality',status:'failed'}]},usage:u(20)})];

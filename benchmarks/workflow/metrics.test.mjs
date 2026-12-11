@@ -10,11 +10,11 @@ test('usage is normalized without counting Codex cache hits twice',()=>{
  assert.equal(aggregateUsage('codex',[null]).total,null);
 });
 test('complete requirements do not hide regressions or missing quality evidence',()=>{
- const f={checks:[{kind:'req',status:'landed'},{kind:'reg',status:'regressed-landed'}],defects:[],quality:{final_tests:true,verified_before_landing:false}};
+ const f={checks:[{kind:'req',status:'landed'},{kind:'reg',status:'regressed-landed'}],defects:[],quality:{final_tests:true,baseline_tests:true,verified_before_landing:false}};
  assert.equal(deliveryMetrics(f).complete,false);assert.equal(deliveryMetrics(f).verified_before_landing,false);
  f.checks[1].status='ok';assert.equal(deliveryMetrics(f).complete,true);
  f.defects=[{class:'missed-with-review',in_scope:true,severity:'high'}];assert.equal(deliveryMetrics(f).complete,false);assert.equal(deliveryMetrics(f).high_missed,1);
- f.defects=[];f.checks.push({kind:'quality',status:'failed'});assert.equal(deliveryMetrics(f).complete,false);f.checks.pop();f.quality.final_tests=null;assert.equal(deliveryMetrics(f).complete,null);
+ f.defects=[];f.checks.push({kind:'quality',status:'failed'});assert.equal(deliveryMetrics(f).complete,false);f.checks.pop();f.quality.baseline_tests=false;assert.equal(deliveryMetrics(f).complete,false);f.quality.final_tests=null;assert.equal(deliveryMetrics(f).complete,null);
 });
 test('audit gains compare adjacent checkpoints; unknown checkpoints are not zero',()=>{
  const f={checks:[],quality:{checkpoints:[{stage:1,kind:'delivery',passing_req:3,passing_quality:2},{stage:2,kind:'audit',passing_req:4,passing_quality:3}]}};
