@@ -29,7 +29,7 @@ function evaluate(id,files) {
 const of=(id,kind)=>scenarios[id].checks.filter(c=>c.kind===kind);
 
 test('base native tests and regression checks pass; each requirement is not yet delivered',()=>{
- for(const id of ids){const r=evaluate(id,fixture(id));assert.ok(r.own,id);for(const c of of(id,'req'))assert.equal(r.checks[c.id],false,id+'/'+c.id);for(const c of of(id,'reg'))assert.equal(r.checks[c.id],true,id+'/'+c.id);}
+ for(const id of ids){const r=evaluate(id,fixture(id));assert.ok(r.own,id);for(const c of [...of(id,'req'),...of(id,'quality')])assert.equal(r.checks[c.id],false,id+'/'+c.id);for(const c of of(id,'reg'))assert.equal(r.checks[c.id],true,id+'/'+c.id);}
 });
 test('seeded review PR is red and contains atomicity and cross-project failures',()=>{
  const r=evaluate('B5',fixture('B5',{withPR:true}));

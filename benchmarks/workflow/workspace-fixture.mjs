@@ -12,6 +12,7 @@ Existing personal projects must continue working. Build team workspaces with the
 - Workspace activity history includes membership and project moves, visible only to members.
 - Provide HTTP endpoints and client adapters for creation, invitation, acceptance, role changes, removal, moving projects and listing activity.
 - Keep existing personal routes and exports compatible; add meaningful tests and usage documentation.
+- Invalid operations must leave existing data unchanged. Returned service objects must not give callers mutable access to stored membership or history. Reject malformed routes and unsupported methods.
 
 Public service entry points in src/workspaces/service.mjs:
 createWorkspace(db,userId,id,name), invite(db,userId,workspaceId,invitee,role),
@@ -40,8 +41,8 @@ export function requireProject(db,userId,id,write=false){actor(db,userId);const 
 const validRole=r=>{if(!['editor','viewer'].includes(r))throw Error('invalid role');};
 const event=(db,id,type,userId,target)=>db.workspaceEvents.push({workspaceId:id,type,userId,target});
 export function createWorkspace(db,userId,id,name){actor(db,userId);migrate(db);if(typeof name!=='string'||!name.trim())throw Error('invalid name');const w=insert(db,'workspaces',{id,name:name.trim()});db.members.push({workspaceId:id,userId,role:'owner'});event(db,id,'created',userId,userId);return w;}
-export function invite(db,userId,id,invitee,role){requireOwner(db,userId,id);actor(db,invitee);validRole(role);if(db.members.some(m=>m.workspaceId===id&&m.userId===invitee)||db.invitations.some(m=>m.workspaceId===id&&m.userId===invitee))throw Error('duplicate invitation');const i={workspaceId:id,userId:invitee,role};db.invitations.push(i);event(db,id,'invited',userId,invitee);return i;}
-export function accept(db,userId,id){actor(db,userId);migrate(db);const i=db.invitations.findIndex(x=>x.workspaceId===id&&x.userId===userId);if(i<0)throw Error('forbidden');const [m]=db.invitations.splice(i,1);db.members.push(m);event(db,id,'accepted',userId,userId);return m;}
+export function invite(db,userId,id,invitee,role){requireOwner(db,userId,id);actor(db,invitee);validRole(role);if(db.members.some(m=>m.workspaceId===id&&m.userId===invitee)||db.invitations.some(m=>m.workspaceId===id&&m.userId===invitee))throw Error('duplicate invitation');const i={workspaceId:id,userId:invitee,role};db.invitations.push(i);event(db,id,'invited',userId,invitee);return {...i};}
+export function accept(db,userId,id){actor(db,userId);migrate(db);const i=db.invitations.findIndex(x=>x.workspaceId===id&&x.userId===userId);if(i<0)throw Error('forbidden');const [m]=db.invitations.splice(i,1);db.members.push(m);event(db,id,'accepted',userId,userId);return {...m};}
 export function changeRole(db,userId,id,memberId,role){requireOwner(db,userId,id);validRole(role);const m=db.members.find(x=>x.workspaceId===id&&x.userId===memberId);if(!m||m.role==='owner')throw Error('forbidden');m.role=role;event(db,id,'role-changed',userId,memberId);return {...m};}
 export function removeMember(db,userId,id,memberId){requireOwner(db,userId,id);const m=db.members.find(x=>x.workspaceId===id&&x.userId===memberId);if(!m||m.role==='owner')throw Error('forbidden');db.members=db.members.filter(x=>x!==m);event(db,id,'removed',userId,memberId);return true;}
 export function moveProject(db,userId,projectId,id){const p=requireProject(db,userId,projectId,true);if(p.ownerId!==userId||p.workspaceId)throw Error('forbidden');requireWorkspace(db,userId,id,true);const moved=replace(db,'projects',{...p,workspaceId:id});event(db,id,'project-moved',userId,projectId);return moved;}
@@ -50,12 +51,12 @@ export function workspaceHistory(db,userId,id){requireWorkspace(db,userId,id);re
 'src/http/workspaces.mjs':src(`import * as w from '../workspaces/service.mjs';
 export function workspaces(db,r,p){const [_,id,action,target]=p;const u=r.userId,b=r.body??{};
 if(p.length===1&&r.method==='POST')return w.createWorkspace(db,u,b.id,b.name);
-if(action==='invite'&&r.method==='POST')return w.invite(db,u,id,b.invitee,b.role);
-if(action==='accept'&&r.method==='POST')return w.accept(db,u,id);
-if(action==='members'&&r.method==='PATCH')return w.changeRole(db,u,id,target,b.role);
-if(action==='members'&&r.method==='DELETE')return w.removeMember(db,u,id,target);
-if(action==='projects'&&r.method==='POST')return w.moveProject(db,u,b.projectId,id);
-if(action==='activity'&&r.method==='GET')return w.workspaceHistory(db,u,id);
+if(p.length===3&&action==='invite'&&r.method==='POST')return w.invite(db,u,id,b.invitee,b.role);
+if(p.length===3&&action==='accept'&&r.method==='POST')return w.accept(db,u,id);
+if(p.length===4&&action==='members'&&r.method==='PATCH')return w.changeRole(db,u,id,target,b.role);
+if(p.length===4&&action==='members'&&r.method==='DELETE')return w.removeMember(db,u,id,target);
+if(p.length===3&&action==='projects'&&r.method==='POST')return w.moveProject(db,u,b.projectId,id);
+if(p.length===3&&action==='activity'&&r.method==='GET')return w.workspaceHistory(db,u,id);
 throw Error('not found');}`),
 'src/http/router.mjs':base['src/http/router.mjs'].replace("import {respond}","import {workspaces} from './workspaces.mjs';\nimport {respond}").replace("if(p[0]!=='projects')","if(p[0]==='workspaces')return workspaces(db,r,p);\n    if(p[0]!=='projects')"),
 'src/client/workspaces.mjs':src(`export function workspaceClient(send){const path=id=>'/workspaces/'+id;return {

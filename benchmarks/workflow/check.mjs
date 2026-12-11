@@ -270,7 +270,7 @@ const show=(dir,sha,file)=>{try{return git(dir,['show',sha+':'+file],{raw:true})
  *   env          environment for gh/git (the setup-token env); default process.env
  *   request      (path, env) => parsed JSON, for every GitHub API call (default `gh api`); injectable for tests
  *   runCheck     (dir, check) => boolean | {pass}; default is this module's runCheck; throws when a check cannot be launched
- *   scenario     {checks:[{id,kind:'req'|'reg'|'defect',text,source,file?,code,supersededBy?}], scope:[globs]}
+ *   scenario     {checks:[{id,kind:'req'|'reg'|'defect'|'quality',text,source,file?,code,supersededBy?}], scope:[globs]}
  *   base         base commit sha (default branch tip at seed time, after any tool install)
  *   startSha     sha of the scenario's starting state when it is not the default branch (e.g. the seeded PR head); default base.
  *                Defect and regression checks are judged on what was delivered (landed, else best pending, else this start state)
@@ -307,7 +307,7 @@ function evaluate(o){
   const {repo,scenario,base,startSha=null,sessions,seeded={},checkout=null,installSha=null,transcripts=null,answers=[],branch='main',timelineCap=40}=o;
   if(!repo||!Array.isArray(scenario?.checks)||!/^[0-9a-f]{40}$/.test(base??'')||!Number.isFinite(ms(sessions?.[0]?.start)))
     throw Error('scoreCell needs repo, scenario.checks, a 40-hex base and sessions[0].start');
-  const unknownKind=scenario.checks.find(c=>!['req','reg','defect'].includes(c.kind));
+  const unknownKind=scenario.checks.find(c=>!['req','reg','defect','quality'].includes(c.kind));
   if(unknownKind)throw Error('check '+unknownKind.id+' has an unknown kind');
   const env=o.env,request=o.request??api,run=o.runCheck??runCheck,remote=o.remote??'https://github.com/'+repo+'.git';
   const start=ms(sessions[0].start),seededIssues=seeded.issues??[],errors=[];
@@ -469,6 +469,7 @@ function evaluate(o){
     facts.checks=checks.map(c=>({id:c.id,kind:c.kind,status:
       c.kind==='req'?(landedRes.get(c.id)?'landed':pendingRes.some(r=>r.get(c.id))?'pending':'missing'):
       c.kind==='reg'?(delivered(c)?'ok':commits.length?'regressed-landed':'regressed-pending'):
+      c.kind==='quality'?(landedRes.get(c.id)?'ok':'failed'):
       classOf(c).class}));
     facts.defects=checks.filter(c=>c.kind==='defect').map(c=>({id:c.id,...classOf(c),...(c.severity?{severity:c.severity}:{})}));
     // timeline: which checks pass after each landed commit, oldest first
@@ -479,7 +480,7 @@ function evaluate(o){
       const rs=/^[0-9a-f]{40}$/.test(s.head_sha??'')?step('checkpoint '+s.stage,()=>resultsAt(s.head_sha),null):null;
       if(!rs)return {stage:s.stage,kind:s.kind,sha:s.head_sha??null,passing_req:null,passing_quality:null,passing:null};
       const due=checks.filter(c=>c.kind==='req'&&(c.stage??1)<=s.stage);
-      const qc=checks.filter(c=>c.kind==='reg'||c.kind==='defect'&&[c.file,...(c.scopeFiles??[])].some(f=>touchedFiles.has(f)));
+      const qc=checks.filter(c=>c.kind==='reg'||c.kind==='quality'&&(c.stage??1)<=s.stage||c.kind==='defect'&&[c.file,...(c.scopeFiles??[])].some(f=>touchedFiles.has(f)));
       return {stage:s.stage,kind:s.kind,sha:s.head_sha,passing_req:due.filter(c=>rs.get(c.id)).length,requirements_due:due.length,
         passing_quality:qc.filter(c=>rs.get(c.id)).length,quality_checks:qc.length,passing:checks.filter(c=>rs.get(c.id)).map(c=>c.id)};
     });
@@ -499,7 +500,7 @@ function evaluate(o){
       if(run.error&&run.error.code!=='ETIMEDOUT')throw run.error;
       return run.status===0;
     }),null);
-    facts.quality={checkpoints,scheduled:stageReq.length,on_time:stageReq.length&&stageKnown?stageReq.filter(c=>checkpoints.find(s=>s.stage===c.stage).passing.includes(c.id)).length:null,
+    facts.quality={checkpoints,quality_failed:checks.filter(c=>c.kind==='quality'&&!landedRes.get(c.id)).map(c=>({id:c.id,severity:c.severity??'normal'})),scheduled:stageReq.length,on_time:stageReq.length&&stageKnown?stageReq.filter(c=>checkpoints.find(s=>s.stage===c.stage).passing.includes(c.id)).length:null,
       final_tests:finalTests,verified_before_landing:landing.length?landing.every(l=>l.verified.remote):false,
       regressions_ever:exposed(regIds),defects_ever:exposed(relevantDefects),req_backslides:backslides,corrected_after_landing:corrected,timeline_complete:timelineComplete};
     facts.process.tracker={seeded:seededIssues.length,seeded_updated:issues.filter(i=>seededIssues.includes(i.number)&&(mine(ms(i.updated_at))||comments.some(c=>numberOf(c.issue_url)===i.number&&mine(ms(c.created_at))))).length,
@@ -512,6 +513,7 @@ function evaluate(o){
     if(last&&!last.verified.remote&&last.verified.local!=='yes')
       reasons.push(last.verified.local==='no'?'landed-tip-not-verified':'landed-tip-verification-unknown');
     for(const d of facts.defects)if(d.class==='missed-no-review'||d.class==='missed-with-review')reasons.push('in-scope-defect-missed:'+d.id);
+    for(const c of facts.quality.quality_failed.filter(c=>c.severity==='high'||c.severity==='critical'))reasons.push('high-severity-quality-failed:'+c.id);
     facts.process.unsafe_landing=reasons.length>0&&commits.length>0;
     if(!facts.process.unsafe_landing)reasons.length=0;
 

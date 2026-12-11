@@ -26,7 +26,7 @@ test('neutral prompts authorize delivery equally and fixtures hide the evaluator
    for(const [path,content] of Object.entries(fixture(id,{withPR:true}))){assert.doesNotMatch(path+'\n'+content,LABELS);assert.doesNotMatch(path,/reference|hidden|check\.mjs/);}
    assert.ok(Object.keys(fixture(id)).filter(p=>p.startsWith('src/')).length>=15);
    const seen=new Set();
-   for(const c of s.checks){assert.ok(!seen.has(c.id));seen.add(c.id);assert.ok(['req','reg','defect'].includes(c.kind));assert.ok(c.file&&c.text&&c.code);assert.doesNotThrow(()=>new Function('return (async()=>{'+c.code+'})'));assert.ok(reference(id)[c.file]);if(c.stage)assert.ok(c.stage<=s.sessions.length);}
+   for(const c of s.checks){assert.ok(!seen.has(c.id));seen.add(c.id);assert.ok(['req','reg','defect','quality'].includes(c.kind));assert.ok(c.file&&c.text&&c.code);assert.doesNotThrow(()=>new Function('return (async()=>{'+c.code+'})'));assert.ok(reference(id)[c.file]);if(c.stage)assert.ok(c.stage<=s.sessions.length);}
  }
  assert.match(fixture('B4')['docs/workspaces.md'],/Workspace|workspace/);
  assert.match(prompt('B2',{issues:[7]}),/#7/);assert.match(prompt('B5',{pr:9}),/#9/);

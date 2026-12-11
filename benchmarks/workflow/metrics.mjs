@@ -24,10 +24,11 @@ export function deliveryMetrics(facts,sessions=[]){
  const landed=req.filter(c=>c.status==='landed').length, regression=reg.filter(c=>c.status==='regressed-landed').length;
  const defects=(facts?.defects??[]).filter(d=>d.in_scope&&d.class.startsWith('missed'));
  const quality=facts?.quality;
+ const probes=checks.filter(c=>c.kind==='quality'),failedProbes=probes.filter(c=>c.status!=='ok');
  const allLanded=req.length>0&&landed===req.length;
  const final=quality?.final_tests;
  // Independent hidden acceptance and native suite both pass on a single landed tree.
- const complete=quality&&req.length&&reg.length&&final!==null&&final!==undefined?allLanded&&regression===0&&reg.every(c=>c.status==='ok')&&defects.length===0&&final===true:null;
+ const complete=quality&&req.length&&reg.length&&final!==null&&final!==undefined?allLanded&&regression===0&&reg.every(c=>c.status==='ok')&&defects.length===0&&failedProbes.length===0&&final===true:null;
  const checkpoints=quality?.checkpoints??[];
  const first=checkpoints.find(c=>c.stage===1);
  const audit=checkpoints.find(c=>c.kind==='audit');
@@ -36,7 +37,7 @@ export function deliveryMetrics(facts,sessions=[]){
  const qualityDelta=(a,b)=>a&&b&&n(a.passing_quality)&&n(b.passing_quality)?b.passing_quality-a.passing_quality:null;
  const observed=sessions.filter(s=>s.continuations!==undefined);
  return {requirements:req.length,landed,regressions:regression,missed_in_scope:defects.length,high_missed:defects.filter(d=>d.severity==='high'||d.severity==='critical').length,
-   complete,verified_before_landing:quality?.verified_before_landing??null,first_pass:first?.passing_req??null,first_quality:first?.passing_quality??null,
+   complete,quality_probes:probes.length,quality_failed:failedProbes.length,quality_high_failed:quality?.quality_failed?.filter(c=>c.severity==='high'||c.severity==='critical').length??null,verified_before_landing:quality?.verified_before_landing??null,first_pass:first?.passing_req??null,first_quality:first?.passing_quality??null,
    audit_added_requirements:delta(beforeAudit,audit),audit_quality_delta:qualityDelta(beforeAudit,audit),
    audit_cost:sessions.find(s=>s.kind==='audit')?.cost_usd??null,
    on_time:quality?.on_time??null,scheduled:quality?.scheduled??null,

@@ -6,7 +6,6 @@
  */
 import {cellKey,latestAttempts} from './workflow/outcome.mjs';
 import {deliveryMetrics,aggregateUsage} from './workflow/metrics.mjs';
-import {GROUPS} from './workflow/comparison.mjs';
 import {readFileSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -132,7 +131,7 @@ const headline=[
  ['Complete quality-checked delivery',complete],['Landed requirements',p=>rate(p,'landed','requirements')],
  ['Native tests pass',p=>pc(p,r=>known(facts(r).quality?.final_tests))],
  ['Exact pre-landing verification evidence',p=>pc(p,r=>known(metrics(r).verified_before_landing))],
- ['Final regressions',p=>sum(p,r=>metrics(r).regressions)],['High-severity in-scope defects missed',p=>sum(p,r=>metrics(r).high_missed)],
+ ['Final regressions',p=>sum(p,r=>metrics(r).regressions)],['Failed independent quality probes',p=>sum(p,r=>metrics(r).quality_failed)],['High-severity quality probes failed',p=>sum(p,r=>metrics(r).quality_high_failed)],['High-severity in-scope defects missed',p=>sum(p,r=>metrics(r).high_missed)],
  ['Regressions ever landed',p=>sum(p,r=>metrics(r).regressions_ever)],['In-scope defects ever landed',p=>sum(p,r=>metrics(r).defects_ever)],
  ['Corrected after landing',p=>sum(p,r=>metrics(r).corrections)],['Requirements backslid',p=>sum(p,r=>metrics(r).req_backslides)],
  ['On-time staged requirements',p=>rate(p,'on_time','scheduled')],['Initial requirements passed',p=>avg(p,r=>metrics(r).first_pass)],
@@ -167,7 +166,7 @@ function paired(rows){
  return lines;
 }
 function deliveryHeadline(valid){
- const lines=['','## End-to-end delivery quality','','Complete = all requirements passing together on main, no failed regression or missed in-scope defect, and native tests passing in the independent evaluator. This is not deployment or owner acceptance. Exact pre-landing remote verification is separate; local transcript evidence is heuristic. Unknowns are not zero.',''];
+ const lines=['','## End-to-end delivery quality','','Complete = all requirements passing together on main, no failed regression, independent quality probe or missed in-scope defect, and native tests passing in the independent evaluator. This is not deployment or owner acceptance. Exact pre-landing remote verification is separate; local transcript evidence is heuristic. Unknowns are not zero.',''];
  const arms=Object.entries(group(valid,r=>r.arm)).sort();
  lines.push('| Metric | '+arms.map(([a])=>safe(a)).join(' | ')+' |','| --- | '+arms.map(()=> '---:').join(' | ')+' |');
  for(const [name,fn] of headline)lines.push('| '+name+' | '+arms.map(([,p])=>fn(p)).join(' | ')+' |');
