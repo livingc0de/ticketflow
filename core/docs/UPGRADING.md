@@ -26,11 +26,11 @@ An explicit request to switch off includes the required GitHub gate-release step
 
 Use the [uninstall procedure](UNINSTALL.md) to remove a repository installation while preserving repository-owned instructions, CI and historical tickets.
 
-## Optional Adaptive Efficiency
+## Preserve Optional Local Learning
 
-The new adaptive-efficiency practice is not enabled by an upgrade. Opt in separately through config and sync. Local observations are shared by linked worktrees and not part of the installed runtime manifest; disabling the practice stops automatic use without deleting them. For explicit cleanup or uninstall, follow [Token budget](TOKEN-BUDGET.md) and [Uninstall](UNINSTALL.md).
+The adaptive-efficiency practice is enabled only by explicit selection. Opt in separately through config and sync. Local observations are shared by linked worktrees and not part of the installed runtime manifest; disabling the practice stops automatic use without deleting them. For explicit cleanup or uninstall, follow [Token budget](TOKEN-BUDGET.md) and [Uninstall](UNINSTALL.md).
 
-## Quick Verification
+## Configure Quick Verification on an Existing Installation
 
 Setting `verify.quick_command` in an existing repo: run `sync` (it re-renders the managed `ci.yml` blocks: the dispatch input, the scope step, the Quick Verify step, the report job) and add `&& steps.scope.outputs.quick != 'true'` to the `if:` of the repo-section `Verify` step; `doctor` warns while it is missing. The labels step adds `Flow: Quick` and `Flow: Advanced`.
 
@@ -71,10 +71,9 @@ checkout it runs from equals `origin/<default_branch>`, so after a sync merges, 
 templates, CI steps (a warning when `verify.command` runs twice), guard and gitignore with no GitHub call; the full run also dry-runs labels, the project and branch protection.
 Exit 1 when a check failed, 2 on usage.
 
-## Upgrade Notes
+## Release-Specific Instructions
 
-Every release lists in its `CHANGELOG.md` what changed, and any step that needs a decision (a renamed default, a
-removed file). `sync` reads and summarizes the sections you skip over.
+Release history, behavior changes and release-specific migration decisions belong in `CHANGELOG.md`. `sync` reads and summarizes the relevant sections. This guide contains the update procedure and compatibility precautions; other guides describe the current behavior without release history.
 
 After an update, the "After merge" GitHub steps only add what the workflow needs: missing labels, a missing gate requirement, the
 standard Project parts. They never change the repo's merge methods, branch settings, bypass actors, existing labels or existing views; each of those is offered

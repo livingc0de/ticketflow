@@ -165,6 +165,27 @@ function paired(rows){
  }
  return lines;
 }
+function practiceEvolution(valid){
+ const rows=valid.filter(r=>/^P[1-6]$/.test(r.scenario));
+ if(!rows.length)return [];
+ const entries=rows.flatMap(r=>(r.sessions??[]).map(s=>({r,s,c:facts(r).quality?.checkpoints?.find(c=>c.stage===s.stage)})));
+ const stageTokens=x=>{const u=aggregateUsage(x.r.agent,x.s.usage??[]);return u.complete?u.total:null;};
+ const lines=['','## Engineering Practice Evolution','','Initial and later stages are separate. Change locality is the diff between successive landed trees (src/ and config/ only), not a quality score. Zero changed files with incomplete delivery is not success. Wire vocabulary is a narrow lexical observation in public notification/orchestration entrypoints, not proof of provider leakage. Interpret with independent quality checks and the architecture/maintainability judge.','','| Scenario / arm / stage | Cells | Complete | Existing production files (median) | New production files (median) | Lines added / removed (median) | Entry points with wire terms (median) | Observed tokens (median) |','| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'];
+ for(const [key,p] of Object.entries(group(entries,x=>x.r.scenario+' / '+x.r.arm+' / '+String(x.s.stage).padStart(2,'0'))).sort()){
+   lines.push('| '+safe(key)+' | '+p.length+' | '+pc(p,x=>known(x.c?.complete))+' | '+med(p,x=>x.c?.change?.existing_files,0)+' | '+med(p,x=>x.c?.change?.new_files,0)+' | '+med(p,x=>x.c?.change?.lines_added,0)+' / '+med(p,x=>x.c?.change?.lines_removed,0)+' | '+med(p,x=>Array.isArray(x.c?.wire_vocabulary)?x.c.wire_vocabulary.length:null,0)+' | '+med(p,stageTokens,0)+' |');
+ }
+ const phase=(r,initial,key)=>{
+   const ss=(r.sessions??[]).filter(s=>initial?s.stage===1:s.stage>1);
+   const v=ss.map(s=>key==='tokens'?stageTokens({r,s}):s[key]);
+   // Partial lifecycles must not appear cheaper simply because they ended early.
+   const expected=r.scenario==='P6'?15:3;
+   return ss.length===(initial?1:expected-1)&&v.every(num)?v.reduce((a,b)=>a+b,0):null;
+ };
+ lines.push('','| Scenario / arm | Initial tokens (median) | Later tokens (median) | Initial USD (median) | Later USD (median) | Initial seconds (median) | Later seconds (median) |','| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
+ for(const [key,p] of Object.entries(group(rows,r=>r.scenario+' / '+r.arm)).sort())lines.push('| '+safe(key)+' | '+med(p,r=>phase(r,true,'tokens'),0)+' | '+med(p,r=>phase(r,false,'tokens'),0)+' | '+med(p,r=>phase(r,true,'cost_usd'),2)+' | '+med(p,r=>phase(r,false,'cost_usd'),2)+' | '+med(p,r=>phase(r,true,'wall_s'),0)+' | '+med(p,r=>phase(r,false,'wall_s'),0)+' |');
+ lines.push('','Phase totals are descriptive, not quality-matched savings. Use the matched complete-cell comparison for cost claims.');
+ return lines;
+}
 function deliveryHeadline(valid){
  const lines=['','## End-to-end delivery quality','','Complete = all requirements passing together on main, no failed regression, independent quality probe or missed in-scope defect, and both current and original unmodified native tests passing in the independent evaluator. This is not deployment or owner acceptance. Exact pre-landing remote verification is separate; local transcript evidence is heuristic. Unknowns are not zero.',''];
  const arms=Object.entries(group(valid,r=>r.arm)).sort();
@@ -199,7 +220,7 @@ function renderControlled(rows,{judge=null}={}){
     withJudge?'Judge and probe columns are **audited estimates** (LLM, tool vocabulary stripped, citations validated), never deterministic facts.':
       'No judge file given: only deterministic facts are shown.'];
   const byArm=Object.entries(group(valid,r=>r.arm)).sort(),byCell=Object.entries(group(valid,r=>r.scenario+' / '+r.arm)).sort();
-  lines.push(...deliveryHeadline(valid));
+  lines.push(...deliveryHeadline(valid),...practiceEvolution(valid));
   if(byArm.every(([,p])=>new Set(p.map(r=>r.source_sha??null)).size===1))lines.push(...paired(valid));else lines.push('','**Comparability warning:** Multiple source revisions within an arm; matched savings withheld.');
   if(valid.length&&byArm.some(([,p])=>p.length!==byArm[0][1].length||new Set(p.map(r=>r.scenario)).size!==new Set(byArm[0][1].map(r=>r.scenario)).size))lines.push('','**Coverage warning:** Arm-wide averages have different workload coverage; use matched comparisons.');
   for(const spec of TABLES){

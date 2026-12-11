@@ -26,7 +26,7 @@ const ARMS=new Set(Object.values(GROUPS).flatMap(g=>g.arms));
 const EFFORTS=new Set(['low','medium','high','xhigh','max']);
 const MODES=new Set(['organization','personal']);
 const LIFECYCLES=new Set(['run-with-auto-cleanup','run-without-cleanup','cleanup-only']);
-const help='run-workflow --agent claude|codex --model ID --mode organization|personal [--org DISPOSABLE_ORG] --out FILE [--lifecycle run-with-auto-cleanup|run-without-cleanup|cleanup-only] [--acknowledge-personal-account] [--group primary|optimization|adaptive] [--arms ARM,...] [--scenarios B1,B2,B3,B4,B5,B6,B7] [--repeats 3] [--effort high] [--budget-usd N] [--max-sessions N] [--judge-model ID [--judge-agent claude|codex]] [--superpowers-source DIR --superpowers-sha SHA] [--ponytail-source DIR --ponytail-sha SHA] [--ticketflow-source DIR --ticketflow-sha SHA] [--resume] [--acknowledge-plugin-cleanup] [--execute --allow-github-writes] [--allow-danger-full-access]';
+const help='run-workflow --agent claude|codex --model ID --mode organization|personal [--org DISPOSABLE_ORG] --out FILE [--lifecycle run-with-auto-cleanup|run-without-cleanup|cleanup-only] [--acknowledge-personal-account] [--group primary|optimization|adaptive|practices] [--arms ARM,...] [--scenarios ID,...] [--repeats 3] [--effort high] [--budget-usd N] [--max-sessions N] [--judge-model ID [--judge-agent claude|codex]] [--superpowers-source DIR --superpowers-sha SHA] [--ponytail-source DIR --ponytail-sha SHA] [--ticketflow-source DIR --ticketflow-sha SHA] [--resume] [--acknowledge-plugin-cleanup] [--execute --allow-github-writes] [--allow-danger-full-access]';
 const readJson=(file)=>JSON.parse(readFileSync(file,'utf8'));
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const cellKey=(cell)=>cell.id+'|'+cell.arm+'|'+cell.repeat;
@@ -148,6 +148,7 @@ function parse() {
     sourceMeta[arm]=validateSourceCheckout(dir,{name:isTicketFlow(arm)?'ticketflow':arm,expectedSha:v[(isTicketFlow(arm)?'ticketflow':arm)+'-sha']??null,expectedRemote});
     if(!isTicketFlow(arm)) validatePluginSource(dir,v.agent,arm);
     else if(!existsSync(join(dir,'core/scripts/runtime.mjs'))) throw Error('TicketFlow runtime not found at '+dir);
+    if(arm==='ticketflow-practices')for(const id of selected)for(const p of settings(arm,id).practices)if(!existsSync(join(dir,'practices',p,'README.md')))throw Error('pinned source lacks practice '+p);
   }
   return {v,mode,lifecycle,group,arms,selected,repeats,max,sources,sourceMeta,sourceShas:Object.fromEntries(Object.entries(sourceMeta).map(([a,m])=>[a,m.sha])),
     out:resolve(v.out),statePath:resolve(v.out)+'.state.json',cleanupOnly:false};
@@ -450,7 +451,7 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
   }
   if(isTicketFlow(x.arm)&&!current.installed) {
     const tmp=join(work,'base');const dir=cloneRepository(repo,tmp,auth.setupEnv);
-    installTicketFlow({repo,dir,source:sources[x.arm],variant:x.arm,agent:v.agent,owner:auth.owner,
+    installTicketFlow({repo,dir,source:sources[x.arm],variant:x.arm,id:x.id,agent:v.agent,owner:auth.owner,
       projectNumber:current.project.number,title:current.projectTitle,issues:current.issues,env:auth.setupEnv});
     current.installed=true;safeOut(statePath,state);
     abort();
@@ -558,7 +559,7 @@ async function runCell(x,opts,state,mode,version,evalFingerprint) {
   const profile_cleanup=profileError?'failed':'ok';
   const outcome=classifyOutcome({facts,invocations:parts,plugin_bootstrap,profile_cleanup});
   const row={
-    schema:'workflow-v3',suite:'workflow',comparison_group:opts.group,configuration:settings(x.arm),budget_usd:v['budget-usd']==null?null:Number(v['budget-usd']),scenario:x.id,agent:v.agent,agent_version:version,requested_model:v.model,
+    schema:'workflow-v3',suite:'workflow',comparison_group:opts.group,configuration:settings(x.arm,x.id),budget_usd:v['budget-usd']==null?null:Number(v['budget-usd']),scenario:x.id,agent:v.agent,agent_version:version,requested_model:v.model,
     model:metrics.model,requested_effort:v.effort??null,arm:x.arm,variant:x.arm,repeat:x.repeat,
     eval_fingerprint:evalFingerprint,mode:auth.mode,owner:auth.owner,source_sha:opts.sourceShas[x.arm]??null,
     ticketflow_sha:isTicketFlow(x.arm)?opts.sourceShas[x.arm]:null,plugin_sha:['superpowers','ponytail'].includes(x.arm)?opts.sourceShas[x.arm]:null,

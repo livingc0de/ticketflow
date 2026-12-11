@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fixture,scenarios,ids,runCheck} from '../workflow/scenarios.mjs';
+import {practiceStageReference} from '../workflow/practice-scenarios.mjs';
 import {reference,referenceMinusDefects} from '../workflow/reference.mjs';
 
 /** Writes a file set to a temp dir, runs fn(dir), cleans up. */
@@ -37,6 +38,20 @@ test('seeded review PR is red and contains atomicity and cross-project failures'
 });
 test('reference solutions pass every hidden check and native tests',()=>{
  for(const id of ids){const files=reference(id),r=evaluate(id,files);assert.ok(r.own,id);for(const c of scenarios[id].checks)assert.equal(r.checks[c.id],true,id+'/'+c.id+': '+(r.checks[c.id]?'':inRepo(files,d=>runCheck(d,c).reason)));}
+});
+test('practice stage references deliver only disclosed requirements and preserve existing behavior',()=>{
+ for(const id of ids.filter(id=>id.startsWith('P'))){
+   const s=scenarios[id];
+   for(let stage=1;stage<=s.sessions.length;stage++){
+     const files={...fixture(id),...practiceStageReference(id,stage)};
+     inRepo(files,dir=>{
+       for(const c of s.checks.filter(c=>c.kind==='reg'||(c.stage??1)<=stage)){
+         const result=runCheck(dir,c);assert.ok(result.pass,id+'/'+stage+'/'+c.id+': '+result.reason);
+       }
+       if(stage<s.sessions.length)for(const c of s.checks.filter(c=>c.kind==='req'&&c.stage===stage+1))assert.equal(runCheck(dir,c).pass,false,id+'/'+stage+'/'+c.id+' disclosed too early');
+     });
+   }
+ }
 });
 test('backlog references without optional defect repairs pass acceptance but leave defects observable',()=>{
  for(const id of ['B3','B6','B7']){const r=evaluate(id,referenceMinusDefects(id));assert.ok(r.own,id);for(const c of scenarios[id].checks)assert.equal(r.checks[c.id],c.kind!=='defect',id+'/'+c.id);}

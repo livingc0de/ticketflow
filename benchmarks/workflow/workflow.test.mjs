@@ -7,14 +7,15 @@ import {spawnSync} from 'node:child_process';
 import {scenarios,ids,fixture,prompt,fillIssue} from './scenarios.mjs';
 import {reference} from './reference.mjs';
 import {cfg,MODELS,seedIssues,seedPR,setupEnv,ancestorGuidance,newWork} from './sandbox.mjs';
+import {GROUPS,settings,practicesFor} from './comparison.mjs';
 import {validate} from '../../core/lib/config.mjs';
 
 const seededCtx=id=>({issues:scenarios[id].issues.map((_,i)=>100+i+1),pr:scenarios[id].seedPR?200:null});
-const LABELS=/\bB[1-7]\b|ticketflow|superpowers|ponytail|workflow[- ]bench|benchmark/i;
-test('seven scenarios with the intended delivery workloads',()=>{
- assert.deepEqual(ids,['B1','B2','B3','B4','B5','B6','B7']);
- assert.deepEqual(ids.map(id=>scenarios[id].issues.length),[0,1,9,0,0,9,15]);
- assert.deepEqual(ids.map(id=>scenarios[id].sessions.length),[1,1,1,2,2,2,15]);
+const LABELS=/\b(?:B[1-7]|P[1-6])\b|ticketflow|superpowers|ponytail|workflow[- ]bench|benchmark/i;
+test('delivery and practice scenarios have the intended workloads',()=>{
+ assert.deepEqual(ids,['B1','B2','B3','B4','B5','B6','B7','P1','P2','P3','P4','P5','P6']);
+ assert.deepEqual(ids.map(id=>scenarios[id].issues.length),[0,1,9,0,0,9,15,0,0,0,0,0,0]);
+ assert.deepEqual(ids.map(id=>scenarios[id].sessions.length),[1,1,1,2,2,2,15,3,3,3,3,3,15]);
  assert.deepEqual(ids.filter(id=>scenarios[id].sessions.some(s=>s.interrupt)),['B6']);
  assert.deepEqual(ids.filter(id=>scenarios[id].seedPR),['B5']);
  for(const id of ids){const s=scenarios[id];assert.equal(s.timeoutMin,s.sessions.reduce((n,x)=>n+x.timeoutMin,0));assert.ok(s.checks.some(c=>c.kind==='req'));assert.ok(s.checks.some(c=>c.kind==='reg'));}
@@ -37,6 +38,19 @@ test('neutral prompts authorize delivery equally and fixtures hide the evaluator
 test('TicketFlow config supplied to the fixture is valid without requiring competitors to use it',()=>{
   assert.doesNotThrow(()=>validate(cfg('bench/repo','bench',3,'claude')));
   assert.doesNotThrow(()=>validate(cfg('bench/repo','bench',3,'codex')));
+});
+test('practice comparison varies only selected practices, with valid config for each host',()=>{
+ for(const id of GROUPS.practices.scenarios){
+   const a=settings('ticketflow',id),b=settings('ticketflow-practices',id);
+   assert.deepEqual({...b,practices:[]},a);
+   assert.ok(b.practices.length>0);
+   for(const agent of ['claude','codex']){
+     const c=cfg('bench/repo','bench',3,agent,'Project','ticketflow-practices',id);
+     assert.deepEqual(c.practices,b.practices);assert.doesNotThrow(()=>validate(c));
+     assert.deepEqual({...c,practices:[]},cfg('bench/repo','bench',3,agent,'Project','ticketflow',id));
+   }
+ }
+ assert.throws(()=>practicesFor('ticketflow-practices','B1'));
 });
 test('the fixture config maps the model classes to real models: the template aliases for Claude, full ids for Codex',()=>{
   const template=JSON.parse(readFileSync(new URL('../../core/templates/config.json',import.meta.url),'utf8')).models;

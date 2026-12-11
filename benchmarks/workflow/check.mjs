@@ -500,6 +500,30 @@ function evaluate(o){
     // not by how many files an arm changed. Scope-dependent planted defects are separate.
     const scopedDefects=files=>checks.filter(c=>c.kind==='defect'&&[c.file,...(c.scopeFiles??[])].some(f=>files.has(f)));
     const checkpoints=sessions.filter(s=>s.stage!==undefined).map(s=>{
+      // Compare successive integrated trees, never pending branches. Count production churn separately from tests/docs.
+      // These observations are not an architectural score: more files can be the right design.
+      const prev=s.stage===1?base:sessions.find(p=>p.stage===s.stage-1)?.head_sha;
+      const change=scenario.architecture&&/^[0-9a-f]{40}$/.test(prev??'')&&/^[0-9a-f]{40}$/.test(s.head_sha??'')?step('stage change '+s.stage,()=>{
+        const product=f=>/^(src|config)\//.test(f);
+        const files=changed(s.head_sha,prev).filter(c=>product(c.file));
+        const stats=lines(g(['diff','--numstat','--no-renames',prev,s.head_sha])).map(l=>l.split('\t')).filter(x=>product(x[2]??'')&&!installFiles.has(x[2]));
+        return {production_files:files.length,existing_files:files.filter(c=>c.status!=='A').length,new_files:files.filter(c=>c.status==='A').length,
+          lines_added:stats.every(x=>/^\d+$/.test(x[0]))?stats.reduce((n,x)=>n+Number(x[0]),0):null,
+          lines_removed:stats.every(x=>/^\d+$/.test(x[1]))?stats.reduce((n,x)=>n+Number(x[1]),0):null};
+      },null):null;
+      // Wire vocabulary in the two public notification/orchestration entrypoints is a narrow, layout-independent observation.
+      // It may be intentional (e.g. colocated adapters); do not infer a leak from a token alone.
+      const wire=scenario.providerEvolution&&/^[0-9a-f]{40}$/.test(s.head_sha??'')?step('wire vocabulary '+s.stage,()=>withTree(clone.dir,s.head_sha,p=>{
+        const entrypoints=['src/product/notify.mjs','src/product/delivery.mjs'];
+        const markers={message_id:/\bmessage_id\b/,beta_wire:/\.deliver\s*\(|\brecipient\s*:/,gamma_wire:/\.publish\s*\(|\bdestination\s*:/};
+        const found=[];
+        for(const f of entrypoints){const target=join(p,f);if(!existsSync(target))continue;const code=readFileSync(target,'utf8');
+          // Only provider-distinct field or method names; the normalized "receipt" output is not counted.
+          const names=Object.entries(markers).filter(([,re])=>re.test(code)).map(([n])=>n);
+          if(names.length)found.push({file:f,markers:names});
+        }
+        return found;
+      }),null):null;
       const rs=/^[0-9a-f]{40}$/.test(s.head_sha??'')?step('checkpoint '+s.stage,()=>resultsAt(s.head_sha),null):null;
       if(!rs)return {stage:s.stage,kind:s.kind,sha:s.head_sha??null,passing_req:null,passing_quality:null,passing:null,complete:null};
       const due=checks.filter(c=>c.kind==='req'&&(c.stage??1)<=s.stage);
@@ -507,7 +531,7 @@ function evaluate(o){
       const defects=scopedDefects(new Set(changed(s.head_sha).map(c=>c.file))).filter(c=>!rs.get(c.id)).length;
       const tests=step('native tests checkpoint '+s.stage,()=>nativeTestsAt(s.head_sha),null);
       const passingReq=due.filter(c=>rs.get(c.id)).length,passingQuality=qc.filter(c=>rs.get(c.id)).length;
-      return {stage:s.stage,kind:s.kind,sha:s.head_sha,passing_req:passingReq,requirements_due:due.length,
+      return {stage:s.stage,kind:s.kind,sha:s.head_sha,...(scenario.architecture?{change,wire_vocabulary:wire}:{}),passing_req:passingReq,requirements_due:due.length,
         passing_quality:passingQuality,quality_checks:qc.length,missed_in_scope_defects:defects,
         native_tests:tests?.native??null,baseline_tests:tests?.baseline??null,
         complete:tests?.baseline!=null?due.length>0&&passingReq===due.length&&passingQuality===qc.length&&defects===0&&tests.native&&tests.baseline:null,

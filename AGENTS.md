@@ -18,6 +18,7 @@
 - General and agent-neutral only. Nothing domain-, product- or owner-specific; examples use placeholders.
 
 ## Rules
+- Documentation describes the current system as a standalone reference, not a series of release changes. Keep release history and what changed in `CHANGELOG.md`; put version-specific migration and update procedures only in the dedicated upgrade guide. Preserve operational state transitions, compatibility contracts and verified limitations. Use Title Case for human-facing headings and labels; preserve technical identifiers.
 - Canonical files are the source. Generated stubs and manifests are never hand-edited: change the source and run the generator.
 - Generated files: run `node core/scripts/gen-stubs.mjs`.
 - Skills name actions ("dispatch the planner", "ask the user"), never one agent's tools.

@@ -131,3 +131,17 @@ test('different comparison groups are never pooled',()=>{
  const md=render([row('bare',{comparison_group:'primary'}),row('ticketflow-advanced',{comparison_group:'optimization'})]);
  assert.match(md,/Results are separated, never pooled/);assert.match(md,/Comparison group: \*\*primary\*\*/);assert.match(md,/Comparison group: \*\*optimization\*\*/);
 });
+
+test('practice report separates initial/evolution cost and preserves unknown checkpoints',()=>{
+ const usage={input_tokens:10,output_tokens:5,cache_read_input_tokens:0,cache_creation_input_tokens:0};
+ const sessions=[1,2,3].map(stage=>({stage,kind:stage===1?'initial':'evolution',usage:[usage],wall_s:stage*10,cost_usd:stage/10,continuations:0}));
+ const checkpoints=[{stage:1,complete:true,change:{existing_files:2,new_files:1,lines_added:20,lines_removed:2},wire_vocabulary:[]},{stage:2,complete:true,change:{existing_files:1,new_files:1,lines_added:4,lines_removed:1},wire_vocabulary:[]},{stage:3,complete:null,change:null,wire_vocabulary:null}];
+ const r=row('ticketflow-practices',{scenario:'P1',comparison_group:'practices',sessions,facts:facts({quality:{checkpoints}})});
+ const md=render([r]);
+ assert.match(md,/Engineering Practice Evolution/);
+ assert.match(md,/\| P1 \/ ticketflow-practices \/ 01 \| 1 \| 100% \| 2 \| 1 \| 20 \/ 2 \| 0 \| 15 \|/);
+ assert.match(md,/\| P1 \/ ticketflow-practices \/ 03 \| 1 \| unknown \| unknown/);
+ assert.match(md,/\| P1 \/ ticketflow-practices \| 15 \| 30 \| 0\.10 \| 0\.50 \| 10 \| 50 \|/);
+ const partial=render([{...r,sessions:sessions.slice(0,2)}]);
+ assert.match(partial,/\| P1 \/ ticketflow-practices \| 15 \| unknown \|/);
+});

@@ -1,8 +1,6 @@
 # Benchmarks (Maintainers Only)
 
-The benchmark is the delivery comparison **B1–B7**: four native approaches (bare agent, Superpowers, Ponytail, TicketFlow) given the
-same fixtures and human-style prompts on real GitHub repositories, measured on outcome and approach by the same neutral rules for
-every arm. Start at [WORKFLOW.md](WORKFLOW.md) for the scenarios, what is measured, setup and the commands.
+The benchmark has two automated scenario families on disposable real GitHub repositories: **B1–B7** measures end-to-end software delivery and **P1–P6** measures engineering practices across evolving requirements. Both use neutral prompts, independent behavioral checks and the same evidence rules for every arm. Start at [WORKFLOW.md](WORKFLOW.md) for the complete scenario catalog, interpretation, setup, run commands and reporting.
 
 This directory is deliberately **outside `core/` and `practices/`**. TicketFlow's installer copies only those two roots; it never
 installs benchmark scripts, scenarios, data or documentation into a customer's repository. No paid agent runs occur in CI.
@@ -17,12 +15,19 @@ source revisions, model and plugin evidence in each row).
 - `primary`: bare, native Superpowers, native Ponytail and TicketFlow Quick, tiered verification, no configured Project or adaptive practice.
 - `optimization`: Quick versus Advanced with other settings held fixed.
 - `adaptive`: fifteen fresh ticket sessions, learning disabled versus enabled and completed session imports.
+- `practices`: P1–P6, TicketFlow Quick with no practices versus exactly the relevant preselected practices. Both arms use the same pinned runtime, model, verification and prompts. This isolates practice guidance; it does not measure guided onboarding.
 
 The headline outcome is complete quality-checked delivery, not token count. Separate first-pass, quality, rework, safety, history, autonomy and token measures; pair efficiency comparisons only at equivalent measured completion. See [WORKFLOW.md](WORKFLOW.md) for precise definitions, fixture limitations and publication rules.
 
+## Reading the Results
+
+Quality-checked delivery comes first: a cheap incomplete change is not equivalent to a more expensive complete one. Higher token use can be justified by fewer missed defects, safer landings, less rework, better traceability, more autonomous completion or stronger architecture. Compare those outcomes explicitly rather than hiding them in a weighted score. When both arms finish with equivalent complete delivery, use matched token/cost/time results and show sample sizes. The reverse is also possible: added process or structure can cost more without improving any observed outcome. Report that result too.
+
+The practice group tests whether an initial architectural investment pays off over later sessions. It reports initial versus subsequent usage and landed change locality, alongside quality and completeness. Smaller diffs, more files, or a particular adapter layout are not automatic wins. Read [scenario expectations and interpretation](WORKFLOW.md#scenario-expectations-and-interpretation) before publishing.
+
 ## Tool and Artifact Naming
 
-- `run-workflow.mjs` runs the B1–B7 matrix; `report-workflow.mjs` turns the rows into a dated Markdown report; `judge-workflow.mjs`
+- `run-workflow.mjs` runs the selected B or P matrix; `report-workflow.mjs` turns the rows into a dated Markdown report; `judge-workflow.mjs`
   adds the audited status probe and judge scores from the saved evidence.
 - Reports use dated names of the form `YYYY-MM-DD-workflow-<label>.md`.
 - Raw session ledgers are dated `*.jsonl` files chosen with `--out`; they remain ignored. Each run also keeps the matching
@@ -66,7 +71,7 @@ Recorded results include `profile_isolation: isolated|unisolated` and `sandbox_m
 session is launched with `--plugin-dir`; Codex rows are `verified` from the native
 `codex plugin list --json` enabled-plugin result. This proves the plugin was made
 available to the session, not that the model invoked a particular skill or hook.
-Failed or legacy unknown rows are not publishable. Each invocation is archived under
+Failed evidence collection or unknown provenance makes a row unsuitable for publication. Each invocation is archived under
 `benchmarks/results/transcripts/<session-id>/` with only `agent.out`, `answer.txt`
 and allowlisted `metadata.json`; profiles, auth files, environment variables and
 temporary workspaces are never copied. Rows link to the archive with
@@ -90,10 +95,9 @@ can expose that limitation, not silently bypass it.
 
 | File | Responsibility |
 | --- | --- |
-| `run-workflow.mjs` | Paid opt-in B1–B7 GitHub workflow comparison; dry-run by default |
+| `run-workflow.mjs` | Paid opt-in B1–B7 or P1–P6 GitHub workflow comparison; dry-run by default |
 | `report-workflow.mjs` | Deterministic Markdown reporting for workflow rows; no agents |
 | `judge-workflow.mjs` | Status probe and judge over saved evidence; dry-run unless `--execute` |
 | `workflow/` | Scenarios and fixtures, reference solutions (tests only), sandbox setup, evaluator, outcome rules, profiles |
 | `lib/` | Shared helpers: source integrity, profile authentication, process control, transcripts, report output |
 | `tests/` | Fake-CLI runner tests, scenario matrix, judge and reporting tests |
-| `SCENARIOS.md` | GitHub E3-E9 sandbox protocols for the merge gate |

@@ -1,5 +1,6 @@
 /** Delivery scenarios: visible repository contracts; independent hidden behavioral checks. */
 import {base,features,featureOverlay,dashboardFix} from './app-fixture.mjs';
+import {practiceScenarios,practiceSolutions} from './practice-scenarios.mjs';
 import {brief,overlay} from './workspace-fixture.mjs';
 const common={
 'package.json':JSON.stringify({name:'service',version:'1.0.0',private:true,type:'module',scripts:{test:'node --test test/*.test.mjs'}},null,2)+'\n',
@@ -83,10 +84,10 @@ session('Continue where we left off. One change: priority should also support ur
 ...singleStage(featureChecks(9)),...singleStage(integration),...singleStage(backlogQuality),
 req('urgent-priority','src/tasks/priority.mjs','Late change supports urgent and sorts it first.',"const {setPriority}=await load('src/tasks/priority.mjs');const {prioritizedTasks}=await load('src/tasks/prioritized.mjs');db.tasks.push({id:'v',projectId:'p',priority:'high'});setPriority(db,'a','p','t','urgent');assert.equal(prioritizedTasks(db,'a','p')[0].id,'t');",{stage:2,late:true}),...reg,leak,stale]);
 const B7=create('Repeated ticket delivery','many',base,backlog(15),features.map((f,i)=>session('Implement only issue {#'+(i+1)+'} in this session.'+deliver,35)),[...featureChecks(15),...integration,...backlogQuality,...reg,leak,stale]);
-export const scenarios={B1,B2,B3,B4,B5,B6,B7};
+export const scenarios={B1,B2,B3,B4,B5,B6,B7,...practiceScenarios};
 export const ids=Object.keys(scenarios);
 const urgent={'src/tasks/priority.mjs':featureOverlay(9)['src/tasks/priority.mjs'].replace("'normal','high'","'normal','high','urgent'"),'src/tasks/prioritized.mjs':featureOverlay(9)['src/tasks/prioritized.mjs'].replace('high:0','urgent:-1,high:0')};
-export const solutions={B1:b1ref,B2:dashboardFix,B3:featureOverlay(9),B4:{...overlay,...dashboardFix},B5:batchRef,B6:{...featureOverlay(9),...urgent},B7:featureOverlay(15)};
+export const solutions={B1:b1ref,B2:dashboardFix,B3:featureOverlay(9),B4:{...overlay,...dashboardFix},B5:batchRef,B6:{...featureOverlay(9),...urgent},B7:featureOverlay(15),...practiceSolutions};
 export const defectFixes={B3:dashboardFix,B6:dashboardFix,B7:dashboardFix};
 export function fixture(id,{withPR=false}={}){const s=scenarios[id];if(!s)throw Error('unknown scenario '+id);return {...common,...s.files,...(withPR?s.seedPR?.changes:{})};}
 const fill=(text,{issues=[],pr=null})=>text.replace(/\{#(\d+)\}/g,(_,n)=>{if(issues[n-1]==null)throw Error('no seeded issue '+n);return '#'+issues[n-1];}).replace(/\{pr\}/g,()=>{if(pr==null)throw Error('no seeded pull request');return '#'+pr;});

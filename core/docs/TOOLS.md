@@ -92,7 +92,7 @@ You never edit these files. `sync` and the generators rebuild them; your own cha
 
 ## What Is Verified
 
-"Supported" can mean very different things, so this matrix says what was actually checked, per tool (as of 2026-10-27).
+"Supported" can mean very different things, so this matrix distinguishes observed integration evidence (recorded 2026-10-27) from fixture coverage and documented support. It is not a guarantee of later host versions.
 
 - **live**: run inside the tool and the result observed.
 - **fixture**: covered by TicketFlow's tests with fakes, or by the tool's own checker, but never run inside the tool.
@@ -111,7 +111,7 @@ You never edit these files. `sync` and the generators rebuild them; your own cha
 
 Evidence and fallbacks:
 
-- **Live** is Claude Code only. This repository's own tickets (#32 onward) are delivered with the skills and the planner and reviewer
+- **Live** is Claude Code only. Delivery in TicketFlow's source repository has been observed with the skills and the planner and reviewer
   roles, and in a checkout with the rendered rules the ask rules refused `gh pr merge --admin`, a push to the default branch and
   `protect --apply` (not checked under `bypassPermissions`; [SECURITY.md](SECURITY.md#threat-model)).
 - **Generated files** are fixture-tested for every tool (`gen-stubs` and `render` tests), and end to end with `doctor --local` for
@@ -124,12 +124,12 @@ Evidence and fallbacks:
 - **A lead dispatches roles** follows each tool's documentation ([WORKFLOW.md](WORKFLOW.md#several-tickets-optional)); no run has
   counted nested agents. Copilot allows it in VS Code only (the cloud agent never). Where it is unsupported, a lead plans inline and
   reports `needs-review`.
-- **The method without a ticket** (the `engineering-method` skill) is new in 0.3.5; no paid agent run has measured it yet.
-- **Usage and transcripts:** TicketFlow has no built-in provider usage counter. `efficiency.mjs` reads observed Claude/Codex capture metrics, and optional `adaptive-efficiency.mjs` derives limited local evidence from approved captures. Adaptive pruning suggestions require complete Claude catalogs; Codex capture import supports command repairs, not tool pruning. The current branch's adaptive behavior is not a live-host benchmark. See [Token budget](TOKEN-BUDGET.md).
+- **The method without a ticket** (`engineering-method`) has documented support; the standalone host behavior is not established by the integration fixtures.
+- **Usage and transcripts:** TicketFlow has no built-in provider usage counter. `efficiency.mjs` reads observed Claude/Codex capture metrics, and optional `adaptive-efficiency.mjs` derives limited local evidence from approved captures. Adaptive pruning suggestions require complete Claude catalogs; Codex capture import supports command repairs, not tool pruning. Fixture coverage is not evidence of live-host adaptive behavior. See [Token budget](TOKEN-BUDGET.md).
 
 ## Adding a Tool to a Repo That Already Uses TicketFlow
 
-Nothing changes until you ask. A repo set up for Claude Code and Codex gets none of the new tools' files after an update. To add a tool:
+TicketFlow generates integration files only for the tools selected in the configuration. To add a tool:
 
 1. In `.ticketflow/config.json` add its name to `agents` (`cursor`, `gemini`, `opencode`, `antigravity` or `copilot`). Start with
    the versionless model-family or tier example in `models.<tool>` in the template and adjust it to the models available to your account. Use
