@@ -92,7 +92,7 @@ You never edit these files. `sync` and the generators rebuild them; your own cha
 
 ## What Is Verified
 
-"Supported" can mean very different things, so this matrix says what was actually checked, per tool.
+"Supported" can mean very different things, so this matrix distinguishes observed integration evidence (recorded 2026-10-27) from fixture coverage and documented support. It is not a guarantee of later host versions.
 
 - **live**: run inside the tool and the result observed.
 - **fixture**: covered by TicketFlow's tests with fakes, or by the tool's own checker, but never run inside the tool.
@@ -111,7 +111,7 @@ You never edit these files. `sync` and the generators rebuild them; your own cha
 
 Evidence and fallbacks:
 
-- **Live** is Claude Code only. TicketFlow's source repository has observed delivery with the skills and the planner and reviewer
+- **Live** is Claude Code only. Delivery in TicketFlow's source repository has been observed with the skills and the planner and reviewer
   roles, and in a checkout with the rendered rules the ask rules refused `gh pr merge --admin`, a push to the default branch and
   `protect --apply` (not checked under `bypassPermissions`; [SECURITY.md](SECURITY.md#threat-model)).
 - **Generated files** are fixture-tested for every tool (`gen-stubs` and `render` tests), and end to end with `doctor --local` for

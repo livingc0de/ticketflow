@@ -93,7 +93,7 @@ All shipped executables and their side effects are cataloged in [Command referen
 - Config/schema validation fails closed. Never accept unknown data as a green gate or a lower review lane.
 - CI posts a commit status on the actual PR head. Review and merge check the current head, base and applicable policy again. A GitHub-native review state and exact-head evidence do not replace semantic review judgment.
 - GitHub remains the authority for tickets and queue; claims and handoffs can resume without duplicate comments. Use the existing ticket markers.
-- Unowned files/settings are conflicts or held, not silently deleted. Never weaken unrelated branch protection or invent ownership for legacy entries.
+- Unowned files/settings are conflicts or held, not silently deleted. Never weaken unrelated branch protection or invent ownership for unowned entries.
 - Local adaptive evidence is stored in the repository's Git common directory, not the tracked tree. Writes serialize through a lock and use atomic replacement. Parse only explicitly approved captures; never execute transcript content, persist prompts or raw errors, inject arbitrary learned text, or auto-edit host tool settings. Loop warnings must not change verification exit status.
 - Check mode before routing or any automatic practice. Preserve ordinary repository protections when off. Management/explicit standalone actions have separate contracts.
 
@@ -143,6 +143,8 @@ Use targeted tests during development, then the full suite. Tests include pure p
 CI verifies generated stubs and workflow syntax and uses the configured verification command. A passing fixture is not proof every coding host behaves correctly. Report tests that actually ran after the final change, and list anything unverified.
 
 ## Releases and Upgrading
+
+Documentation is a standalone reference for the current system. Write and maintain each guide as if the reader is installing TicketFlow for the first time: describe capabilities, configuration, commands, constraints and evidence without comparing releases. Record release changes in the changelog and put migration/update procedures in the dedicated upgrade guide. Keep minimum supported tool versions, observed evidence and operational compatibility constraints where needed. Use Title Case for human-facing headings and labels; preserve exact technical identifiers.
 
 VERSION is the single source of version identity. Follow the source repository's contributor and release-check workflow; do not bump only a manifest or generated stub. Update CHANGELOG with behavior and explicit migration/manual steps, validate schema changes and generated artifacts, review the PR, and release a matching tag only when approved. Consumer repos install/sync a pinned tag; an open PR is not a release. See [Upgrading](UPGRADING.md).
 

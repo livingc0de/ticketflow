@@ -26,11 +26,11 @@ An explicit request to switch off includes the required GitHub gate-release step
 
 Use the [uninstall procedure](UNINSTALL.md) to remove a repository installation while preserving repository-owned instructions, CI and historical tickets.
 
-## Optional Adaptive Efficiency
+## Preserve Optional Local Learning
 
 The adaptive-efficiency practice is enabled only by explicit selection. Opt in separately through config and sync. Local observations are shared by linked worktrees and not part of the installed runtime manifest; disabling the practice stops automatic use without deleting them. For explicit cleanup or uninstall, follow [Token budget](TOKEN-BUDGET.md) and [Uninstall](UNINSTALL.md).
 
-## Quick Verification
+## Configure Quick Verification on an Existing Installation
 
 Setting `verify.quick_command` in an existing repo: run `sync` (it re-renders the managed `ci.yml` blocks: the dispatch input, the scope step, the Quick Verify step, the report job) and add `&& steps.scope.outputs.quick != 'true'` to the `if:` of the repo-section `Verify` step; `doctor` warns while it is missing. The labels step adds `Flow: Quick` and `Flow: Advanced`.
 

@@ -23,7 +23,7 @@ If a current guide or instruction already answers the question, link to it. Do n
 3. A conflict on a real `.claude/rules/<name>.md` (a `domain-guides` rule): merge its content into `docs/agents/<name>.md` (with a `paths:` list), `git rm` the rule file, run gen-stubs again.
 4. A conflict on a symlink (for example `.claude/rules/<name>.md` pointing at `docs/agents/<name>.md`): show it, delete the link on a yes (the guide itself stays), run gen-stubs again.
 
-**render exits 1** (a file exists without ticketflow markers, or lacks a part ticketflow now writes):
+**render exits 1** (a file exists without ticketflow markers, or lacks a managed part required by TicketFlow):
 
 1. Run render again with `--propose <tmp>`, where `<tmp>` is a new directory outside the repo.
 2. For each conflict show `git diff --no-index <path> <tmp>/<path>`.
@@ -39,7 +39,7 @@ If a current guide or instruction already answers the question, link to it. Do n
 - `.github/workflows/ci.yml`: exactly one job posts `gate.context` and no job is named after it; the repo's own steps go in the repo section outside the managed blocks and replace the template's default Install Dependencies and Verify steps there, never in addition to them; the repo section also sets up the project's own toolchain (TicketFlow's steps set up none) (`doctor` warns when `verify.command` runs twice).
 - The managed CI jobs run on `ubuntu-latest` in a new file; when the repo's workflows use other runners, set the `runs-on` lines of the managed jobs before committing: render keeps them.
 - `.claude/CLAUDE.md`: take the proposal that imports `AGENTS.md` through the block, and remove a stray `@AGENTS.md` line.
-- Replaced copies: list the scripts, skills and agents that ticketflow now replaces and ask before deleting them in this PR.
+- Replaced copies: list the scripts, skills and agents superseded by this installation and ask before deleting them in this PR.
 - Never `--prune` labels without a yes to the shown list.
 - An existing Project or ruleset is only topped up or updated in place. `--migrate-classic` only on a yes.
 - Foreign `permissions.deny` rules are kept; render reports them. Mention them in the PR.
