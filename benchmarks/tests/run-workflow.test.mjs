@@ -24,6 +24,7 @@ const ticketflowSource=(dir,{remote='https://github.com/livingc0de/ticketflow.gi
   const source=join(dir,'ticketflow-'+label);
   mkdirSync(join(source,'core/scripts'),{recursive:true});
   writeFileSync(join(source,'core/scripts/runtime.mjs'),'export default {}\n');
+  for(const name of ['provider-adapters','integration-contracts','config-driven','runtime-settings','reusable-engine','embedded-ui','i18n','ui-screens','api-endpoints']){mkdirSync(join(source,'practices',name),{recursive:true});writeFileSync(join(source,'practices',name,'README.md'),'# Practice\n');}
   git(source,'init','-q','-b','main');
   git(source,'add','-A');git(source,'commit','-qm','source');git(source,'remote','add','origin',remote);
   if(detached)git(source,'checkout','--detach','-q');
@@ -518,5 +519,5 @@ test('optimization and adaptive groups have controlled dry-run matrices',()=>wit
  const opt=run('optimization',['--scenarios','B1']);assert.equal(opt.status,0,opt.stderr);assert.match(opt.stdout,/PLAN B1\|ticketflow\|1/);assert.match(opt.stdout,/PLAN B1\|ticketflow-advanced\|1/);
  const adapt=run('adaptive');assert.equal(adapt.status,0,adapt.stderr);assert.match(adapt.stdout,/PLAN B7\|ticketflow-adaptive\|1/);assert.doesNotMatch(adapt.stdout,/PLAN B1/);
  assert.equal(run('adaptive',['--scenarios','B1']).status,2);
- const p=run('practices',['--arms','ticketflow','--scenarios','P1,P6']);assert.equal(p.status,0,p.stderr);assert.match(p.stdout,/PLAN P1\|ticketflow\|1/);assert.match(p.stdout,/PLAN P6\|ticketflow\|1/);assert.equal(run('primary',['--scenarios','P1']).status,2);
+ const p=run('practices',['--scenarios','P1,P6']);assert.equal(p.status,0,p.stderr);assert.match(p.stdout,/PLAN P1\|ticketflow\|1/);assert.match(p.stdout,/PLAN P6\|ticketflow\|1/);assert.match(p.stdout,/PLAN P1\|ticketflow-practices\|1/);assert.match(p.stdout,/PLAN P6\|ticketflow-practices\|1/);assert.equal(run('primary',['--scenarios','P1']).status,2);
 }));

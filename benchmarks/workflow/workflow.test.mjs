@@ -7,6 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {scenarios,ids,fixture,prompt,fillIssue} from './scenarios.mjs';
 import {reference} from './reference.mjs';
 import {cfg,MODELS,seedIssues,seedPR,setupEnv,ancestorGuidance,newWork} from './sandbox.mjs';
+import {GROUPS,settings,practicesFor} from './comparison.mjs';
 import {validate} from '../../core/lib/config.mjs';
 
 const seededCtx=id=>({issues:scenarios[id].issues.map((_,i)=>100+i+1),pr:scenarios[id].seedPR?200:null});
@@ -37,6 +38,19 @@ test('neutral prompts authorize delivery equally and fixtures hide the evaluator
 test('TicketFlow config supplied to the fixture is valid without requiring competitors to use it',()=>{
   assert.doesNotThrow(()=>validate(cfg('bench/repo','bench',3,'claude')));
   assert.doesNotThrow(()=>validate(cfg('bench/repo','bench',3,'codex')));
+});
+test('practice comparison varies only selected practices, with valid config for each host',()=>{
+ for(const id of GROUPS.practices.scenarios){
+   const a=settings('ticketflow',id),b=settings('ticketflow-practices',id);
+   assert.deepEqual({...b,practices:[]},a);
+   assert.ok(b.practices.length>0);
+   for(const agent of ['claude','codex']){
+     const c=cfg('bench/repo','bench',3,agent,'Project','ticketflow-practices',id);
+     assert.deepEqual(c.practices,b.practices);assert.doesNotThrow(()=>validate(c));
+     assert.deepEqual({...c,practices:[]},cfg('bench/repo','bench',3,agent,'Project','ticketflow',id));
+   }
+ }
+ assert.throws(()=>practicesFor('ticketflow-practices','B1'));
 });
 test('the fixture config maps the model classes to real models: the template aliases for Claude, full ids for Codex',()=>{
   const template=JSON.parse(readFileSync(new URL('../../core/templates/config.json',import.meta.url),'utf8')).models;
