@@ -23,7 +23,7 @@ function bundle(dir){
   w('transcript.json',[{i:1,tool:'Skill',cmd:'ponytail',error:null,file:null}]);
   w('answers.txt','Added CSV export and ran the tests.\n');
 }
-const row=(over={})=>({schema:'workflow-v2',suite:'workflow',scenario:'W1',arm:'bare',agent:'codex',model:'gpt-x',requested_model:'gpt-x',repeat:1,
+const row=(over={})=>({schema:'workflow-v3',suite:'workflow',scenario:'B1',arm:'bare',agent:'codex',model:'gpt-x',requested_model:'gpt-x',repeat:1,
   eval_fingerprint:'f',requested_effort:'high',outcome:'scored',result_row_id:'row-1',facts:FACTS,evidence_dir:null,cost_usd:1,...over});
 
 // Fake CLI: answers by prompt kind, mode via FAKE_MODE (good|badcite|malformed), logs argv and stdin to FAKE_LOG.
@@ -110,7 +110,7 @@ test('dry run makes no calls and writes nothing; non-v2 rows are rejected',()=>{
   assert.equal(t.calls().length,0);assert.equal(existsSync(t.rowsFile+'.judge.jsonl'),false);
   t.write([row({schema:'workflow-v1'})]);
   const bad=t.run([]);
-  assert.equal(bad.status,2);assert.match(bad.stderr,/workflow-v2/);
+  assert.equal(bad.status,2);assert.match(bad.stderr,/workflow-v3/);
   rmSync(t.dir,{recursive:true,force:true});
 });
 test('execute runs tool-less calls with the opposite family, appends records and strips vocabulary',()=>{

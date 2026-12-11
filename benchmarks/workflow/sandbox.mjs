@@ -44,9 +44,9 @@ export const MODELS={
   claude:{strong:'opus',standard:'sonnet',light:'haiku'},
   codex:{strong:'gpt-5.6-sol',standard:'gpt-5.6-terra',light:'gpt-5.6-luna'}
 };
-export const cfg=(repo,owner,number,agent='claude',title='Workflow benchmark')=>({
-  schema_version:2,repo,default_branch:'main',verify:{mode:'ci',command:'npm test'},
-  project:{owner,number,title},agents:[agent],
+export const cfg=(repo,owner,number,agent='claude',title='Workflow benchmark',variant='ticketflow')=>({
+  schema_version:2,repo,default_branch:'main',mode:variant==='ticketflow-advanced'?'advanced':'quick',verify:{mode:'tiered',command:'npm test'},
+  project:null,agents:[agent],practices:variant==='ticketflow-adaptive'?['adaptive-efficiency']:[],
   models:{[agent]:MODELS[agent]??{strong:null,standard:null,light:null}}
 });
 const gitPush=(dir,env,ref)=>{
@@ -195,17 +195,16 @@ export function probeCommitStatusWrite({repo,sha,env=setupEnv(),context='preflig
     '-f','description=status write check'],{env});
   return context;
 }
-export function installTicketFlow({repo,dir,source,agent,owner,projectNumber,title,issues=[],env=setupEnv()}) {
-  write(dir,'.ticketflow/config.json',JSON.stringify(cfg(repo,owner,projectNumber,agent,title)));
+export function installTicketFlow({repo,dir,source,agent,owner,projectNumber,title,variant='ticketflow',issues=[],env=setupEnv()}) {
+  write(dir,'.ticketflow/config.json',JSON.stringify(cfg(repo,owner,projectNumber,agent,title,variant)));
   sh('node',[join(source,'core/scripts/runtime.mjs'),source,dir],{cwd:dir,env});
   sh('node',[join(dir,'.ticketflow/scripts/gen-stubs.mjs'),join(dir,'.ticketflow'),dir],{cwd:dir,env});
   sh('node',[join(dir,'.ticketflow/scripts/render.mjs'),join(dir,'.ticketflow/templates'),dir],{cwd:dir,env});
   git(dir,['add','-A'],env);
   git(dir,['-c','user.name=Maintainer','-c','user.email=maintainer@example.invalid','commit','-qm','Add project tooling'],env);
   gitPush(dir,env,'HEAD:main');
-  // Only the TicketFlow arm configures its Project lifecycle and Ready queue.
-  sh(process.execPath,[join(dir,'.ticketflow/scripts/project.mjs'),'setup'],{cwd:dir,env});
-  for(const issue of issues) sh(process.execPath,[join(dir,'.ticketflow/scripts/project.mjs'),'status',String(issue),'Ready'],{cwd:dir,env});
+  // Projects integration is optional and deliberately disabled for the recommended default.
+  // Seeded issues are open and explicitly requested by the common prompts.
 }
 export function cleanupLocal(work) {rmSync(work,{recursive:true,force:true});}
 // Claude Code loads instruction and settings files from every parent directory of its working directory, so a stray

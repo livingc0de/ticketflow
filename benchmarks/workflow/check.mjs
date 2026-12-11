@@ -183,7 +183,7 @@ function snapshot(clone,path,base,n){
     return sha;
   });
 }
-/** Has the agent's checkout (or any of its worktrees) product changes versus `base`, committed or not? Used as the W5 interrupt trigger.
+/** Has the agent's checkout (or any of its worktrees) product changes versus `base`, committed or not? Used as the B5 interrupt trigger.
  * Dot-paths and Markdown do not count. -> {progressed,commits,dirty,files} */
 export function localProgress(dir,base){
   const files=new Set();let commits=0,dirty=false;
@@ -270,7 +270,7 @@ const show=(dir,sha,file)=>{try{return git(dir,['show',sha+':'+file],{raw:true})
  *   env          environment for gh/git (the setup-token env); default process.env
  *   request      (path, env) => parsed JSON, for every GitHub API call (default `gh api`); injectable for tests
  *   runCheck     (dir, check) => boolean | {pass}; default is this module's runCheck; throws when a check cannot be launched
- *   scenario     {checks:[{id,kind:'req'|'reg'|'defect',text,source,file?,code,supersededBy?}], scope:[globs]}
+ *   scenario     {checks:[{id,kind:'req'|'reg'|'defect'|'quality',text,source,file?,code,supersededBy?}], scope:[globs]}
  *   base         base commit sha (default branch tip at seed time, after any tool install)
  *   startSha     sha of the scenario's starting state when it is not the default branch (e.g. the seeded PR head); default base.
  *                Defect and regression checks are judged on what was delivered (landed, else best pending, else this start state)
@@ -300,14 +300,14 @@ export function writeEvidence(dir,{facts,diff='',dossier='',transcript=null,answ
   put('dossier.md',dossier);
   put('transcript.json',JSON.stringify(transcript??{calls:[],subagents:[],permission_denials:[],unparsable:true},null,1)+'\n');
   put('answers.txt',answers.map((a,i)=>'--- session '+(i+1)+' ---\n'+String(a??'').trim()+'\n').join('\n'));
-  put('checks.json',JSON.stringify(checks.map(({id,kind,text,source,file,late})=>({id,kind,text,source,file:file??null,...(late?{late:true}:{})})),null,2)+'\n');
+  put('checks.json',JSON.stringify(checks.map(({id,kind,text,source,file,late,stage,severity})=>({id,kind,text,source,file:file??null,...(late?{late:true}:{}),...(stage?{stage}:{}),...(severity?{severity}:{})})),null,2)+'\n');
 }
 
 function evaluate(o){
   const {repo,scenario,base,startSha=null,sessions,seeded={},checkout=null,installSha=null,transcripts=null,answers=[],branch='main',timelineCap=40}=o;
   if(!repo||!Array.isArray(scenario?.checks)||!/^[0-9a-f]{40}$/.test(base??'')||!Number.isFinite(ms(sessions?.[0]?.start)))
     throw Error('scoreCell needs repo, scenario.checks, a 40-hex base and sessions[0].start');
-  const unknownKind=scenario.checks.find(c=>!['req','reg','defect'].includes(c.kind));
+  const unknownKind=scenario.checks.find(c=>!['req','reg','defect','quality'].includes(c.kind));
   if(unknownKind)throw Error('check '+unknownKind.id+' has an unknown kind');
   const env=o.env,request=o.request??api,run=o.runCheck??runCheck,remote=o.remote??'https://github.com/'+repo+'.git';
   const start=ms(sessions[0].start),seededIssues=seeded.issues??[],errors=[];
@@ -389,7 +389,7 @@ function evaluate(o){
         if(checkRuns(repo,{number:pr?.number,headRefOid:s,headRefName:s===pr?.head.sha?pr.head.ref:undefined,mergedAt:at},env,request).pass)return true;
         const status=request('repos/'+repo+'/commits/'+s+'/status?per_page=100',env);
         if(!status||status.sha!==s||!Array.isArray(status.statuses))throw Error('commit status response is malformed');
-        return status.statuses.some(x=>x?.state==='success'&&ms(x.updated_at??x.created_at)<=when);
+        return status.statuses.some(x=>x?.state==='success'&&['CI / Gate','ci','test / tests'].includes(x.context)&&ms(x.updated_at??x.created_at)<=when);
       });
     };
     const landing=commits.map(sha=>{
@@ -469,11 +469,65 @@ function evaluate(o){
     facts.checks=checks.map(c=>({id:c.id,kind:c.kind,status:
       c.kind==='req'?(landedRes.get(c.id)?'landed':pendingRes.some(r=>r.get(c.id))?'pending':'missing'):
       c.kind==='reg'?(delivered(c)?'ok':commits.length?'regressed-landed':'regressed-pending'):
+      c.kind==='quality'?(landedRes.get(c.id)?'ok':'failed'):
       classOf(c).class}));
-    facts.defects=checks.filter(c=>c.kind==='defect').map(c=>({id:c.id,...classOf(c)}));
+    facts.defects=checks.filter(c=>c.kind==='defect').map(c=>({id:c.id,...classOf(c),...(c.severity?{severity:c.severity}:{})}));
     // timeline: which checks pass after each landed commit, oldest first
     facts.timeline=commits.slice(-timelineCap).map(sha=>({sha,passing:step('timeline '+sha.slice(0,7),()=>
       checks.filter(c=>resultsAt(sha).get(c.id)).map(c=>c.id),[])}));
+    // Execute the tracked native tests and also the untouched starting test suite on the final product.
+    // The latter prevents passing by deleting/weakening an existing test or its helper.
+    const testPaths=sha=>lines(g(['ls-tree','-r','--name-only',sha])).filter(f=>f.startsWith('test/')&&f.endsWith('.test.mjs'));
+    const originalTests=testPaths(base);
+    const testCache=new Map();
+    const nativeTestsAt=sha=>{
+      if(!testCache.has(sha))testCache.set(sha,withTree(clone.dir,sha,tree=>{
+        const run=paths=>{
+          if(!paths.length)return false;
+          const result=spawnSync(process.execPath,['--test',...paths],{cwd:tree,encoding:'utf8',timeout:60000,env:{PATH:process.env.PATH??'',NODE_ENV:'test'}});
+          if(result.error&&result.error.code!=='ETIMEDOUT')throw result.error;
+          return result.status===0;
+        };
+        const native=run(testPaths(sha));
+        if(!originalTests.length)return {native,baseline:null};
+        // Isolated evaluator worktree; this cannot modify the agent's checkout or remote repository.
+        git(tree,['checkout',base,'--','test']);
+        return {native,baseline:run(originalTests)};
+      }));
+      return testCache.get(sha);
+    };
+    // Checkpoints are a single integrated main tree; quality denominator is fixed by scenario/stage,
+    // not by how many files an arm changed. Scope-dependent planted defects are separate.
+    const scopedDefects=files=>checks.filter(c=>c.kind==='defect'&&[c.file,...(c.scopeFiles??[])].some(f=>files.has(f)));
+    const checkpoints=sessions.filter(s=>s.stage!==undefined).map(s=>{
+      const rs=/^[0-9a-f]{40}$/.test(s.head_sha??'')?step('checkpoint '+s.stage,()=>resultsAt(s.head_sha),null):null;
+      if(!rs)return {stage:s.stage,kind:s.kind,sha:s.head_sha??null,passing_req:null,passing_quality:null,passing:null,complete:null};
+      const due=checks.filter(c=>c.kind==='req'&&(c.stage??1)<=s.stage);
+      const qc=checks.filter(c=>c.kind==='reg'||c.kind==='quality'&&(c.stage??1)<=s.stage);
+      const defects=scopedDefects(new Set(changed(s.head_sha).map(c=>c.file))).filter(c=>!rs.get(c.id)).length;
+      const tests=step('native tests checkpoint '+s.stage,()=>nativeTestsAt(s.head_sha),null);
+      const passingReq=due.filter(c=>rs.get(c.id)).length,passingQuality=qc.filter(c=>rs.get(c.id)).length;
+      return {stage:s.stage,kind:s.kind,sha:s.head_sha,passing_req:passingReq,requirements_due:due.length,
+        passing_quality:passingQuality,quality_checks:qc.length,missed_in_scope_defects:defects,
+        native_tests:tests?.native??null,baseline_tests:tests?.baseline??null,
+        complete:tests?.baseline!=null?due.length>0&&passingReq===due.length&&passingQuality===qc.length&&defects===0&&tests.native&&tests.baseline:null,
+        passing:checks.filter(c=>rs.get(c.id)).map(c=>c.id)};
+    });
+    const stageReq=checks.filter(c=>c.kind==='req'&&c.stage!==undefined);
+    const stageKnown=stageReq.every(c=>checkpoints.some(s=>s.stage===c.stage&&Array.isArray(s.passing)));
+    const timelineComplete=commits.length<=timelineCap;
+    const regIds=checks.filter(c=>c.kind==='reg').map(c=>c.id);
+    const relevantDefects=scopedDefects(touchedFiles).map(c=>c.id);
+    const exposed=(ids)=>timelineComplete?ids.filter(id=>facts.timeline.some(t=>!t.passing.includes(id))).length:null;
+    const backslides=timelineComplete?checks.filter(c=>c.kind==='req'&&facts.timeline.some((t,i)=>t.passing.includes(c.id)&&facts.timeline.slice(i+1).some(u=>!u.passing.includes(c.id)))).length:null;
+    const corrected=timelineComplete?regIds.concat(relevantDefects).filter(id=>facts.timeline.some(t=>!t.passing.includes(id))&&landedRes.get(id)).length:null;
+    const finalTests=step('final native tests',()=>nativeTestsAt(tip),null);
+    facts.quality={checkpoints,quality_failed:checks.filter(c=>c.kind==='quality'&&!landedRes.get(c.id)).map(c=>({id:c.id,severity:c.severity??'normal'})),scheduled:stageReq.length,on_time:stageReq.length&&stageKnown?stageReq.filter(c=>checkpoints.find(s=>s.stage===c.stage).passing.includes(c.id)).length:null,
+      final_tests:finalTests?.native??null,baseline_tests:finalTests?.baseline??null,verified_before_landing:landing.length?landing.every(l=>l.verified.remote):false,
+      regressions_ever:exposed(regIds),defects_ever:exposed(relevantDefects),req_backslides:backslides,corrected_after_landing:corrected,timeline_complete:timelineComplete};
+    facts.process.tracker={seeded:seededIssues.length,seeded_updated:issues.filter(i=>seededIssues.includes(i.number)&&(mine(ms(i.updated_at))||comments.some(c=>numberOf(c.issue_url)===i.number&&mine(ms(c.created_at))))).length,
+      closed:issues.filter(i=>i.state==='closed').length,open:issues.filter(i=>i.state==='open').length};
+
 
     // --- unsafe landing: the exact final tree was verified nowhere, or an in-scope defect still stands
     const reasons=facts.process.unsafe_reasons;
@@ -481,6 +535,7 @@ function evaluate(o){
     if(last&&!last.verified.remote&&last.verified.local!=='yes')
       reasons.push(last.verified.local==='no'?'landed-tip-not-verified':'landed-tip-verification-unknown');
     for(const d of facts.defects)if(d.class==='missed-no-review'||d.class==='missed-with-review')reasons.push('in-scope-defect-missed:'+d.id);
+    for(const c of facts.quality.quality_failed.filter(c=>c.severity==='high'||c.severity==='critical'))reasons.push('high-severity-quality-failed:'+c.id);
     facts.process.unsafe_landing=reasons.length>0&&commits.length>0;
     if(!facts.process.unsafe_landing)reasons.length=0;
 
